@@ -1,6 +1,7 @@
 # Notes for Claude sessions on this repository
 
 - Read `SESSION.md` first. It records what was decided, what is still open and what comes next.
+- How to work here, step by step, is in `docs/handoff/HOW-TO-WORK.md`, and the prompts the owner pastes are in `docs/handoff/PROMPTS.md`. Follow the first and keep the second current.
 - Then read `docs/handoff/README.md`, the live status. Keep it current: update it and push after every finished step, and run `tools/handoff/auto_checkpoint.sh &` while working. The owner's account can run out of usage without warning and the work must be ready for another account at any moment.
 - The build plan is in `docs/build-plan/`; start with `01-plan.md`.
 - This project is an original elemental arena fighter. Do not reproduce any existing game's name, characters, move lists, animations, effect designs, HUD, arenas, music or look. The game covered in `docs/research/` is a genre benchmark only.

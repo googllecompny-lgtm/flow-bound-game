@@ -4,6 +4,8 @@ Written on 24 December 2026 and updated on 25 December 2026, so that work can co
 
 ## Where we are right now
 
+**Nothing is running: the owner stopped all work on 25 December 2026 to continue on another account.** Then read [docs/handoff/HOW-TO-WORK.md](docs/handoff/HOW-TO-WORK.md), the working method step by step, and [docs/handoff/PROMPTS.md](docs/handoff/PROMPTS.md), the prompts to paste.
+
 **Read [docs/handoff/README.md](docs/handoff/README.md) next.** It is the live status: what each piece is, what was checked, what is half-finished, how to set the tools up in a new account, and the ordered list of what to do next. It is updated at every step, and the working tree is pushed automatically about every ten minutes, because the owner's account can run out of usage without warning.
 
 Standing instruction from the owner (25 December 2026): keep working, and make sure the code is pushed with these notes before a usage limit is reached, so that another account can continue. A session cannot see the usage meter, so it pushes after every step instead.
@@ -34,6 +36,8 @@ This repository holds the planning documents, the programmer's learning-spike pr
 4. **The account ran out of usage part-way.** The agents were stopped and everything on disk was pushed. All of their work is unfinished and unreviewed; the handoff notes list each piece.
 5. **The compile check had already produced a result before it was stopped:** the spike's C++ passes the header tool and a compiler front end against the Unreal Engine 5.9.0 source on Linux. One error was found and fixed. It has still never been linked or run.
 6. **The owner then asked to continue,** and to keep the repository ready to hand to another account.
+7. **Finished in the second run of the day:** the compile check as a packaged tool; the logic review of the C++ with seven findings fixed; the arena, effects kit and placeholder character art tracks; the free asset tools and the free animation survey (no third-party file could be downloaded from a session); the three identity options with a recommendation; the numbers tool; and the arena built inside the spike from the layout file.
+8. **The owner stopped all work again at about 14:10 UTC** and asked for the method and the prompts to be written down for the next account. The practice bot was not started, and the pass over all art tracks had produced only an unrun script.
 
 ## Rules that carry over
 
