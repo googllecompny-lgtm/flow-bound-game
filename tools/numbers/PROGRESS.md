@@ -2,7 +2,7 @@
 
 Rewritten after every step, because a session can be cut off at any moment. Read this first, then the brief (the constant `NUMBERS_BRIEF` in `docs/handoff/workflows/engineering-foundations-wf_75395441-2ad.js`).
 
-Last updated: 25 December 2026, after step 2 of 5.
+Last updated: 25 December 2026, after step 4 of 5.
 
 ## Finished and checked
 
@@ -33,11 +33,22 @@ The reader modules of the first agent (`paths.py`, `cpptext.py`, `csvtext.py`, `
 - `tests/test_derive.py`: 27 tests against arithmetic done by hand (shown in the comments). All tests together: 153 passed.
 - Today's numbers, as checked: light shot 18.92 damage a second, 1.17 damage per energy, 61 shots (22.57 s) from a full bar, 15 hits and 5.31 s to bring 100 health to zero; heavy shot 21.11, 0.86, 7 shots (6.3 s), 6 hits and 4.98 s; heavy drop 42 cm at 20 m and 170 cm at 40 m; dash 2600 cm/s, 4 from a full bar; jump 147.3 cm, 0.776 s in the air, double jump 294.7 cm, flat jump 4.81 m (9.62 m with the second jump just before landing).
 
+**Step 3, the report. Done.**
+
+- Command: `python3 tools/numbers/moves.py report` (options `--output FILE`, `--stdout`, `--date TEXT`, and the same `--csv`, `--header`, `--root` as `validate`). It writes nothing and exits with 1 when the table has errors or an input file is missing.
+- `docs/design/numbers-report.md` was written by that command on 25 December 2026 (296 lines) and read through once. It lists its inputs with a fingerprint each, so a stale report can be recognised.
+- `movenumbers/report.py` builds the text. "What stands out" is worked out from the numbers by the `_stands_out_...` functions, so it changes with the table.
+- `derive.py` gained `follow_up`: one shot fired right after another has hit, with flight time counted. It found that a heavy hit beyond 22.6 m guarantees a light hit.
+- Tests: 213 passed (`tests/test_report.py` and five more in `tests/test_cli.py` are new).
+
+**Step 4, the README. Done.**
+
+- `README.md` holds the commands, the options, every error and warning the check can give, the dash rule of thumb with its reason, what was checked and what was not, and what to change when the code changes.
+- Every command and option in it was run as written on 25 December 2026.
+
 ## Next, in this order
 
-3. Report: `movenumbers/report.py`, the `report` command in `cli.py`, and the generated `docs/design/numbers-report.md`. The report takes its numbers from `derive.derive` and its formulas from `derive.FORMULAS`; "what stands out" should be worked out from the numbers, not typed in, so that it stays true when the table changes.
-4. `README.md` with the exact commands.
-5. `metrics` command (movement numbers as JSON) and the comparison with `Art/Arena/movement_metrics.json` (which exists; do not edit it).
+5. `metrics` command (movement numbers as JSON) and the comparison with `Art/Arena/movement_metrics.json` (which exists; do not edit it). `Art/Arena/sync_metrics.py` appeared while this was being written; read it before deciding what to compare. Afterwards: add the command to `README.md` (which now says it is "not written yet") and to `tests/test_cli.py`.
 
 ## Decisions already taken (so they are not argued again)
 
@@ -54,4 +65,4 @@ The reader modules of the first agent (`paths.py`, `cpptext.py`, `csvtext.py`, `
 ## Known problems
 
 - None in the finished parts.
-- Not done yet: steps 3 to 5 above. There is no report and no README yet.
+- Not done yet: step 5 above. There is no `metrics` command yet, and `README.md` says so.

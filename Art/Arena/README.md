@@ -50,7 +50,7 @@ blender --background --python Art/Arena/build_arena.py -- --all
 
 The second form was not run here (the cloud machine has no Blender program, only the module). The script reads its options after the `--` marker and uses no user interface, so it should behave the same. A normal Blender does not include Pillow; without it the previews are still written, but with no title, labels or legend. To add it: `blender --background --python-expr "import subprocess, sys; subprocess.check_call([sys.executable, '-m', 'pip', 'install', 'Pillow'])"`.
 
-Options of `build_arena.py` (after `--`): `--all` (the default), `--render overview,topdown,spawn,kit,hulls` (or `all`, `none`), `--export`, `--blend`, `--verify`, `--samples N` (default 32), `--quick` (half size, 8 samples), `--layout`, `--kit`, `--metrics`.
+Options of `build_arena.py` (after `--`): `--all` (the default), `--render overview,topdown,spawn,kit,hulls` (or `all`, `none`), `--export`, `--blend`, `--verify`, `--samples N` (default 32), `--quick` (half size, 8 samples), `--layout`, `--kit`, `--metrics`, `--preview-dir PATH` (write the previews somewhere else while trying things out).
 
 A full run takes about six minutes on two CPU threads. It renders with Cycles on the CPU only. The script never selects EEVEE or Workbench, which need a graphics card.
 

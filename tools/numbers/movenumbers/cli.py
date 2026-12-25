@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
-from . import checks, fmt, paths, report
+from . import checks, fmt, metrics, paths, report
 from .model import ERROR, NOTE, WARNING
 
 EXIT_OK = 0
@@ -116,6 +116,27 @@ def cmd_report(args: argparse.Namespace, out=None) -> int:
     return EXIT_OK
 
 
+def cmd_metrics(args: argparse.Namespace, out=None) -> int:
+    out = out or sys.stdout
+    checked = _load(args)
+    if not _numbers_can_be_worked_out(checked, "The movement numbers were not worked out", out):
+        return EXIT_PROBLEMS
+    if args.compare is None:
+        out.write(metrics.to_json(metrics.build(checked)))
+        return EXIT_OK
+    shown = args.compare or metrics.ARENA_METRICS
+    path = Path(args.compare) if args.compare else checked.inputs.root / metrics.ARENA_METRICS
+    try:
+        arena = metrics.read_arena_file(path)
+    except metrics.ArenaFileError as error:
+        print("Nothing was compared: %s." % error, file=out)
+        return EXIT_CANNOT_RUN
+    rows = metrics.compare(checked, arena)
+    out.write(metrics.comparison_text(rows, shown))
+    differs = metrics.count(rows, "different") + metrics.count(rows, "missing in the spike")
+    return EXIT_PROBLEMS if differs else EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="moves.py",
@@ -140,6 +161,17 @@ def build_parser() -> argparse.ArgumentParser:
     write.add_argument("--stdout", action="store_true", help="print the report instead of writing a file")
     write.add_argument("--date", metavar="TEXT", help="the date to print in the report (default: today)")
     write.set_defaults(run=cmd_report)
+
+    numbers = commands.add_parser(
+        "metrics", help="print the movement numbers as JSON, or compare them with the arena's copy",
+        description="Prints the character's movement numbers (body, walking, jumping, dash) and what follows "
+                    "from them as JSON. With --compare, lists every number in the arena's copy next to the "
+                    "spike's value instead; the exit code is then 1 when any number differs.")
+    _add_input_options(numbers)
+    numbers.add_argument("--compare", metavar="FILE", nargs="?", const="", default=None,
+                         help="compare with this metrics file (default: %s) instead of printing JSON"
+                              % metrics.ARENA_METRICS)
+    numbers.set_defaults(run=cmd_metrics)
     return parser
 
 

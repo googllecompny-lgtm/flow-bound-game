@@ -615,8 +615,11 @@ def compose(render_path: str, out_path: str, background, draw_on, header: int = 
         print("NOTE: Pillow is not installed in this Python, so %s has no title, labels or legend. See Art/Arena/README.md." % os.path.basename(out_path))
         os.makedirs(os.path.dirname(out_path), exist_ok=True)
         image = bpy.data.images.load(render_path)
-        image.file_format = "JPEG"
-        image.save(filepath=out_path, quality=85)
+        settings = bpy.context.scene.render.image_settings
+        before = (settings.file_format, settings.color_mode, settings.quality)
+        settings.file_format, settings.color_mode, settings.quality = "JPEG", "RGB", 85
+        image.save_render(out_path, scene=bpy.context.scene)
+        settings.file_format, settings.color_mode, settings.quality = before
         bpy.data.images.remove(image)
         os.remove(render_path)
         return

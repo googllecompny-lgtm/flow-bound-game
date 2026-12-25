@@ -95,7 +95,9 @@ To start, open a new session on this repository and write something like: "Read 
 
 - **Can:** write C++ source, config files, data tables, Blender Python scripts and documents, and commit them here.
 - **Can check code against the engine's headers.** On 25 December 2026 the engine source was readable without a login at `github.com/UnrealEngine/UnrealEngine`. A shallow, sparse checkout of the `5.9.0-release` tag (only the folders needed, for example `Engine/Plugins/Runtime/GameplayAbilities/Source`) is about 70 MB. Engine content such as template levels is not in that repository.
-- **Cannot:** run Unreal Engine or Blender, compile the game or play it. The team builds and tests on its own machines and reports back what happened.
+- **Cannot:** run Unreal Engine, build the game or play it. The team builds and tests on its own machines and reports back what happened.
+- **Can run Blender,** headless, as the `bpy` Python module (`pip install bpy==5.2.6`), with the Cycles renderer on CPU only. Scripts under `Art/` were all run this way.
+- **Can check the C++** with Unreal's header tool and a compiler front end against the engine source: `tools/compile-check/`.
 - **Web access:** search works. Opening pages directly is limited to a short list of allowed hosts unless the environment's network settings are changed.
 
 ## Where everything is
@@ -115,6 +117,14 @@ To start, open a new session on this repository and write something like: "Read 
 | `Spike/README.md` | What the learning spike contains, how to build and test it, how to tune it, known gaps |
 | `Spike/ArenaSpike/` | The spike's Unreal project: `ArenaSpike.uproject`, `Config/`, `Source/`, and the move table in `Content/Data/SpikeMoves.csv` |
 | `.gitignore`, `.gitattributes` | Ignore rules for Unreal and Blender; Git LFS patterns for binary assets |
+| `docs/handoff/README.md` | The live status: state of every piece, how to set up a new account, what to do next |
+| `tools/compile-check/` | Header tool and compiler front end against the Unreal Engine source |
+| `tools/handoff/auto_checkpoint.sh` | Commits and pushes the working tree every few minutes |
+| `Art/Arena/`, `docs/design/arena-greybox-01.md` | The first grey-box arena as data, its checker, its Blender build and export |
+| `Art/VFX/`, `docs/art/vfx-kit.md` | The effects starter kit: textures, effect meshes, material recipe |
+| `Art/Characters/`, `docs/art/rig-export-pipeline.md` | Placeholder mannequin, export tool, validator, round-trip check, the Unreal checklist |
+| `docs/art/previews/` | Preview images of everything generated |
+| `docs/design/identity-options.md` | The three identity options for the owner to choose from, with the draft differentiation sheet beside it |
 
 ## Links
 
