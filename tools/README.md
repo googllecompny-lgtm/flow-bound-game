@@ -1,0 +1,49 @@
+# The tools in this folder
+
+Small programs that check, build or measure parts of the project. None of them is part of the game. Written on 25 December 2026; this list is what exists on that day.
+
+| Tool | What it is for | Runs on | Needs | Guide |
+| --- | --- | --- | --- | --- |
+| [build_art.sh](build_art.sh) | Rebuilds all generated art with one command: the files for Unreal, the Blender files, the preview pictures. Also runs the art tests and the consistency checks | Linux, macOS; on Windows in Git Bash | Blender 5.2 or 5.3, Python 3 with numpy and Pillow | `--help`, and [below](#build_artsh) |
+| [unreal/unreal.ps1](unreal/unreal.ps1) | Builds the learning spike with a real Unreal Engine, runs its automation tests, and plays it for some seconds with no window | Windows only (PowerShell) | Unreal Engine 5.9, Visual Studio with the C++ game workload | the head of the file, and [below](#unreal) |
+| [unreal/import_art.py](unreal/import_art.py) | Imports the generated art into Unreal, measures what arrived and compares it with what was exported | Windows; the paths for Linux and macOS are in it but were never tried | Unreal Engine 5.9, Python 3 with numpy, and the output of `build_art.sh` | the head of the file, and [below](#unreal) |
+| [compile-check/](compile-check/README.md) | Checks the spike's C++ against the engine's source when there is no Unreal Engine on the machine. It does not link or run anything | Linux only (Ubuntu packages) | About 2 GB of engine source, clang, .NET | [README](compile-check/README.md) |
+| [numbers/](numbers/README.md) | Checks the spike's move table, writes [the numbers report](../docs/design/numbers-report.md), compares the arena's copy of the movement numbers with the spike | Any | Python 3 | [README](numbers/README.md) |
+| [assets/](assets/README.md) | Downloads free third-party art by manifest, proves where it came from, keeps [the licence ledger](../docs/legal/asset-licence-ledger.md) | Any | Python 3; Pillow and Blender only for its previews | [README](assets/README.md) |
+| [handoff/auto_checkpoint.sh](handoff/auto_checkpoint.sh) | Commits and pushes the working tree every few minutes while a session works, so nothing is lost if the session is cut off | Any system with Git and Bash | Git with the right to push | the head of the file |
+
+**Which C++ check to use.** On a Windows machine with Unreal: `unreal.ps1`. It is a real build and a real run, so it proves far more. `compile-check` is for a Linux cloud session, which has no Unreal Engine.
+
+Each art track has more scripts of its own, next to its data: `Art/Arena`, `Art/VFX`, `Art/Characters`, `Art/AnimLibrary`. Each folder has a README. `build_art.sh` calls them in the right order.
+
+On Windows, Python is often called `python`, not `python3`. Where a guide says `python3`, use the name that works on your machine.
+
+## build_art.sh
+
+```bash
+tools/build_art.sh --dry-run
+```
+
+lists every command without running anything. On Windows, in Git Bash, with a normal Blender program:
+
+```bash
+BLENDER="C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" tools/build_art.sh --no-previews
+```
+
+This makes the files that go into Unreal, in under a minute. Leave out `--no-previews` to render the pictures too, `--only arena,vfx` limits it to some tracks, `--tests` adds the tests, and `--check` runs only the consistency checks and needs no Blender.
+
+Rendering overwrites the pictures in `docs/art/previews/`, which are stored in Git. Pictures from another machine differ a little even when nothing changed (other fonts, other rounding), so commit a new one only when it shows something new.
+
+## unreal
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\unreal\unreal.ps1 build
+```
+
+The other two actions are `test` and `play`. The head of the file explains the options.
+
+```bash
+python tools/unreal/import_art.py --project-dir "C:/some/empty/folder"
+```
+
+is meant to make a small Unreal project in that folder, import the art and print what was measured. **It has never been run:** the work was stopped before its first try, so expect to fix it first. Choose a folder outside the repository. The assets it makes are never committed; the command makes them again.

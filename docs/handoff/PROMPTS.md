@@ -22,26 +22,26 @@ Stop everything that is running. Then follow section 7 of docs/handoff/HOW-TO-WO
 Tell me in plain words where everything stands: what is finished and checked, what is half-finished, what is waiting for me, and what you would do next. Read docs/handoff/README.md and check it against the repository before you answer.
 ```
 
-## 4. Continue the gameplay: the practice bot
+## 4. Finish the practice bot
 
-The arena inside the Unreal project is finished. The bot was not started.
+The bot builds, its tests pass, and it won one short match on Hard against a host who stood still. This needs a Windows PC with Unreal Engine 5.9 and Visual Studio.
 
 ```text
-Continue gameplay batch 1. The arena loader is finished; read Spike/PROGRESS.md, especially "What the next feature should know". Add the practice bot. Its brief is the text of BOT_BRIEF, with the rules in COMMON, in docs/handoff/workflows/gameplay-batch-1.js (change the two machine paths in COMMON to this machine's). Give it to one agent or do it yourself. Only files under Spike/ may change. tools/compile-check/check.sh must pass after every step and at the end. Then check the result yourself, update Spike/README.md, docs/handoff/README.md and docs/handoff/PROMPTS.md, and push.
+Finish the practice bot in the spike. Read docs/handoff/README.md, Spike/PROGRESS.md and the files in Spike/ArenaSpike/Source/ArenaSpike/Bot. The brief is BOT_BRIEF with the rules in COMMON, in docs/handoff/workflows/finish-remaining-work.js; the code exists, so continue from it. Build and test with tools/unreal/unreal.ps1. Hard against a standing host works. Now play Easy and Normal, Dummy and None, and two bots against each other ("?Opponent=Bot?OpponentCount=2?SpectatorOnly=1"), which is the first time a bot is hit, stunned and knocked out. Read the log and fix what is wrong. Look at the rapid losing and regaining of sight at the edge of cover. Try one server with a separate client. Update Spike/README.md (it still describes the old bSpawnPracticeDummy switch), Spike/PROGRESS.md, docs/handoff/README.md and docs/handoff/PROMPTS.md, and push.
 ```
 
 ## 5. Finish the pass over all art tracks
 
-An agent was stopped after writing `tools/build_art.sh`. Nobody has run that script.
+The rebuild script is proven. The import script has never been run, and two documents are missing.
 
 ```text
-Finish the pass over all art tracks. The brief is the consolidation step (the text that starts "YOUR TRACK: consolidation of the art tracks") in docs/handoff/workflows/graphics-foundations-wf_4d5d9b9a-d0c.js, with the rules in SHARED at the top of that file. There are no track reports attached: read each track's README, PROGRESS note and document instead. An earlier agent wrote tools/build_art.sh and was stopped before running it: first prove it by moving Art/Export and Art/Source aside and running it from clean, and fix what fails. Then write docs/art/technical-art-guide.md, docs/art/README.md (an index for the owner with the best previews), docs/legal/ai-assistance-log.md and tools/README.md. No third-party file exists, so nothing is fetched. Do not touch Spike/. Update the notes and push.
+Finish the pass over all art tracks. Read docs/handoff/README.md and tools/README.md. The brief is ART_BRIEF in docs/handoff/workflows/finish-remaining-work.js; step 1 is done. Run tools/build_art.sh --no-previews, then run tools/unreal/import_art.py for the first time, in an empty folder outside the repository, and fix it until it works. Compare what it measured with the documents and correct them. Then write docs/art/technical-art-guide.md and docs/art/README.md (an index for the owner with the best previews). Run tools/build_art.sh --only <track> --tests for each track and --check. Do not commit any .uasset file and do not touch Spike/. Update the notes and push.
 ```
 
 ## 6. Review the new C++ for logic
 
 ```text
-Run an independent logic review of the C++ under Spike/ArenaSpike/Source that was added since the last review: the Arena folder, the game mode changes, and the bot if it exists. Use docs/handoff/review-brief.md as the brief, give the reviewer the path of the engine source that tools/compile-check uses, and have it report only; it must not edit. Then fix what it confirms, run tools/compile-check/check.sh, update the notes and push.
+Run an independent logic review of the C++ under Spike/ArenaSpike/Source that was added since the last review: the Arena folder, the game mode changes, and the bot. Use docs/handoff/review-brief.md as the brief and the two lenses in LENSES of docs/handoff/workflows/finish-remaining-work.js, give the reviewer the path of the engine source (an installed engine has it), and have it report only; it must not edit. Then fix what it confirms, build and test with tools/unreal/unreal.ps1 (on Linux: tools/compile-check/check.sh), update the notes and push.
 ```
 
 ## 7. After the owner has chosen the identity

@@ -1,8 +1,21 @@
 # Spike progress note
 
-Updated after every step, because a session can be cut off at any moment. If this note and the code disagree, run `tools/compile-check/check.sh` first: it says whether the module still passes.
+Updated after every step, because a session can be cut off at any moment. If this note and the code disagree, build first: `tools/unreal/unreal.ps1 build` on a Windows PC with Unreal, `tools/compile-check/check.sh` in a cloud session.
 
-Nothing listed here has been built into a game or played. "Checked" means: the compile check passed (Unreal's header tool and a compiler front end, no linking), and the engine behaviour relied on was read in the Unreal Engine 5.9.0 source.
+On 25 December 2026 the project with feature 1 was built for real on Windows (no errors, no warnings) and its 4 automation tests passed in the engine. Nobody has played it. In the table of feature 1, "checked" means: the compile check passed (Unreal's header tool and a compiler front end, no linking), and the engine behaviour relied on was read in the Unreal Engine 5.9.0 source.
+
+## Gameplay batch 1, feature 2: the practice bot
+
+**Stopped by the owner, 25 December 2026, about 15:00 UTC. Written, not finished.** In one match of about 90 seconds with no window, on Hard, against a host who stood still, it left its start, got round the cover, first saw the host after 5 seconds, fired 112 light and 10 heavy shots, knocked the host out 8 times and never got stuck. The engine reported no crash or error. The build has no errors or warnings.
+
+| Step | State |
+| --- | --- |
+| 1. Bot controller (`Bot/SpikeBotController`): target, sight, aim, walking by feelers, dash, shots through the same ability inputs as a player | Written. Works on Hard against a standing target. Being stunned or knocked out was never tried. |
+| 2. Difficulty levels (`Bot/SpikeBotSkill`, `Content/Data/SpikeBotLevels.csv`) | Written. |
+| 3. Pure helpers (`Bot/SpikeBotRules`) and five automation tests (`Bot/SpikeBotRulesTests.cpp`) | Done. All five passed in the engine. |
+| 4. Choice of opponent in `Game/SpikeGameMode`: `?Opponent=None`, `Dummy` or `Bot`, `?BotLevel=Easy`, `Normal` or `Hard`, `?OpponentCount=`; also in `Config/DefaultGame.ini`. The default is the dummy, as before | Written. Only `?Opponent=Bot?BotLevel=Hard` was run. |
+| 5. Play every level in the engine and read the log | Hard only. **To do:** Easy, Normal, Dummy, None, two bots against each other, a server with a separate client. At the edge of cover the bot loses and regains sight several times a second; look at `SightMemorySeconds`. |
+| 6. Update `README.md`. It still names the old switch `bSpawnPracticeDummy`, which is gone | **Not started,** except a warning at the top. |
 
 ## Gameplay batch 1, feature 1: the arena built from data
 
@@ -13,7 +26,7 @@ Brief: play in the grey-box arena `Art/Arena/layouts/Arena_Greybox_01.json` inst
 | Step | State |
 | --- | --- |
 | 1. Layout copied into the project (`Content/Data/Arena_Greybox_01.json`) by `Scripts/sync_arena_layout.py`, with `--check` | Done. Script run in all modes (copy, check same, check missing, missing source). |
-| 2. Layout reader (`Arena/SpikeArenaLayout`) and its automation tests (`Arena/SpikeArenaLayoutTests.cpp`) | Done. The tests compile; they have never been run (they need the editor). A script confirmed that each of the 24 text changes the broken-input test makes hits the good text exactly once. |
+| 2. Layout reader (`Arena/SpikeArenaLayout`) and its automation tests (`Arena/SpikeArenaLayoutTests.cpp`) | Done. The tests compile; on 25 December 2026 all 4 were run in the editor on Windows and passed. A script confirmed that each of the 24 text changes the broken-input test makes hits the good text exactly once. |
 | 3. The pieces: one replicated actor per placement (`Arena/SpikeArenaPiece`) | Done. |
 | 4. Spawns from the layout (`Arena/SpikeArenaStart`), practice dummy on the other side, fallback for a third player | Done. |
 | 5. Game mode: builds the arena in `InitGame`, switch `bUseArena` (code, `Config/DefaultGame.ini`, or `?Arena=0`), falls back when the file is missing or broken | Done. |

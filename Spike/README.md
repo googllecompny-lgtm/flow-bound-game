@@ -2,7 +2,9 @@
 
 This folder holds a small Unreal Engine C++ project for the first phase of the [build plan](../docs/build-plan/01-plan.md), the learning spike. It is a throwaway project for learning and for testing network feel. It is not the game, and "ArenaSpike" is not the game's code name.
 
-**The code has never been built into a game or run.** It was written in a cloud session that cannot run Unreal Engine. On 25 December 2026 it passed Unreal's header tool and a compiler front end (clang 20, syntax and type checking only) against the Unreal Engine 5.9.0 source on Linux, for the game target. It was not linked, not checked with the Windows compiler and not checked for the editor target. The arena code added later that day passed the same check (24 source files in all). Expect some errors on the first real build, and report what you find so the next session can correct the source here.
+**It builds, its tests pass, and no person has played it yet.** On 25 December 2026 the project was built on Windows with Microsoft's compiler (Unreal Engine 5.9.0, editor target) without errors or warnings, and its automation tests passed in the engine. Before that it had only passed a compile check on Linux. One 90-second match with no window also ran without errors. How it feels to play, and everything over a network, is unchecked.
+
+**A practice bot is being added and this document does not describe it yet.** The old switch `bSpawnPracticeDummy`, named in several places below, is gone. Use `Opponent=None`, `Dummy` or `Bot` in `Config/DefaultGame.ini`, or `?Opponent=Bot?BotLevel=Easy` in the options a match is started with. The state of that work is in [PROGRESS.md](PROGRESS.md).
 
 ## What is in it
 

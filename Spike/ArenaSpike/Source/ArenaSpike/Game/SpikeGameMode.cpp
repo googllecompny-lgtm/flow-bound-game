@@ -3,6 +3,8 @@
 #include "Arena/SpikeArenaPiece.h"
 #include "Arena/SpikeArenaStart.h"
 #include "ArenaSpike.h"
+#include "Bot/SpikeBotController.h"
+#include "Bot/SpikeBotRules.h"
 #include "Character/SpikeCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
@@ -10,6 +12,7 @@
 #include "Game/SpikeHUD.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/PlayerStart.h"
+#include "GameFramework/PlayerState.h"
 #include "Kismet/GameplayStatics.h"
 #include "Player/SpikeDummyController.h"
 #include "Player/SpikePlayerState.h"
@@ -28,6 +31,10 @@ ASpikeGameMode::ASpikeGameMode()
 void ASpikeGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
 	Super::InitGame(MapName, Options, ErrorMessage);
+
+	// Options are what follows the map's name when a match is started, for example
+	// "MyMap?listen?Opponent=Bot". The engine hands them over here (UWorld::InitializeActorsForPlay).
+	ReadOpponentOptions(Options);
 
 	// Why here and not in StartPlay: the host of a listen server is given its character while the
 	// level is still loading, before StartPlay runs. The arena and its start points must exist by
@@ -160,8 +167,8 @@ ASpikeArenaStart* ASpikeGameMode::ChooseArenaStart(const AController* ForControl
 		return nullptr;
 	}
 
-	// Who already holds which start? Players are counted apart from the dummy, because two
-	// players should end up on opposite sides even when the dummy stands on one of them.
+	// Who already holds which start? Players are counted apart from the dummy or bot, because
+	// two players should end up on opposite sides even when a bot stands on one of them.
 	TArray<int32> PlayersOnSide;
 	TArray<int32> OthersOnSide;
 	PlayersOnSide.SetNumZeroed(NumArenaSpawns);
@@ -174,6 +181,10 @@ ASpikeArenaStart* ASpikeGameMode::ChooseArenaStart(const AController* ForControl
 		if (!Other || Other == ForController)
 		{
 			continue;
+		}
+		if (Other->PlayerState && Other->PlayerState->IsOnlyASpectator())
+		{
+			continue; // somebody who only watches needs no place
 		}
 
 		const ASpikeArenaStart* Held = Cast<ASpikeArenaStart>(Other->StartSpot.Get());
@@ -231,20 +242,47 @@ ASpikeArenaStart* ASpikeGameMode::ChooseArenaStart(const AController* ForControl
 }
 
 // ------------------------------------------------------------------------------------------------
-// Practice dummy
+// The opponent
 // ------------------------------------------------------------------------------------------------
+
+void ASpikeGameMode::ReadOpponentOptions(const FString& Options)
+{
+	const FString OpponentText = SpikeBotRules::GetOption(Options, TEXT("Opponent"));
+	if (!OpponentText.IsEmpty() && !SpikeBotRules::ParseOpponent(OpponentText, Opponent))
+	{
+		UE_LOG(LogArenaSpike, Warning, TEXT("Opponent: \"%s\" is not one of None, Dummy, Bot. Keeping %s."), *OpponentText, SpikeBotRules::OpponentToText(Opponent));
+	}
+
+	const FString LevelText = SpikeBotRules::GetOption(Options, TEXT("BotLevel"));
+	if (!LevelText.IsEmpty() && !SpikeBotRules::ParseLevel(LevelText, BotLevel))
+	{
+		UE_LOG(LogArenaSpike, Warning, TEXT("BotLevel: \"%s\" is not one of Easy, Normal, Hard. Keeping %s."), *LevelText, SpikeBotRules::LevelToText(BotLevel));
+	}
+
+	const FString CountText = SpikeBotRules::GetOption(Options, TEXT("OpponentCount"));
+	if (!CountText.IsEmpty())
+	{
+		OpponentCount = FCString::Atoi(*CountText);
+	}
+	OpponentCount = FMath::Clamp(OpponentCount, 1, 4);
+
+	UE_LOG(LogArenaSpike, Log, TEXT("Opponent: %s, bot level %s, count %d."), SpikeBotRules::OpponentToText(Opponent), SpikeBotRules::LevelToText(BotLevel), OpponentCount);
+}
 
 void ASpikeGameMode::StartPlay()
 {
 	Super::StartPlay();
 
-	if (bSpawnPracticeDummy)
+	if (Opponent != ESpikeOpponent::None)
 	{
-		SpawnPracticeDummy();
+		for (int32 Index = 0; Index < OpponentCount; ++Index)
+		{
+			SpawnOpponent();
+		}
 	}
 }
 
-void ASpikeGameMode::SpawnPracticeDummy()
+void ASpikeGameMode::SpawnOpponent()
 {
 	UWorld* World = GetWorld();
 	if (!World)
@@ -252,7 +290,7 @@ void ASpikeGameMode::SpawnPracticeDummy()
 		return;
 	}
 
-	FVector Location(DummyDistance, 0.f, 200.f);
+	FVector Location(OpponentDistance, 0.f, 200.f);
 	FRotator Rotation(0.f, 180.f, 0.f);
 
 	// With the arena: the spawn point of the side no player is on, facing as the layout says.
@@ -272,7 +310,7 @@ void ASpikeGameMode::SpawnPracticeDummy()
 		if (FirstStart)
 		{
 			const FRotator StartYaw(0.f, FirstStart->GetActorRotation().Yaw, 0.f);
-			Location = FirstStart->GetActorLocation() + StartYaw.Vector() * DummyDistance;
+			Location = FirstStart->GetActorLocation() + StartYaw.Vector() * OpponentDistance;
 			Rotation = FRotator(0.f, StartYaw.Yaw + 180.f, 0.f);
 		}
 	}
@@ -280,17 +318,26 @@ void ASpikeGameMode::SpawnPracticeDummy()
 	FActorSpawnParameters SpawnParameters;
 	SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
-	ASpikeCharacter* Dummy = World->SpawnActor<ASpikeCharacter>(ASpikeCharacter::StaticClass(), Location, Rotation, SpawnParameters);
-	if (Dummy)
+	// Dummy and bot are the same character, the one players have. Only the controller differs.
+	ASpikeCharacter* Character = World->SpawnActor<ASpikeCharacter>(ASpikeCharacter::StaticClass(), Location, Rotation, SpawnParameters);
+	if (!Character)
 	{
-		Dummy->AIControllerClass = ASpikeDummyController::StaticClass();
-		Dummy->SpawnDefaultController();
+		return;
+	}
 
-		// Remember the dummy's place the way the engine does for players. Two things use it: a
-		// player who joins later is not put on top of the dummy, and a knocked-out dummy goes home.
-		if (ArenaStart && Dummy->GetController())
-		{
-			Dummy->GetController()->StartSpot = ArenaStart;
-		}
+	const bool bBot = (Opponent == ESpikeOpponent::Bot);
+	Character->AIControllerClass = bBot ? ASpikeBotController::StaticClass() : ASpikeDummyController::StaticClass();
+	Character->SpawnDefaultController();
+
+	if (ASpikeBotController* BotController = Cast<ASpikeBotController>(Character->GetController()))
+	{
+		BotController->SetLevel(BotLevel);
+	}
+
+	// Remember the opponent's place the way the engine does for players. Two things use it: a
+	// player who joins later is not put on top of it, and after a knockout it goes home.
+	if (ArenaStart && Character->GetController())
+	{
+		Character->GetController()->StartSpot = ArenaStart;
 	}
 }
