@@ -14,6 +14,7 @@ USpikeAbility_Dash::USpikeAbility_Dash()
 
 	SetAssetTags(FGameplayTagContainer(SpikeTags::Ability_Dash.GetTag()));
 	ActivationOwnedTags.AddTag(SpikeTags::State_Dashing);
+	ActivationGroup = SpikeTags::Ability_Dash;
 }
 
 float USpikeAbility_Dash::GetMinReactivationInterval(const FGameplayAbilityActorInfo* ActorInfo) const

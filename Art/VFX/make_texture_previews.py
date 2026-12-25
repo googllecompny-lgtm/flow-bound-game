@@ -122,13 +122,15 @@ class Sheet:
         for line in wrap_lines(self.draw, subtitle, F_SUB, SHEET_WIDTH - 60):
             self.draw.text((30, y), line, font=F_SUB, fill=DIM)
             y += 24
-        self.top = y + 12
+        self.top = y + 14
+        self.bottom = self.top      # lowest point drawn so far; the page is cut below it when saved
+        self.footer_text = ""
 
     def cell(self, x, y, picture, label, notes=(), repeat_marks=False, note_width=None):
         """Paste ``picture`` at (x, y) with a label above and notes below."""
         w, h = picture.size
         self.draw.text((x, y), label, font=F_LABEL, fill=TEXT)
-        py = y + 26
+        py = y + 30
         self.draw.rectangle([x - 1, py - 1, x + w, py + h], outline=(90, 90, 95))
         self.img.paste(picture, (x, py))
         if repeat_marks:
@@ -143,13 +145,18 @@ class Sheet:
             for line in wrap_lines(self.draw, note, F_NOTE, note_width or w):
                 self.draw.text((x, ny), line, font=F_NOTE, fill=DIM)
                 ny += 18
+        self.bottom = max(self.bottom, ny)
         return ny
 
     def footer(self, text):
-        self.draw.text((30, self.img.height - 30), text, font=F_NOTE, fill=DIM)
+        self.footer_text = text
 
     def save(self, path):
-        """Write a JPEG under the size limit, lowering quality only if needed."""
+        """Cut the page below the last thing drawn, add the footer and write a
+        JPEG under the size limit, lowering quality only if needed."""
+        height = min(self.img.height, self.bottom + 52)
+        self.img = self.img.crop((0, 0, SHEET_WIDTH, height))
+        ImageDraw.Draw(self.img).text((30, height - 30), self.footer_text, font=F_NOTE, fill=DIM)
         for quality in (88, 85, 82, 78, 74, 70, 66, 62, 58):
             buffer = io.BytesIO()
             self.img.save(buffer, format="JPEG", quality=quality, optimize=True, subsampling=1)
@@ -183,13 +190,13 @@ def sheet_noise(tex_dir, out_dir, report):
     sheet = Sheet("Effects kit: tiling noise textures",
                   "Each texture (512 px) is shown repeated 2 x 2. The amber ticks mark where one copy ends and the "
                   "next begins: no line or jump should be visible there. Greyscale masks, linear data, sRGB off in Unreal.",
-                  1330)
-    row_h = side + 26 + 12 + 3 * 18 + 22
+                  1600)
+    row_h = side + 30 + 12 + 3 * 18 + 26
     for i, (name, what) in enumerate(names):
         x = left + (i % 3) * (side + gap)
         y = sheet.top + (i // 3) * row_h
         sheet.cell(x, y, tiled(load(tex_dir, name), side), name,
-                   [what.capitalize() + ".", seam_note(report, name)], repeat_marks=True)
+                   [what[0].upper() + what[1:] + ".", seam_note(report, name)], repeat_marks=True)
     # Sixth cell: pixel-exact crop over the corner where four copies meet.
     sharp = load(tex_dir, "T_VFX_NoiseSharp_M")
     rep = np.tile(sharp, (2, 2))
@@ -221,8 +228,8 @@ def sheet_shapes(tex_dir, out_dir):
     sheet = Sheet("Effects kit: shapes, erosion ramps and the UV debug texture",
                   "Each texture (256 px) is shown repeated 2 x 2; amber ticks mark the repeat. Shapes are black at their "
                   "border, so they sit cleanly on a card. Ramps are meant to be used once across a mesh, not repeated.",
-                  1330)
-    row_h = side + 26 + 12 + 3 * 18 + 22
+                  1600)
+    row_h = side + 30 + 12 + 3 * 18 + 26
     for i, (name, notes) in enumerate(items):
         x = left + (i % 3) * (side + gap)
         y = sheet.top + (i // 3) * row_h
@@ -237,7 +244,7 @@ def sheet_packed(tex_dir, out_dir, report):
                   "One file holds four different masks, one in each of the red, green, blue and alpha channels. A material "
                   "then reads four masks with a single texture sample. Left: the file as a picture viewer shows it. "
                   "Right: the four channels separately.",
-                  930)
+                  1200)
     y = sheet.top
     for name, do_tile in (("T_VFX_NoisePack_M", True), ("T_VFX_ShapePack_M", False)):
         arr = load(tex_dir, name)
@@ -256,7 +263,7 @@ def sheet_packed(tex_dir, out_dir, report):
             sheet.cell(left + (k + 1) * (side + gap), y, pic,
                        f"{'Red Green Blue Alpha'.split()[k]} channel",
                        ["Same data as " + entry["channels"][ch] + "."], repeat_marks=do_tile)
-        y += side + 26 + 12 + 3 * 18 + 30
+        y += side + 30 + 12 + 2 * 18 + 30
     sheet.footer("Alpha never drops below 1/255 in either file, so an importer cannot discard the colour of 'invisible' pixels.")
     return sheet.save(os.path.join(out_dir, "vfx_03_packed_textures.jpg"))
 
@@ -269,7 +276,7 @@ def sheet_flipbook(tex_dir, out_dir, report):
     sheet = Sheet("Effects kit: looping flipbook T_VFX_PuffLoop_8x8_M",
                   "A flipbook is a grid of animation frames in one texture. This one has 64 frames (8 x 8, 128 px each) of a "
                   "soft churning puff. Frames are read left to right, then top to bottom. Frame 63 leads back into frame 0.",
-                  1085)
+                  1400)
     y0 = sheet.top + 8
     for i in range(grid * grid):
         row, col = divmod(i, grid)
@@ -302,6 +309,7 @@ def sheet_flipbook(tex_dir, out_dir, report):
             sheet.draw.text((px, ny), line, font=F_NOTE, fill=DIM)
             ny += 18
         ny += 6
+    sheet.bottom = max(ny, y0 + grid * (cell + gap))
     sheet.footer("Made by Art/VFX/make_texture_previews.py. Figures from Art/VFX/reports/textures.json.")
     return sheet.save(os.path.join(out_dir, "vfx_04_flipbook.jpg"))
 
@@ -322,7 +330,7 @@ def sheet_erosion(tex_dir, out_dir):
                   "Effects are solid shapes that dissolve, not see-through fog. A material compares a mask with one number, "
                   "the erosion threshold: pixels whose mask value is below it are cut away. Raising the number over the "
                   "life of the effect eats the shape away. Dark = cut away, grey = kept, white rim = the erosion front.",
-                  1010)
+                  1400)
     y = sheet.top
     sheet.cell(left, y, grey_image(soft * 255).resize((side, side), Image.LANCZOS),
                "The mask: T_VFX_NoiseSoft_M", ["Its grey levels are evenly spread, so the threshold removes area at a steady rate."])
@@ -331,7 +339,7 @@ def sheet_erosion(tex_dir, out_dir):
         sheet.cell(left + (k + 1) * (side + gap), y, pic, f"Erosion {e:.1f}",
                    [f"Kept: {100.0 * float((soft > e).mean()):.0f} % of the area."])
     # Row 2: a strip with a fade towards one end, as the trail meshes have in their vertex colours.
-    y2 = y + side + 26 + 12 + 3 * 18 + 26
+    y2 = y + side + 30 + 12 + 3 * 18 + 26
     strip_w, strip_h = 754, 150
     u = (np.arange(1024) + 0.5) / 1024.0
     fade = np.clip((1.0 - u) / 0.7, 0.0, 1.0)            # the trail ribbon's fade: 1 for 30 %, then down to 0
@@ -343,7 +351,7 @@ def sheet_erosion(tex_dir, out_dir):
     for k, e in enumerate((0.1, 0.3, 0.5, 0.7)):
         pic = grey_image(shade(tile * fade[None, :], e)).resize((strip_w, strip_h), Image.LANCZOS)
         x = left + (k % 2) * (strip_w + 32)
-        yy = y2 + (k // 2) * (strip_h + 26 + 12 + 18 + 22)
+        yy = y2 + (k // 2) * (strip_h + 30 + 12 + 18 + 22)
         sheet.cell(x, yy, pic, f"Erosion {e:.1f}", ["Head on the left, tail on the right. The tail goes first; streaks break it up."])
     sheet.footer("Made by Art/VFX/make_texture_previews.py with the same arithmetic as the master-material recipe in docs/art/vfx-kit.md.")
     return sheet.save(os.path.join(out_dir, "vfx_05_erosion.jpg"))

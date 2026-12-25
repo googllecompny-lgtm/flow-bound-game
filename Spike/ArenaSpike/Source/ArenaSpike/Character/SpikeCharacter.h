@@ -87,9 +87,13 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Camera")
 	FVector ShoulderOffset = FVector(0.f, 55.f, 62.f);
 
-	/** Degrees turned per mouse count. */
+	/**
+	 * Multiplier on mouse movement. Enhanced Input already scales mouse movement by the engine's
+	 * default mouse sensitivity of 0.07, so 2.5 here gives 0.175 degrees per mouse count, the same
+	 * as the engine's third-person template.
+	 */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
-	float MouseDegreesPerCount = 0.1f;
+	float MouseLookScale = 2.5f;
 
 	/** Degrees per second at full stick deflection. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")

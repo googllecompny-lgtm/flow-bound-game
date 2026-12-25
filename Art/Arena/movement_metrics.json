@@ -57,6 +57,17 @@
       "EnergyCost": 25.0
     }
   },
+  "ArenaRules": {
+    "Note": "Limits the layout checker (check_layout.py) tests a layout against. These are design choices of this project, not engine values. Lengths in cm, times in seconds.",
+    "WalkTimeMin": 6.0,
+    "WalkTimeMax": 9.0,
+    "SpawnClearRadius": 200.0,
+    "LedgeWindowMin": 0.25,
+    "JumpMarginMin": 10.0,
+    "JumpMarginWarn": 38.0,
+    "BoundaryMarginMin": 100.0,
+    "DeadEndDepth": 300.0
+  },
   "Sources": {
     "Character": "Spike/ArenaSpike/Source/ArenaSpike/Character/SpikeCharacter.cpp (constructor); WalkSpeed is the MoveSpeed attribute in Abilities/SpikeAttributeSet.cpp",
     "Camera": "SpikeCharacter.cpp (TargetArmLength) and SpikeCharacter.h (ShoulderOffset)",

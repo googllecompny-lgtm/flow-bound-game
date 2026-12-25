@@ -64,6 +64,10 @@ Then check each line on the host of a listen server, on a client of that host, a
 - [ ] The other player sees the shot leave the shooter and land where the shooter saw it land.
 - [ ] A hit takes health off on every screen, slides the target back and holds it still for a moment.
 - [ ] A stunned player cannot walk, jump, dash or shoot.
+- [ ] Two hits in quick succession (a heavy shot, then a light shot landing just as the first stun ends) never leave a player unable to move on their own screen.
+- [ ] Pressing the other attack button during a shot's wind-up or recovery does nothing until the first shot has finished; then the remembered press fires.
+- [ ] A player who is hit during a heavy wind-up can start a new heavy shot as soon as the stun ends.
+- [ ] Mouse look feels like the engine's third-person template.
 - [ ] Holding the light-shot button down and clicking fast never drops a shot or fires two.
 - [ ] Energy goes down on the button press, never jumps back up, and refills over time.
 - [ ] Health at zero refills and returns the character to a start point.
@@ -88,7 +92,7 @@ Once a week, switch off **Run Under One Process** so the server and each player 
 
 The numbers in the file are this project's own starting values. They sit inside the ranges the plan gives (a light attack starting in 100 to 170 ms, a heavy one in 330 to 670 ms) and are meant to be changed by playtest.
 
-**Movement and jump.** These are set at the top of `SpikeCharacter.cpp` and need a rebuild: walk acceleration and braking, gravity scale, jump velocity, air control and the number of jumps. Walking speed is the MoveSpeed attribute, set in `SpikeAttributeSet.cpp`. Starting energy, health and energy regeneration are in `SpikeAttributeSet.cpp` and `SpikeGameplayEffects.cpp`. Mouse and stick look speed are properties on the character.
+**Movement and jump.** These are set at the top of `SpikeCharacter.cpp` and need a rebuild: walk acceleration and braking, gravity scale, jump velocity, air control and the number of jumps. Walking speed is the MoveSpeed attribute, set in `SpikeAttributeSet.cpp`. Starting energy, health and energy regeneration are in `SpikeAttributeSet.cpp` and `SpikeGameplayEffects.cpp`. Mouse and stick look speed are properties on the character (`MouseLookScale`, `StickDegreesPerSecond`).
 
 ## Rules the code follows
 
@@ -110,7 +114,10 @@ These are left out on purpose, or are known weak points to look at when testing.
 - **No hit-stop, no gameplay cue assets.** The hit sends one cue tag, `GameplayCue.Hit.Impact`, which plays nothing until a cue asset is made. An orange debug sphere marks impacts in the meantime.
 - **The cosmetic twin can disagree with the server.** The shooter may see an impact that the server does not confirm, or the other way round. The real shot is simply hidden for the shooter; the twin does not snap onto it.
 - **A shot fired while touching the target can miss.** A shot that starts already inside a character may not register the overlap.
-- **Dash and attack are not linked.** A dash does not cancel a shot's recovery and there are no cancel windows.
+- **Dash and attack are not linked.** A dash does not cancel a shot's recovery and there are no cancel windows. A dash can start during a shot and a shot during a dash.
+- **Triggers block shots.** The projectile channel blocks by default, so a trigger volume or an overlap-only object placed in a level stops shots until its collision is set to ignore that channel.
+- **Replacing a character would double the key mappings.** The key mappings are created per character. Today a knocked-out character is moved, not replaced, so this cannot happen yet; it must be fixed before rounds respawn characters.
+- **A charged move needs more input plumbing.** The server is not told when a button is released. No move needs that yet.
 - **No guard, parry, close-range attack, walls, rounds, element select, bot behaviour or menus.** The practice dummy stands still.
 - **No teams.** Every character can hit every other character.
 - **The debug read-out is plain English text.** The real HUD is built in UMG with localised text.

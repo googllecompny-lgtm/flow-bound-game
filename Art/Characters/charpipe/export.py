@@ -36,7 +36,7 @@ import math
 import os
 
 import bpy
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Matrix, Vector
 
 from . import rules
 from .scene_utils import (action_frame_range, actions_for_armature, armature_modifiers, assign_action,

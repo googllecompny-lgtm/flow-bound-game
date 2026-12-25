@@ -448,8 +448,8 @@ void ASpikeCharacter::OnMove(const FInputActionValue& Value)
 void ASpikeCharacter::OnLookMouse(const FInputActionValue& Value)
 {
 	const FVector2D Input = Value.Get<FVector2D>();
-	AddControllerYawInput(Input.X * MouseDegreesPerCount);
-	AddControllerPitchInput(Input.Y * MouseDegreesPerCount * (bInvertLookY ? -1.f : 1.f));
+	AddControllerYawInput(Input.X * MouseLookScale);
+	AddControllerPitchInput(Input.Y * MouseLookScale * (bInvertLookY ? -1.f : 1.f));
 }
 
 void ASpikeCharacter::OnLookStick(const FInputActionValue& Value)

@@ -1,0 +1,2260 @@
+{
+  "generator": "Art/VFX/make_meshes.py",
+  "blender": "5.2.6 LTS",
+  "units": "sizes in centimetres, Unreal axes (X forward, Y right, Z up)",
+  "fbx_options": {
+    "check_existing": false,
+    "use_selection": true,
+    "object_types": [
+      "MESH"
+    ],
+    "global_scale": 1.0,
+    "apply_unit_scale": true,
+    "apply_scale_options": "FBX_SCALE_NONE",
+    "use_space_transform": true,
+    "bake_space_transform": true,
+    "axis_forward": "-Z",
+    "axis_up": "Y",
+    "use_mesh_modifiers": false,
+    "mesh_smooth_type": "FACE",
+    "colors_type": "LINEAR",
+    "use_tspace": false,
+    "use_triangles": false,
+    "use_custom_props": false,
+    "bake_anim": false,
+    "path_mode": "AUTO",
+    "embed_textures": false
+  },
+  "fbx_time_stamp": [
+    2026,
+    1,
+    1,
+    0,
+    0,
+    0
+  ],
+  "uv_layer": "UVMap",
+  "color_layer": "Color",
+  "tolerances": {
+    "position_cm": 0.001,
+    "uv": 1e-05,
+    "color": 0.0001,
+    "normal": 0.001
+  },
+  "checks": "raw_file_check reads the FBX without importing it; import_check imports it into an empty Blender scene. Neither is a test inside Unreal Engine.",
+  "total_triangles": 1726,
+  "all_checks_passed": true,
+  "failed": [],
+  "meshes": [
+    {
+      "name": "SM_VFX_Ring",
+      "purpose": "Flat ring lying on the ground. Shockwave rings, ground pulses, the rim of a ground marker.",
+      "triangles": 192,
+      "vertices": 144,
+      "bounds_min_cm": [
+        -50.0,
+        -50.0,
+        0.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        50.0,
+        0.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        0.0
+      ],
+      "flow": "U = 0 at the inner edge, U = 1 at the outer edge (flow runs outward).",
+      "across": "V runs once around the ring, starting straight ahead (+X) and turning towards the right (+Y).",
+      "pivot": "Centre of the ring, on the ground plane.",
+      "fade": "Alpha 0 at the inner edge, 1 from the middle of the band to the outer edge (soft inside, crisp outside).",
+      "closed_v": true,
+      "shading": "smooth",
+      "cm_per_repeat_u": 20.0,
+      "cm_per_repeat_v": 259.0,
+      "alpha_min": 0.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Ring.fbx",
+      "bytes": 18828,
+      "content_sha256": "3cd05e467c700fd921719bd9d1f8d253f406df4e1305d845a5ed1750783477c6",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 192,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -50.0,
+          -50.0,
+          0.0
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          50.0,
+          50.0,
+          0.0
+        ],
+        "predicted_unreal_size_cm": [
+          100.0,
+          100.0,
+          0.0
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 1e-06,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 576,
+        "corner_count_imported": 576,
+        "triangles_imported": 192,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          1.0,
+          1.0,
+          0.0
+        ],
+        "max_error": {
+          "position_cm": 4.1e-06,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 1e-07
+        },
+        "alpha_min": 0.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_Disc",
+      "purpose": "Flat filled disc lying on the ground, with UVs that run out from the centre. Ground markers, floor flashes, filled pulses.",
+      "triangles": 144,
+      "vertices": 97,
+      "bounds_min_cm": [
+        -50.0,
+        -50.0,
+        0.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        50.0,
+        0.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        0.0
+      ],
+      "flow": "U = 0 at the centre, U = 1 at the rim (flow runs outward).",
+      "across": "V runs once around the disc, starting straight ahead (+X) and turning towards the right (+Y).",
+      "pivot": "Centre of the disc, on the ground plane.",
+      "fade": "None (alpha 1 everywhere).",
+      "closed_v": true,
+      "shading": "smooth",
+      "cm_per_repeat_u": 50.0,
+      "cm_per_repeat_v": 235.5,
+      "alpha_min": 1.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Disc.fbx",
+      "bytes": 18028,
+      "content_sha256": "47f914289f3f12e7334458c25dc254b1f146359e6a27d57c767a54c2b1053541",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 144,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -50.0,
+          -50.0,
+          0.0
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          50.0,
+          50.0,
+          0.0
+        ],
+        "predicted_unreal_size_cm": [
+          100.0,
+          100.0,
+          0.0
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 1e-06,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 432,
+        "corner_count_imported": 432,
+        "triangles_imported": 144,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          1.0,
+          1.0,
+          0.0
+        ],
+        "max_error": {
+          "position_cm": 4.1e-06,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 1e-07
+        },
+        "alpha_min": 1.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_Tube",
+      "purpose": "Open cylinder wall standing on the ground. Rising columns around a character, beams (turned on its side), charge-up shells.",
+      "triangles": 192,
+      "vertices": 128,
+      "bounds_min_cm": [
+        -50.0,
+        -50.0,
+        0.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        50.0,
+        100.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "flow": "U = 0 at the bottom rim, U = 1 at the top rim (flow runs upward).",
+      "across": "V runs once around the tube, starting straight ahead (+X) and turning towards the right (+Y).",
+      "pivot": "Centre of the bottom rim, on the ground plane.",
+      "fade": "Alpha 0 at both rims, 1 over the middle 60 % (soft at both ends).",
+      "closed_v": true,
+      "shading": "smooth",
+      "cm_per_repeat_u": 100.0,
+      "cm_per_repeat_v": 313.7,
+      "alpha_min": 0.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Tube.fbx",
+      "bytes": 19500,
+      "content_sha256": "827bdfadcefc11b167af8cc1f0f37d3594f28e321a61a515c1f7f19de39ab852",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 192,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -50.0,
+          -50.0,
+          0.0
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          50.0,
+          50.0,
+          100.0
+        ],
+        "predicted_unreal_size_cm": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 1e-06,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 576,
+        "corner_count_imported": 576,
+        "triangles_imported": 192,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "max_error": {
+          "position_cm": 1.18e-05,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 2.2e-06
+        },
+        "alpha_min": 0.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_Dome",
+      "purpose": "Half-sphere shell sitting on the ground. Blast shells, expanding shockwave domes, protective bubbles.",
+      "triangles": 352,
+      "vertices": 193,
+      "bounds_min_cm": [
+        -50.0,
+        -50.0,
+        0.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        50.0,
+        50.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        50.0
+      ],
+      "flow": "U = 0 at the top of the dome, U = 1 at the rim on the ground (flow runs outward and down).",
+      "across": "V runs once around the dome, starting straight ahead (+X) and turning towards the right (+Y).",
+      "pivot": "Centre of the rim circle, on the ground plane.",
+      "fade": "Alpha 1 everywhere except the rim on the ground, which is 0 (the last band fades into the floor).",
+      "closed_v": true,
+      "shading": "smooth",
+      "cm_per_repeat_u": 78.3,
+      "cm_per_repeat_v": 247.9,
+      "alpha_min": 0.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Dome.fbx",
+      "bytes": 23676,
+      "content_sha256": "c4a83a6abaf3eaee6bad6fe5bb7fe57130e6ffbfd6ed3adebdbe8ba2d40eb039",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 352,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -50.0,
+          -50.0,
+          0.0
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          50.0,
+          50.0,
+          50.0
+        ],
+        "predicted_unreal_size_cm": [
+          100.0,
+          100.0,
+          50.0
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 1e-06,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 1056,
+        "corner_count_imported": 1056,
+        "triangles_imported": 352,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          1.0,
+          1.0,
+          0.5
+        ],
+        "max_error": {
+          "position_cm": 5.4e-06,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 0.0001591
+        },
+        "alpha_min": 0.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_Cone",
+      "purpose": "Open cone that starts at a point and widens forward. Cast bursts, impact sprays, and (turned around) the tail of a shot.",
+      "triangles": 168,
+      "vertices": 97,
+      "bounds_min_cm": [
+        0.0,
+        -50.0,
+        -50.0
+      ],
+      "bounds_max_cm": [
+        100.0,
+        50.0,
+        50.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "flow": "U = 0 at the tip, U = 1 at the wide open end (flow runs forward, +X).",
+      "across": "V runs once around the cone, starting underneath (-Z) and turning towards the right (+Y).",
+      "pivot": "The tip of the cone.",
+      "fade": "Alpha 1 from the tip to halfway, then falling to 0 at the wide end (soft open end).",
+      "closed_v": true,
+      "shading": "smooth",
+      "cm_per_repeat_u": 111.8,
+      "cm_per_repeat_v": 215.4,
+      "alpha_min": 0.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Cone.fbx",
+      "bytes": 19532,
+      "content_sha256": "26dd745c22630bce5532772e1f18cac415e00169be0657acfa87639f4c8ec396",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 168,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          0.0,
+          -50.0,
+          -50.0
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          100.0,
+          50.0,
+          50.0
+        ],
+        "predicted_unreal_size_cm": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 1e-06,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 504,
+        "corner_count_imported": 504,
+        "triangles_imported": 168,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "max_error": {
+          "position_cm": 4.5e-06,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 2.18e-05
+        },
+        "alpha_min": 0.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_SphereCore",
+      "purpose": "Low-poly ball with a clean wrap-around UV. The solid core of a shot or an orb; sized to the hit radius.",
+      "triangles": 360,
+      "vertices": 182,
+      "bounds_min_cm": [
+        -50.0,
+        -50.0,
+        -50.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        50.0,
+        50.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "flow": "U = 0 at the front pole (+X), U = 1 at the back pole (-X) (flow runs front to back over the surface).",
+      "across": "V runs once around the forward axis, starting underneath (-Z) and turning towards the right (+Y).",
+      "pivot": "Centre of the ball.",
+      "fade": "None (alpha 1 everywhere).",
+      "closed_v": true,
+      "shading": "smooth",
+      "cm_per_repeat_u": 156.3,
+      "cm_per_repeat_v": 248.0,
+      "alpha_min": 1.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_SphereCore.fbx",
+      "bytes": 23292,
+      "content_sha256": "c7b3fdf6e0db15828ebbb907945f8cd233484e91c6fc53605c1cd8199fd438e1",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 360,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -50.0,
+          -50.0,
+          -50.0
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          50.0,
+          50.0,
+          50.0
+        ],
+        "predicted_unreal_size_cm": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 1e-06,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 1080,
+        "corner_count_imported": 1080,
+        "triangles_imported": 360,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "max_error": {
+          "position_cm": 5.5e-06,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 7.58e-05
+        },
+        "alpha_min": 1.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_TrailRibbon",
+      "purpose": "Flat tapered blade that starts full width and narrows to a point behind. A trail seen from above or from the side of its flat face.",
+      "triangles": 15,
+      "vertices": 17,
+      "bounds_min_cm": [
+        -100.0,
+        -10.0,
+        0.0
+      ],
+      "bounds_max_cm": [
+        0.0,
+        10.0,
+        0.0
+      ],
+      "size_cm": [
+        100.0,
+        20.0,
+        0.0
+      ],
+      "flow": "U = 0 at the wide head (the pivot), U = 1 at the pointed tail 100 cm behind (flow runs backward, -X).",
+      "across": "V runs across the width: 0 on the left edge (-Y), 1 on the right edge (+Y) at the head. The taper trims the picture; it does not squeeze it.",
+      "pivot": "Middle of the wide head end.",
+      "fade": "Alpha 1 for the first 30 % of the length, then falling evenly to 0 at the tail tip.",
+      "closed_v": false,
+      "shading": "smooth",
+      "cm_per_repeat_u": 100.0,
+      "cm_per_repeat_v": 20.0,
+      "alpha_min": 0.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_TrailRibbon.fbx",
+      "bytes": 16060,
+      "content_sha256": "e951d643b2d6f282a9f94438fe3ac3859126cdd0fd4deeb53f67704880e311ad",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 15,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -100.0,
+          -10.0,
+          0.0
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          0.0,
+          10.0,
+          0.0
+        ],
+        "predicted_unreal_size_cm": [
+          100.0,
+          20.0,
+          0.0
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 0.0,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 45,
+        "corner_count_imported": 45,
+        "triangles_imported": 15,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          1.0,
+          0.2,
+          0.0
+        ],
+        "max_error": {
+          "position_cm": 2.2e-06,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 1e-07
+        },
+        "alpha_min": 0.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_TrailCross",
+      "purpose": "Two tapered blades crossed at right angles along the same line, so the trail shows from the side and from above.",
+      "triangles": 30,
+      "vertices": 34,
+      "bounds_min_cm": [
+        -100.0,
+        -10.0,
+        -10.0
+      ],
+      "bounds_max_cm": [
+        0.0,
+        10.0,
+        10.0
+      ],
+      "size_cm": [
+        100.0,
+        20.0,
+        20.0
+      ],
+      "flow": "U = 0 at the wide head (the pivot), U = 1 at the pointed tail 100 cm behind (flow runs backward, -X).",
+      "across": "V runs across each blade. Both blades use the same UVs. On the upright blade V = 0 is the top edge.",
+      "pivot": "Middle of the wide head end.",
+      "fade": "Alpha 1 for the first 30 % of the length, then falling evenly to 0 at the tail tip.",
+      "closed_v": false,
+      "shading": "smooth",
+      "cm_per_repeat_u": 100.0,
+      "cm_per_repeat_v": 20.0,
+      "alpha_min": 0.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_TrailCross.fbx",
+      "bytes": 16364,
+      "content_sha256": "5bf14d49dbb3e102c4f8732e0f0a265c2c691db662d0f6211378d39b97a6da31",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 30,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -100.0,
+          -10.0,
+          -10.0
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          0.0,
+          10.0,
+          10.0
+        ],
+        "predicted_unreal_size_cm": [
+          100.0,
+          20.0,
+          20.0
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 0.0,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 90,
+        "corner_count_imported": 90,
+        "triangles_imported": 30,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          1.0,
+          0.2,
+          0.2
+        ],
+        "max_error": {
+          "position_cm": 2.2e-06,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 1e-07
+        },
+        "alpha_min": 0.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_Helix",
+      "purpose": "Ribbon that winds twice around a column while it climbs. Spiral wind-ups around a character, swirls around a beam.",
+      "triangles": 94,
+      "vertices": 96,
+      "bounds_min_cm": [
+        -50.0,
+        -50.0,
+        0.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        50.0,
+        100.0
+      ],
+      "size_cm": [
+        100.0,
+        100.0,
+        100.0
+      ],
+      "flow": "U = 0 at the bottom end, U = 1 at the top end, measured along the ribbon (flow climbs the spiral).",
+      "across": "V runs across the ribbon: 0 on the upper edge, 1 on the lower edge at full width. The pointed ends trim the picture.",
+      "pivot": "On the axis of the spiral, level with the bottom end.",
+      "fade": "Alpha 0 at both pointed ends, rising to 1 within the first and last 15 % of the length.",
+      "closed_v": false,
+      "shading": "smooth",
+      "cm_per_repeat_u": 634.6,
+      "cm_per_repeat_v": 14.0,
+      "alpha_min": 0.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Helix.fbx",
+      "bytes": 19468,
+      "content_sha256": "b69e082f72a11adcaf83a92c67e8da148ddd63dbe9ea1d153746130db1d762a4",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 94,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -50.0,
+          -50.0,
+          0.0
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          50.0,
+          50.0,
+          100.0
+        ],
+        "predicted_unreal_size_cm": [
+          100.0,
+          100.0,
+          100.0
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 3e-06,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 282,
+        "corner_count_imported": 282,
+        "triangles_imported": 94,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "max_error": {
+          "position_cm": 1.04e-05,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 7.49e-05
+        },
+        "alpha_min": 0.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_Arc",
+      "purpose": "Flat crescent that sweeps around the pivot, from the left of forward to the right of forward. Swing arcs, curved wave fronts.",
+      "triangles": 46,
+      "vertices": 48,
+      "bounds_min_cm": [
+        12.941,
+        -48.296,
+        0.0
+      ],
+      "bounds_max_cm": [
+        50.0,
+        48.296,
+        0.0
+      ],
+      "size_cm": [
+        37.059,
+        96.593,
+        0.0
+      ],
+      "flow": "U = 0 at the left tip, U = 1 at the right tip, measured along the curve (flow follows a left-to-right sweep).",
+      "across": "V runs across the crescent: 0 on the outer edge, growing inward. The pointed tips trim the picture.",
+      "pivot": "The centre the arc curves around (where the swinging character stands).",
+      "fade": "Alpha 0 at the left tip (the start of the sweep), rising smoothly to 1 by 60 % of the length; the leading tip is solid.",
+      "closed_v": false,
+      "shading": "smooth",
+      "cm_per_repeat_u": 115.5,
+      "cm_per_repeat_v": 18.0,
+      "alpha_min": 0.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Arc.fbx",
+      "bytes": 16780,
+      "content_sha256": "28eea3e9eaf33a81416fe526d7f89b641497cc5f91d9026fb0a620ffa4e82948",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 46,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          12.941,
+          -48.296,
+          0.0
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          50.0,
+          48.296,
+          0.0
+        ],
+        "predicted_unreal_size_cm": [
+          37.059,
+          96.593,
+          0.0
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 1e-06,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 138,
+        "corner_count_imported": 138,
+        "triangles_imported": 46,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          0.37059,
+          0.96593,
+          0.0
+        ],
+        "max_error": {
+          "position_cm": 3.6e-06,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 1e-07
+        },
+        "alpha_min": 0.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_BurstCross",
+      "purpose": "Three leaf-shaped cards that cross along one line and point forward. Directional bursts and flashes that read from any side.",
+      "triangles": 27,
+      "vertices": 33,
+      "bounds_min_cm": [
+        0.0,
+        -21.651,
+        -25.0
+      ],
+      "bounds_max_cm": [
+        100.0,
+        21.651,
+        25.0
+      ],
+      "size_cm": [
+        100.0,
+        43.301,
+        50.0
+      ],
+      "flow": "U = 0 at the base (the pivot), U = 1 at the pointed far end 100 cm ahead (flow runs forward, +X).",
+      "across": "V runs across each card, 0.5 on the centre line. All three cards use the same UVs. The leaf outline trims the picture.",
+      "pivot": "Middle of the base, where the three cards cross.",
+      "fade": "Alpha 1 from the base to 40 % of the length, then falling smoothly to 0 at the far tip.",
+      "closed_v": false,
+      "shading": "smooth",
+      "cm_per_repeat_u": 100.0,
+      "cm_per_repeat_v": 50.0,
+      "alpha_min": 0.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_BurstCross.fbx",
+      "bytes": 16572,
+      "content_sha256": "5edf3c4b8d4e0eeef2f789e896f56fe67edcb81fc789e302ed123a9c555adcf7",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 27,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          0.0,
+          -21.651,
+          -25.0
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          100.0,
+          21.651,
+          25.0
+        ],
+        "predicted_unreal_size_cm": [
+          100.0,
+          43.301,
+          50.0
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 2e-06,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 81,
+        "corner_count_imported": 81,
+        "triangles_imported": 27,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          1.0,
+          0.43301,
+          0.5
+        ],
+        "max_error": {
+          "position_cm": 2.5e-06,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 2e-07
+        },
+        "alpha_min": 0.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_Debris01",
+      "purpose": "Convex low-poly debris piece (blocky chunk, about 24 cm long). Thrown out by impacts and breaks as mesh particles.",
+      "triangles": 20,
+      "vertices": 12,
+      "bounds_min_cm": [
+        -11.624,
+        -11.697,
+        -7.768
+      ],
+      "bounds_max_cm": [
+        12.376,
+        11.187,
+        8.113
+      ],
+      "size_cm": [
+        24.0,
+        22.883,
+        15.88
+      ],
+      "flow": "No flow direction. UVs are a simple box projection for noise or a flat tone.",
+      "across": "Not applicable.",
+      "pivot": "Centre of volume, so the piece tumbles naturally.",
+      "fade": "None (alpha 1). Vertex colour RGB holds one grey per facet (0.55 to 1.0) so an unlit piece still shows its facets.",
+      "closed_v": false,
+      "shading": "flat",
+      "cm_per_repeat_u": 26.1,
+      "cm_per_repeat_v": 27.4,
+      "alpha_min": 1.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Debris01.fbx",
+      "bytes": 16892,
+      "content_sha256": "cc0fc733713682314bb07b79829e9a8de59288de7fc394eb6453eb84e9934f65",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 20,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -11.624,
+          -11.697,
+          -7.768
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          12.376,
+          11.187,
+          8.113
+        ],
+        "predicted_unreal_size_cm": [
+          24.0,
+          22.883,
+          15.88
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 0.0,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 60,
+        "corner_count_imported": 60,
+        "triangles_imported": 20,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          0.24,
+          0.22883,
+          0.1588
+        ],
+        "max_error": {
+          "position_cm": 1.1e-06,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 2e-07
+        },
+        "alpha_min": 1.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_Debris02",
+      "purpose": "Convex low-poly debris piece (small blocky chunk, about 16 cm long). Thrown out by impacts and breaks as mesh particles.",
+      "triangles": 16,
+      "vertices": 10,
+      "bounds_min_cm": [
+        -8.884,
+        -7.442,
+        -6.894
+      ],
+      "bounds_max_cm": [
+        7.116,
+        8.066,
+        7.938
+      ],
+      "size_cm": [
+        16.0,
+        15.507,
+        14.832
+      ],
+      "flow": "No flow direction. UVs are a simple box projection for noise or a flat tone.",
+      "across": "Not applicable.",
+      "pivot": "Centre of volume, so the piece tumbles naturally.",
+      "fade": "None (alpha 1). Vertex colour RGB holds one grey per facet (0.55 to 1.0) so an unlit piece still shows its facets.",
+      "closed_v": false,
+      "shading": "flat",
+      "cm_per_repeat_u": 17.2,
+      "cm_per_repeat_v": 17.8,
+      "alpha_min": 1.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Debris02.fbx",
+      "bytes": 16636,
+      "content_sha256": "cac072a760e350e33d7dd58e3a38ce550ff5337cf649e540cd331144582ace78",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 16,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -8.884,
+          -7.442,
+          -6.894
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          7.116,
+          8.066,
+          7.938
+        ],
+        "predicted_unreal_size_cm": [
+          16.0,
+          15.507,
+          14.832
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 0.0,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 48,
+        "corner_count_imported": 48,
+        "triangles_imported": 16,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          0.16,
+          0.15507,
+          0.14832
+        ],
+        "max_error": {
+          "position_cm": 6e-07,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 2e-07
+        },
+        "alpha_min": 1.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_Debris03",
+      "purpose": "Convex low-poly debris piece (thick slab, about 26 cm long). Thrown out by impacts and breaks as mesh particles.",
+      "triangles": 20,
+      "vertices": 12,
+      "bounds_min_cm": [
+        -12.443,
+        -9.733,
+        -3.94
+      ],
+      "bounds_max_cm": [
+        13.557,
+        9.405,
+        4.408
+      ],
+      "size_cm": [
+        26.0,
+        19.138,
+        8.348
+      ],
+      "flow": "No flow direction. UVs are a simple box projection for noise or a flat tone.",
+      "across": "Not applicable.",
+      "pivot": "Centre of volume, so the piece tumbles naturally.",
+      "fade": "None (alpha 1). Vertex colour RGB holds one grey per facet (0.55 to 1.0) so an unlit piece still shows its facets.",
+      "closed_v": false,
+      "shading": "flat",
+      "cm_per_repeat_u": 28.2,
+      "cm_per_repeat_v": 27.7,
+      "alpha_min": 1.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Debris03.fbx",
+      "bytes": 16844,
+      "content_sha256": "ff4b075ff3bd32a094c522f3a29d70c270768bacb32160584a3c08ac7ca41b4b",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 20,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -12.443,
+          -9.733,
+          -3.94
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          13.557,
+          9.405,
+          4.408
+        ],
+        "predicted_unreal_size_cm": [
+          26.0,
+          19.138,
+          8.348
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 0.0,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 60,
+        "corner_count_imported": 60,
+        "triangles_imported": 20,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          0.26,
+          0.19138,
+          0.08348
+        ],
+        "max_error": {
+          "position_cm": 8e-07,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 3e-07
+        },
+        "alpha_min": 1.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_Debris04",
+      "purpose": "Convex low-poly debris piece (thin flake, about 20 cm long). Thrown out by impacts and breaks as mesh particles.",
+      "triangles": 16,
+      "vertices": 10,
+      "bounds_min_cm": [
+        -8.233,
+        -6.742,
+        -2.566
+      ],
+      "bounds_max_cm": [
+        11.767,
+        7.799,
+        2.443
+      ],
+      "size_cm": [
+        20.0,
+        14.541,
+        5.009
+      ],
+      "flow": "No flow direction. UVs are a simple box projection for noise or a flat tone.",
+      "across": "Not applicable.",
+      "pivot": "Centre of volume, so the piece tumbles naturally.",
+      "fade": "None (alpha 1). Vertex colour RGB holds one grey per facet (0.55 to 1.0) so an unlit piece still shows its facets.",
+      "closed_v": false,
+      "shading": "flat",
+      "cm_per_repeat_u": 21.2,
+      "cm_per_repeat_v": 21.2,
+      "alpha_min": 1.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Debris04.fbx",
+      "bytes": 16604,
+      "content_sha256": "0185029ab06a47c664d5b2546783c65cdfe061004be9a14679e90a28a2bfa4ba",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 16,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -8.233,
+          -6.742,
+          -2.566
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          11.767,
+          7.799,
+          2.443
+        ],
+        "predicted_unreal_size_cm": [
+          20.0,
+          14.541,
+          5.009
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 0.0,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 48,
+        "corner_count_imported": 48,
+        "triangles_imported": 16,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          0.2,
+          0.14541,
+          0.05009
+        ],
+        "max_error": {
+          "position_cm": 6e-07,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 5e-07
+        },
+        "alpha_min": 1.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_Debris05",
+      "purpose": "Convex low-poly debris piece (long shard, about 30 cm long). Thrown out by impacts and breaks as mesh particles.",
+      "triangles": 16,
+      "vertices": 10,
+      "bounds_min_cm": [
+        -13.376,
+        -4.406,
+        -5.409
+      ],
+      "bounds_max_cm": [
+        16.624,
+        5.313,
+        5.889
+      ],
+      "size_cm": [
+        30.0,
+        9.719,
+        11.298
+      ],
+      "flow": "No flow direction. UVs are a simple box projection for noise or a flat tone.",
+      "across": "Not applicable.",
+      "pivot": "Centre of volume, so the piece tumbles naturally.",
+      "fade": "None (alpha 1). Vertex colour RGB holds one grey per facet (0.55 to 1.0) so an unlit piece still shows its facets.",
+      "closed_v": false,
+      "shading": "flat",
+      "cm_per_repeat_u": 30.9,
+      "cm_per_repeat_v": 34.5,
+      "alpha_min": 1.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Debris05.fbx",
+      "bytes": 16604,
+      "content_sha256": "e72cb562ed1ce76ccff704fa9543cd53c69fd69bf3413a5cf97b94e4e20fdbb2",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 16,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -13.376,
+          -4.406,
+          -5.409
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          16.624,
+          5.313,
+          5.889
+        ],
+        "predicted_unreal_size_cm": [
+          30.0,
+          9.719,
+          11.298
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 1e-06,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 48,
+        "corner_count_imported": 48,
+        "triangles_imported": 16,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          0.3,
+          0.09719,
+          0.11298
+        ],
+        "max_error": {
+          "position_cm": 1.6e-06,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 2e-07
+        },
+        "alpha_min": 1.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "name": "SM_VFX_Debris06",
+      "purpose": "Convex low-poly debris piece (wedge, about 22 cm long). Thrown out by impacts and breaks as mesh particles.",
+      "triangles": 18,
+      "vertices": 11,
+      "bounds_min_cm": [
+        -10.904,
+        -6.374,
+        -4.792
+      ],
+      "bounds_max_cm": [
+        11.096,
+        6.683,
+        4.945
+      ],
+      "size_cm": [
+        22.0,
+        13.057,
+        9.736
+      ],
+      "flow": "No flow direction. UVs are a simple box projection for noise or a flat tone.",
+      "across": "Not applicable.",
+      "pivot": "Centre of volume, so the piece tumbles naturally.",
+      "fade": "None (alpha 1). Vertex colour RGB holds one grey per facet (0.55 to 1.0) so an unlit piece still shows its facets.",
+      "closed_v": false,
+      "shading": "flat",
+      "cm_per_repeat_u": 23.7,
+      "cm_per_repeat_v": 25.2,
+      "alpha_min": 1.0,
+      "alpha_max": 1.0,
+      "file": "Art/Export/VFX/SM_VFX_Debris06.fbx",
+      "bytes": 16732,
+      "content_sha256": "f9e54e597ff8a99a8d094a17ead6d224ae6f2b75c04c08734519d5551ed14d72",
+      "raw_file_check": {
+        "fbx_version": 7400,
+        "UnitScaleFactor": 1.0,
+        "UpAxis": 1,
+        "UpAxisSign": 1,
+        "FrontAxis": 2,
+        "FrontAxisSign": 1,
+        "CoordAxis": 0,
+        "CoordAxisSign": 1,
+        "time_stamp": [
+          2026,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "geometry_count": 1,
+        "model_count": 1,
+        "node_translation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "node_scaling": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "triangles": 18,
+        "all_triangles": true,
+        "has_uv": true,
+        "has_color": true,
+        "has_normals": true,
+        "has_smoothing": true,
+        "axes_are_y_up_right_handed": true,
+        "node_transform_is_identity": true,
+        "predicted_unreal_bounds_min_cm": [
+          -10.904,
+          -6.374,
+          -4.792
+        ],
+        "predicted_unreal_bounds_max_cm": [
+          11.096,
+          6.683,
+          4.945
+        ],
+        "predicted_unreal_size_cm": [
+          22.0,
+          13.057,
+          9.736
+        ],
+        "point_count_matches": true,
+        "max_position_error_cm": 0.0,
+        "triangle_count_matches": true,
+        "passed": true
+      },
+      "import_check": {
+        "importer": "bpy.ops.wm.fbx_import",
+        "finished": true,
+        "mesh_objects": 1,
+        "corner_count_exported": 54,
+        "corner_count_imported": 54,
+        "triangles_imported": 18,
+        "all_triangles": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "color_layers": [
+          "Color (FLOAT_COLOR, CORNER)"
+        ],
+        "object_scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "size_m": [
+          0.22,
+          0.13057,
+          0.09736
+        ],
+        "max_error": {
+          "position_cm": 6e-07,
+          "uv": 0.0,
+          "color": 0.0,
+          "normal": 3e-07
+        },
+        "alpha_min": 1.0,
+        "alpha_max": 1.0,
+        "passed": true
+      }
+    }
+  ]
+}
