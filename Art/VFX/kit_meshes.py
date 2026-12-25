@@ -596,10 +596,16 @@ def convex_hull(points, eps=1e-9):
     Brute force: a triple of points is a hull face when every other point lies
     on one side of its plane. Fine for the dozen points used here. Returns a list
     of (i, j, k) index triples; points that are not hull corners are simply unused.
+
+    When more than three points lie in one hull plane (the side of a box, for
+    example) that side is found once and split into a fan of triangles, so no
+    two triangles overlap. A point lying on the straight edge between two
+    corners of such a side is left out.
     """
     pts = np.asarray(points, dtype=np.float64)
     n = len(pts)
     tris = []
+    done_planes = set()
     for i in range(n):
         for j in range(i + 1, n):
             for k in range(j + 1, n):
@@ -607,12 +613,47 @@ def convex_hull(points, eps=1e-9):
                 length = float(np.linalg.norm(normal))
                 if length < eps:
                     continue
-                dist = (pts - pts[i]) @ (normal / length)
-                if np.all(dist <= eps):
-                    tris.append((i, j, k))
-                elif np.all(dist >= -eps):
-                    tris.append((i, k, j))
+                normal = normal / length
+                dist = (pts - pts[i]) @ normal
+                if np.all(dist >= -eps):
+                    normal, dist = -normal, -dist   # make the normal point away from the other points
+                    tri = (i, k, j)
+                elif np.all(dist <= eps):
+                    tri = (i, j, k)
+                else:
+                    continue
+                on_plane = [int(q) for q in np.nonzero(np.abs(dist) <= eps)[0]]
+                if len(on_plane) == 3:
+                    tris.append(tri)
+                    continue
+                key = frozenset(on_plane)
+                if key in done_planes:
+                    continue
+                done_planes.add(key)
+                tris.extend(_planar_fan(pts, on_plane, normal, eps))
     return tris
+
+
+def _planar_fan(pts, indices, normal, eps):
+    """Fan of triangles over the convex outline of coplanar points, facing ``normal``."""
+    centre = pts[indices].mean(axis=0)
+    axis_a = _unit(pts[indices[0]] - centre)
+    axis_b = np.cross(normal, axis_a)
+    ordered = sorted(indices, key=lambda q: math.atan2(float(np.dot(pts[q] - centre, axis_b)),
+                                                       float(np.dot(pts[q] - centre, axis_a))))
+    # Keep only true corners: drop points inside the outline or on a straight edge.
+    changed = True
+    while changed and len(ordered) > 3:
+        changed = False
+        for c in range(len(ordered)):
+            prev_p, here, next_p = (pts[ordered[c - 1]], pts[ordered[c]],
+                                    pts[ordered[(c + 1) % len(ordered)]])
+            turn = float(np.dot(np.cross(here - prev_p, next_p - here), normal))
+            if turn <= eps:
+                del ordered[c]
+                changed = True
+                break
+    return [(ordered[0], ordered[c], ordered[c + 1]) for c in range(1, len(ordered) - 1)]
 
 
 # name suffix, seed, number of scattered points, squash (x, y, z), longest side in cm, short description

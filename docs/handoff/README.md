@@ -35,11 +35,12 @@ Generated files (`Art/Export/`, `Art/Source/`) and third-party downloads (`Art/T
 
 ## In flight right now
 
-Updated 25 December 2026, 13:00 UTC. If this section is still here and nothing below it has changed, the session was cut off during this step.
+Updated 25 December 2026, 13:15 UTC. If this section is still here and nothing below it has changed, the session was cut off during this step.
 
 - **Wave 1 of finishing the art tracks:** three agents, one each for the arena, the placeholder character and the effects kit, continuing from the files on disk. Script: `docs/handoff/workflows/finish-art-tracks.js` (run with the tracks to finish as its argument, for example `{"tracks": ["arena", "characters", "vfx"]}`). Each agent keeps a progress note: `Art/Arena/PROGRESS.md`, `Art/Characters/PROGRESS.md`, `Art/VFX/PROGRESS.md`. Read those first.
 - **The logic review of the C++** was resumed to collect its findings.
-- Next waves, not started: the free asset shortlist and the animation survey (same script, tracks `assets` and `animlib`), the identity options, the numbers tool.
+- **The identity options** are being finished: proposal C, two judges (originality; production and play), then the comparison document. Script: `docs/handoff/workflows/finish-identity-options.js`. Each agent writes its file under `docs/design/identity/` section by section, so a partly written file there means it was cut off.
+- Next waves, not started: the free asset shortlist and the animation survey (same script, tracks `assets` and `animlib`), the numbers tool, then gameplay.
 
 ## What was in flight earlier
 
