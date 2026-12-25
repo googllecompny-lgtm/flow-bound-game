@@ -8,6 +8,7 @@ Modules:
     export       the export tool (bake to a clean skeleton, write FBX files)
     fbx_reader   a minimal binary FBX reader, independent of Blender
     roundtrip    the re-import checks
+    fbx_inspect  checks on one FBX file that need no manifest (for files from other exporters)
     mannequin    the placeholder mannequin, the test skeleton and the test clips
 
 Each script next to this folder adds its own folder to sys.path, so the

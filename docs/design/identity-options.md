@@ -72,7 +72,7 @@ Full text: [proposal-B.md](identity/proposal-B.md)
 
 ![Palette board for option B](img/identity-B.png)
 
-Measured: the two side colours differ by 50 in normal vision and by 50, 57 and 55 in the simulations. They are almost the same brightness as each other, so each side's pattern (dashes and stripes against dots) is doing real work.
+Measured: the two side colours differ by 50 in normal vision and by 50, 57 and 55 in the simulations. They are almost the same brightness as each other, so each side's pattern (dashes and stripes against dots) is doing real work. Side one's contrast with the floor drops to 2.7 to 1 in one simulation, so it needs its dark outline.
 
 **What the judges liked.** The only proposal the originality judge would build as written: nothing in it maps onto a game. The safest engineering, the cheapest effects and the best on-screen reading; it is the only proposal that worked out what can be seen at 20 m (production and play).
 
@@ -110,4 +110,77 @@ Measured: the two side colours differ by 59 in normal vision and by 63, 70 and 6
 - Make the stones bigger (30 to 40 cm) so they can be seen at range, and try 12 to 16 health marks instead of 8.
 - Write the second element and the screen layout, and do the search work the other two did.
 
-*(Recommendation and the remaining sections follow.)*
+## My recommendation
+
+**Take A's rule (three pieces: throw them or guard), with the changes below. Keep B as the fallback.** This is my judgement, not a finding.
+
+Why A:
+
+1. **Both judges point at it.** The play judge ranks A first and sums up the best version as "A's rule, at C's size, drawn B's way". The originality judge ranks A last as written, but calls its rule "the strongest original idea on the table" and puts it at 7 to 7.5 once changed.
+2. **It is the nearest to what you asked for.** It is still an elemental duel seen over the shoulder, with light and heavy attacks, guard, dash, double jump, special moves and one biggest move.
+3. **Its faults can be fixed on paper.** They are about which elements come first, what things are called, the setting and how warnings are drawn. B's main doubt, whether its lines would decide a fight or only decorate it, can only be settled by playing.
+
+**It is close.** B has the higher total as written (13 against 11.5) and is the safer pick. What would tip it to B:
+
+- You would be happy to make a game with no fire, stone or ice in it at all.
+- The short test below fails for the three-piece rule.
+- Programmer time is tighter than the plan assumes. B is the simplest to program.
+
+C is not my pick as a whole, but its best ideas are used below.
+
+### Exactly what I changed in A
+
+| # | Change | Where it comes from |
+| --- | --- | --- |
+| 1 | **Stone against fire is gone from the alpha.** The first element is **Burr**: a spiny seed case that opens where it lands and grows the longer it is left. Suggested second element: **Coal**, the old Ember renamed, hottest when it lands and dying down. Stone posts come after the alpha as **Slate**, a slab stood on end | Originality judge (no stone against fire; rename Ember). Play judge (no solid objects in the first prototype) |
+| 2 | Static is dropped. **Hail**, which bounces once before settling, takes the fourth place | Originality judge |
+| 3 | **Nothing rises out of the floor.** A lodged piece is the same object, opened out. Line and triangle moves are made of the pieces and the lines between them | Originality judge; B's and C's own rules |
+| 4 | Same dry lake bed, but **no ring sport**: no clubs, seasons, stands or ring-outs. Crews settle claims by duel, as in C. Pieces are never flat discs | Originality judge; C |
+| 5 | **Warnings stand up**, about 0.8 m tall, in one grammar for everything: dashed (not real yet), solid (locked), struck. Each side has a pattern as well as a colour. Range lines every 4 m on the floor | B, through the play judge |
+| 6 | **Same hands for every element**: throw, heavy throw and call are one set of animations; left and right dashes and flinches are mirrored by the engine. Clip count back to about 53 to 69 (the play judge's estimate) | C, through the play judge |
+| 7 | **No cooldown clocks.** A special costs a piece for five seconds or a dash charge instead of a timer | A's own promise, which its kit broke; originality judge |
+| 8 | Cut from the alpha: the two-post wall, standing on posts, launches into the air. No parry in the first prototype; when it is added, a missed parry leaves you without guard for 0.6 s. Light hits do not interrupt a call | Play judge; C |
+| 9 | A ring at your feet points to pieces behind the camera. The triangle is capped at 15 m a side so it can be walked out of at the plan's network limit | C; play judge's sum |
+| 10 | Every move records its warning time, the intended answer and the distance to safety, so the delay sum can be checked. A stall-breaker is tested. Walking speed is fixed before anything is tuned | Play judge |
+| 11 | Code name Dunlin dropped | Proposal B's search; originality judge |
+
+**One change is mine and goes against a judge.** The play judge asked for the burning-ground element to be built first. I kept the reason (no solid objects in the first prototype) but put Burr first. A search today confirmed what the originality judge had only from memory: one Dota 2 character has exactly three fire "remnants" that he sends out, travels to and explodes ([wiki](https://dota2.fandom.com/wiki/Ember_Spirit), read through search extracts). Three fire pieces you travel to should not be the first face of this game.
+
+**What the changes cost.** The cover-against-burning-ground matchup the play judge liked is postponed with the posts. And nobody has reviewed the combined version: the judges read A, B and C, not this. It needs its own originality check, and the test below.
+
+**The test before signing** (one to two weeks, in the existing spike project): spheres for pieces; throw, lodge, call, and a guard that needs held pieces. Two people play twenty rounds at 120 to 150 ms of simulated delay. It passes if both want another round, if the fighter holding nothing still has choices and can get pieces back while being shot at, and if lines from behind are seen in time. Add one line strike and one pin from option B to the same spike, so the fallback is tested in the same fortnight.
+
+The full draft for the recommended version is in [differentiation-sheet-DRAFT.md](differentiation-sheet-DRAFT.md).
+
+## What you need to decide
+
+| # | Question | Suggested answer |
+| --- | --- | --- |
+| 1 | Which option? | A with the changes above; B if the test fails or you prefer it |
+| 2 | Two weeks to test before signing? | Yes. It is the cheapest way to find out |
+| 3 | Is a first element that is not fire acceptable? | Yes, with a heat element second. If fire must come first, say so and it gets a redesign to keep clear of the Dota character |
+| 4 | Second alpha element: Coal (cheap, no walls) or Slate (cover; a sharper contrast; needs the wall system and extra weeks)? | Coal. Decide at the end of the prototype, when the cost of walls is known |
+| 5 | Strict rule (holding nothing means no guard) or a softer one? | Test the strict one first; it is the one players will feel |
+| 6 | One body with an outfit per element, or a character per element? | One body for the alpha |
+| 7 | Side colours fixed, or "you are always the cool colour"? | Fixed, with a setting to swap them |
+| 8 | Ask the lawyer now, not at the later title review? | Yes, whichever option wins: the Avatar and pro-bending distance for A, *The Rithmatist* for B |
+| 9 | Code name | Larch |
+
+Still open from the build plan and not settled here: free to play or paid, the skeleton route, the rig tool, the store and version control.
+
+## Code names that survived the checks
+
+A code name is the neutral internal name for the repository, the project and the program file. The three drafts' searches contradicted one another, and the originality judge sorted them out.
+
+- **Cleanest on today's evidence:** Larch, Hornbeam, Fieldfare, Cobnut.
+- **Nothing found, checked less:** Siskin, Greengage, Pumice. **Not re-checked:** Fescue, Comfrey.
+- **Dropped:** Dunlin (an existing studio), Teasel (sounds like a 1997 game, *Teazle*), Plover (three small games). **Avoid:** Quince (two developers of that name), Medlar (one letter from Medal, a game-clip app).
+
+My suggestion is **Larch**: five letters, one spelling, nothing found by two separate agents. That is weak evidence: a few web searches read as extracts. It is fine for an internal name. Anything shown in public still needs the Steam search, the trade-mark search and the lawyer's review that the plan lists.
+
+## What this page is and is not
+
+- Options drafted and reviewed by AI agents on 25 December 2026. **The owner decides.**
+- Facts about other games came from web searches read as extracts, on that day. The judges' reviews say which are checked and which are from memory: [originality](identity/review-originality.md), [production and play](identity/review-production-and-play.md).
+- Every number is a starting value. Nobody has played any of this.
+- Whatever is chosen has to pass the plan's one-game test again at every milestone, with a real stranger.

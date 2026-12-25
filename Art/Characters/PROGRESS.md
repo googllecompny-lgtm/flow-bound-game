@@ -1,27 +1,34 @@
 # Characters track: progress note
 
-Written for the next agent or person, in case the session is cut off. Updated 25 December 2026.
+Written for the next agent or person. Updated 25 December 2026. **The brief for this track is finished.** What is left is the Unreal half, which only the team can do.
 
 ## Finished and checked
 
-- `charpipe/mannequin.py`, `build_test_mannequin.py`: placeholder mannequin (5,320 triangles, 180 cm), test skeleton (23 deform bones under `root`), three test clips. Runs.
-- `charpipe/export.py`, `export_character.py`: the export tool. Ran on the test mannequin (1 mesh FBX, 3 animation FBX files, `export_manifest.json` in `Art/Export/Characters/TestMannequin/`; that folder is ignored by Git, re-run to rebuild) and on a hand-made-style rig file through the command line.
-- `charpipe/roundtrip.py`, `roundtrip_check.py`: the round-trip check. On the mannequin export: 111 checks, 111 passed.
-- `charpipe/validation.py`, `validate_rig.py`: the pre-export validator with 35 rule codes.
-- `tests/`: 54 tests, all pass (`tests/run_tests.py`). 44 validator tests on broken scenes built in code; 10 export and round-trip tests, including a rig with control bones and a constraint, a centimetre scene, a clip starting at frame 10, and two wrong files the round-trip check must fail.
+- `charpipe/mannequin.py`, `build_test_mannequin.py`: placeholder mannequin (5,320 triangles, 180 cm), test skeleton (23 deform bones under `root`), three test clips.
+- `charpipe/export.py`, `export_character.py`: the export tool. Ran on the test mannequin and, through the command line, on a hand-made-style rig file.
+- `charpipe/roundtrip.py`, `roundtrip_check.py`: the round-trip check. On the mannequin export: 113 checks, 113 passed.
+- `charpipe/validation.py`, `validate_rig.py`: the pre-export validator, 35 rule codes.
+- `charpipe/fbx_inspect.py`, `inspect_fbx.py`: checks any FBX without a manifest (for other exporters). Python 3 only.
+- `tests/`: 57 tests, all pass (`tests/run_tests.py`).
+- `render_previews.py`: six images in `docs/art/previews/characters/`, each rendered and looked at.
+- `README.md` here and `docs/art/rig-export-pipeline.md` (results, Unreal checklist, rig-tool notes, open decisions).
 
-## In progress
+## What the team does next
 
-- `render_previews.py`: all six image functions are written. Rendered and looked at: turnaround, ready idle, root motion (good). Skeleton overlay and limb-sweep strip were re-laid-out and need one more look; distance view not yet looked at. Final images go to `docs/art/previews/characters/` (only the turnaround is there until the others are approved).
+1. Run the Unreal 5.9 checklist in `docs/art/rig-export-pipeline.md` and report each line.
+2. Decide the skeleton route and the rig tool (see "Open decisions" in that document).
 
-## Next
+## What a next session could do
 
-1. Finish the previews (see above).
-2. `docs/art/rig-export-pipeline.md` and `Art/Characters/README.md`.
+- Fix whatever the Unreal checklist turns up.
+- Try the scripts with a normal Blender program (`blender --background --python ...`); only the `bpy` module was used so far.
+- Once a rig tool is chosen: run the tools on a real animator's file; build a real Rigify game rig and export it with `--anim-object`.
+- Not done, by choice: shape keys, custom normals, textures.
 
 ## Known problems
 
-- Nothing here has been imported into Unreal Engine. The Unreal half is a checklist for the team.
+- Nothing here has been imported into Unreal Engine.
+- `Art/Export/` and `Art/Source/` are ignored by Git; rebuild with the commands below.
 
 ## Commands
 
@@ -30,5 +37,6 @@ Written for the next agent or person, in case the session is cut off. Updated 25
     $PY Art/Characters/validate_rig.py
     $PY Art/Characters/export_character.py
     $PY Art/Characters/roundtrip_check.py
+    python3 Art/Characters/inspect_fbx.py Art/Export/Characters/TestMannequin
     $PY Art/Characters/tests/run_tests.py
     $PY Art/Characters/render_previews.py

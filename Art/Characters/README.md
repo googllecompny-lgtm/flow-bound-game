@@ -30,7 +30,7 @@ Below, `PY` stands for a Python that has the `bpy` module.
 | 2. Check the rig | `PY Art/Characters/validate_rig.py` | A report on screen; nothing is written |
 | 3. Export | `PY Art/Characters/export_character.py` | `Art/Export/Characters/TestMannequin/`: `SK_TestMannequin.fbx`, three `A_TestMannequin_*.fbx`, `export_manifest.json` |
 | 4. Read the files back | `PY Art/Characters/roundtrip_check.py` | A pass/fail table on screen |
-| 5. Run the tests | `PY Art/Characters/tests/run_tests.py` | 54 tests; prints `OK` |
+| 5. Run the tests | `PY Art/Characters/tests/run_tests.py` | 57 tests; prints `OK` |
 | 6. Render the previews | `PY Art/Characters/render_previews.py` | Six images in `docs/art/previews/characters/` (about five minutes on two processor cores) |
 
 With no arguments, steps 2 to 4 work on the test mannequin. `Art/Source/` and `Art/Export/` are not stored in Git; steps 1 and 3 rebuild them.
@@ -74,7 +74,16 @@ Options of `export_character.py`:
 
 `roundtrip_check.py` takes `--dir`, `--test-mannequin` (adds the checks that only hold for the mannequin), `--markdown FILE` (also writes the table as Markdown) and `--no-blender-import`.
 
-Exit codes: 0 means success. `validate_rig.py` and `export_character.py` end with 2 when the rig breaks a rule, `roundtrip_check.py` with 1 when a check fails.
+To check FBX files written by another exporter (Auto-Rig Pro, the Blender for Unreal Engine add-on, Blender's own File > Export), use the inspector. It needs no manifest and no Blender, only Python 3:
+
+    python3 Art/Characters/inspect_fbx.py path/to/file.fbx
+    python3 Art/Characters/inspect_fbx.py path/to/folder
+
+For a game rig that follows a separate control rig (Rigify plus a game-rig step), name both:
+
+    PY Art/Characters/export_character.py -- --blend Hero.blend --armature GameRig --anim-object rig --out Art/Export/Characters/Hero
+
+Exit codes: 0 means success. `validate_rig.py` and `export_character.py` end with 2 when the rig breaks a rule, `roundtrip_check.py` and `inspect_fbx.py` with 1 when a check fails.
 
 ## What the export writes
 
@@ -89,6 +98,11 @@ The tool never changes or saves the source file. It builds a temporary copy that
 - sizes in centimetres with the scene's Unit Scale at 0.01, so no node in the file carries a scale of 100;
 - the meshes with their modifiers and transforms applied;
 - each action sampled on every frame from the rig as it really moves (constraints and drivers included) and written as plain location and rotation keys.
+
+Two things to know as an animator:
+
+- **A channel that an action does not key is exported at its rest value,** not at whatever the pose showed when you last looked. If a clip needs the pelvis lowered, key it in that clip.
+- **Every file starts at time zero.** An action on frames 10 to 40 is written as 30 frames starting at 0.
 
 ## FBX settings and why
 
@@ -143,7 +157,8 @@ Reaching "1 Blender metre = 100 Unreal units with object scale 1": the animation
 | `charpipe/fbx_reader.py` | A small reader of the FBX file format that shares no code with Blender. Runs with any Python 3. |
 | `charpipe/mannequin.py` | The mannequin's mesh, skeleton and clips, as tables and code. |
 | `charpipe/scene_utils.py`, `charpipe/cli.py` | Helpers. |
-| `tests/` | 54 tests. `rig_factory.py` builds small rigs in code; each test breaks one thing. |
+| `inspect_fbx.py`, `charpipe/fbx_inspect.py` | Checks any FBX file against the rules without a manifest. Needs only Python 3. |
+| `tests/` | 57 tests. `rig_factory.py` builds small rigs in code; each test breaks one thing. |
 | `PROGRESS.md` | A short status note for whoever continues this work. |
 
 ## Known limits

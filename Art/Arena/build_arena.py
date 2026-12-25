@@ -987,6 +987,11 @@ def export_kit(kit_scene: bpy.types.Scene, kit_file: dict, kit_report: dict) -> 
     return files
 
 
+def world_size_cm(obj: bpy.types.Object) -> list[float]:
+    corners = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+    return [round((max(c[i] for c in corners) - min(c[i] for c in corners)) * 100.0, 2) for i in range(3)]
+
+
 def verify_reimport(kit_file: dict, names: list[str]) -> list[dict]:
     """Imports exported files into an empty scene and compares names and sizes with the kit table.
     This empties the current Blender session, so it runs last."""
@@ -1004,13 +1009,19 @@ def verify_reimport(kit_file: dict, names: list[str]) -> list[dict]:
             result["Problems"].append("no object named %s" % name)
         else:
             bpy.context.view_layer.update()
-            dims = [round(d * 100.0, 2) for d in obj.dimensions]
+            # Sizes are measured in the scene, not in the object's own axes: the file holds
+            # centimetres with Y up, and Blender's importer turns that back into metres with Z up
+            # by giving the object a scale of 0.01 and a quarter turn instead of changing the mesh.
+            dims = world_size_cm(obj)
             result["DimensionsCm"] = dims
-            result["Scale"] = [round(s, 4) for s in obj.scale]
+            result["ObjectScaleInBlender"] = [round(s, 4) for s in obj.scale]
             result["UvMaps"] = [layer.name for layer in obj.data.uv_layers]
             result["Materials"] = [m.name for m in obj.data.materials if m]
             corners = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
             result["LowestPointCm"] = round(min(c.z for c in corners) * 100.0, 3)
+            centre = [(max(c[i] for c in corners) + min(c[i] for c in corners)) * 50.0 for i in (0, 1)]
+            if max(abs(v) for v in centre) > 0.01:
+                result["Problems"].append("the pivot is not at the centre: offset %r cm" % [round(v, 3) for v in centre])
             wanted = [piece["SizeX"], piece["SizeY"], piece["SizeZ"]]
             if any(abs(a - b) > 0.05 for a, b in zip(dims, wanted)):
                 result["Problems"].append("dimensions %r cm, expected %r" % (dims, wanted))
@@ -1025,7 +1036,9 @@ def verify_reimport(kit_file: dict, names: list[str]) -> list[dict]:
             if hull is None:
                 result["Problems"].append("no collision object UCX_%s_01" % name)
             else:
-                result["HullDimensionsCm"] = [round(d * 100.0, 2) for d in hull.dimensions]
+                result["HullDimensionsCm"] = world_size_cm(hull)
+                if any(abs(a - b) > 0.05 for a, b in zip(result["HullDimensionsCm"], [piece["SizeX"], piece["SizeY"], piece["SizeZ"]])):
+                    result["Problems"].append("hull size %r cm, expected the piece's box" % result["HullDimensionsCm"])
         results.append(result)
     return results
 
@@ -1152,8 +1165,8 @@ def main() -> int:
             report["Reimport"] = verify_reimport(kit_file, names)
             for result in report["Reimport"]:
                 problems += ["re-import of %s: %s" % (result["File"], p) for p in result["Problems"]]
-                print("Re-imported %s: objects %s, size %s cm, scale %s" % (
-                    result["File"], result["Objects"], result.get("DimensionsCm"), result.get("Scale")))
+                print("Re-imported %s: objects %s, size %s cm, hull %s cm" % (
+                    result["File"], result["Objects"], result.get("DimensionsCm"), result.get("HullDimensionsCm")))
     report["Problems"] = problems
     if args.export:
         with open(os.path.join(EXPORT_DIR, "export_report.json"), "w", encoding="utf-8", newline="\n") as handle:

@@ -70,8 +70,8 @@ The first answer in the chat, before the review, was too optimistic or incomplet
 
 ## Decisions the team still has to make
 
-- [ ] Neutral code name, then rename the repository and use it for the Unreal project
-- [ ] Setting, element set and the differentiation sheet
+- [ ] Neutral code name, then rename the repository and use it for the Unreal project. Candidates that passed quick web searches: Larch, Hornbeam, Fieldfare, Cobnut, Siskin. None has had the store and trade-mark searches.
+- [ ] Setting, element set and the differentiation sheet. Three options with a recommendation are in [docs/design/identity-options.md](docs/design/identity-options.md) (drafted by agents on 25 December 2026); the owner has not chosen yet.
 - [ ] Free to play or paid
 - [ ] Skeleton route: Epic's mannequin skeleton, or an own skeleton with retargeting
 - [ ] Rig tool: Auto-Rig Pro, or Rigify with a game-rig step

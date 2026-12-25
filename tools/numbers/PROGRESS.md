@@ -2,7 +2,7 @@
 
 Rewritten after every step, because a session can be cut off at any moment. Read this first, then the brief (the constant `NUMBERS_BRIEF` in `docs/handoff/workflows/engineering-foundations-wf_75395441-2ad.js`).
 
-Last updated: 25 December 2026, after step 1 of 5.
+Last updated: 25 December 2026, after step 2 of 5.
 
 ## Finished and checked
 
@@ -27,24 +27,17 @@ Files of step 1:
 
 The reader modules of the first agent (`paths.py`, `cpptext.py`, `csvtext.py`, `loader.py`, `model.py`, `fmt.py`) were run for the first time and kept. Small additions: `loader.load` can read another copy of any input (`overrides`), one more engine default is read (`no_smooth_update_distance`), `model.py` has helpers that say what kind of move a row is.
 
+**Step 2, the derived numbers. Done.**
+
+- `movenumbers/derive.py`: `derive.derive(inputs, table)` returns every derived number (shots, dash, energy, movement); `derive.FORMULAS` holds the wording of each formula for the report.
+- `tests/test_derive.py`: 27 tests against arithmetic done by hand (shown in the comments). All tests together: 153 passed.
+- Today's numbers, as checked: light shot 18.92 damage a second, 1.17 damage per energy, 61 shots (22.57 s) from a full bar, 15 hits and 5.31 s to bring 100 health to zero; heavy shot 21.11, 0.86, 7 shots (6.3 s), 6 hits and 4.98 s; heavy drop 42 cm at 20 m and 170 cm at 40 m; dash 2600 cm/s, 4 from a full bar; jump 147.3 cm, 0.776 s in the air, double jump 294.7 cm, flat jump 4.81 m (9.62 m with the second jump just before landing).
+
 ## Next, in this order
 
-2. Derived numbers: `movenumbers/derive.py` with tests. Formulas are listed below so that they need not be worked out again.
-3. Report: `movenumbers/report.py`, the `report` command, and the generated `docs/design/numbers-report.md`.
+3. Report: `movenumbers/report.py`, the `report` command in `cli.py`, and the generated `docs/design/numbers-report.md`. The report takes its numbers from `derive.derive` and its formulas from `derive.FORMULAS`; "what stands out" should be worked out from the numbers, not typed in, so that it stays true when the table changes.
 4. `README.md` with the exact commands.
 5. `metrics` command (movement numbers as JSON) and the comparison with `Art/Arena/movement_metrics.json` (which exists; do not edit it).
-
-## Formulas for step 2 (checked by hand against today's numbers)
-
-- Cycle = wind-up + recovery. Light 0.37 s, heavy 0.90 s.
-- Damage per second = Damage / cycle. Light 18.92, heavy 21.11.
-- Damage per energy = Damage / EnergyCost. Light 1.167, heavy 0.864.
-- Shots from a full bar when firing without a pause: the n-th press (n from 0) can be paid when 100 - n x cost + regen x n x cycle >= cost. Light 61 shots (22.57 s), heavy 7 shots (6.3 s). Afterwards the rate is regen / cost: light 2 shots a second (14 damage a second), heavy 0.545 (10.36).
-- Hits to bring 100 health to zero = ceil(100 / Damage): light 15, heavy 6. Time at point blank = wind-up + (hits - 1) x cycle: light 5.31 s, heavy 4.98 s.
-- Travel time = distance / speed. Left for the defender = travel - reaction - one-way delay, best case 200 + 60 ms, worst case 250 + 75 ms.
-- Drop = 0.5 x 980 x ProjectileGravityScale x (distance / speed)^2. Heavy: 42 cm at 20 m, 170 cm at 40 m.
-- Dash speed = DashDistance / DashDuration = 2600 cm/s. Dashes per full bar = floor(100 / 25) = 4.
-- Jump: gravity = 980 x GravityScale = 1960; height = v^2 / (2 g) = 147.35 cm; air time = 2 v / g = 0.776 s; double jump (second jump at the top) 294.7 cm; flat jump at 620 cm/s: 480.8 cm with one jump, 961.6 cm with the second jump made just before landing.
 
 ## Decisions already taken (so they are not argued again)
 
@@ -61,4 +54,4 @@ The reader modules of the first agent (`paths.py`, `cpptext.py`, `csvtext.py`, `
 ## Known problems
 
 - None in the finished parts.
-- Not done yet: steps 2 to 5 above. There is no report and no README yet.
+- Not done yet: steps 3 to 5 above. There is no report and no README yet.

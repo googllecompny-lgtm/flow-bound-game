@@ -1,6 +1,6 @@
 # Handoff notes: state of the work and how to pick it up
 
-Last updated: 25 December 2026, 12:45 UTC.
+Last updated: 25 December 2026, 13:14 UTC.
 
 The owner's account can run out of usage in the middle of a step, so this file is kept current, and the working tree is committed and pushed automatically about every ten minutes while a session works (`tools/handoff/auto_checkpoint.sh`). The branch can therefore contain half-finished files. This file says which, and what to do next.
 
@@ -28,17 +28,16 @@ The owner's account can run out of usage in the middle of a step, so this file i
 | Placeholder character | `Art/Characters` | Builder for a neutral mannequin, a test skeleton and three test clips; preview renderer | Builder runs. One of six planned previews renders: `docs/art/previews/characters/mannequin_turnaround.jpg`. | Export tool, pre-export validator with tests, round-trip check, the other previews, `docs/art/rig-export-pipeline.md`, README |
 | Free animation survey | `Art/AnimLibrary` | Inventory script, contact-sheet renderer, a self-test fixture | Syntax only | The survey itself: what Quaternius offers and under what licence, manifest, ledger rows, inventory of the real files, coverage table against the plan's shared animation set, contact sheet, document. The CSV files in `docs/handoff/salvage/animlib-inventory/` were found in the agent's scratch space and may describe only its self-test fixture. |
 | Free asset tools | `tools/assets` | Fetch tool, manifest validator, ledger tool, a tool that pins candidates | 67 tests pass | The shortlist itself, manifests, ledger files, the licence quotations (`docs/legal/README.md`), previews, `docs/art/cc0-asset-shortlist.md` |
-| Identity options | `docs/design/identity` | Proposals A and B, each a full draft by one agent | Not reviewed by anyone | Proposal C, the judges, the comparison document with palette boards, the draft differentiation sheet. The owner chooses. |
+| Identity options | `docs/design` | `identity-options.md` (the comparison the owner chooses from), three proposals and two judges' reviews in `identity/`, palette boards in `img/`, `differentiation-sheet-DRAFT.md` for the recommended option | The main assistant read the comparison's opening and looked at one palette board. Nobody has played any design. | **The owner chooses** between A with changes (recommended by the comparison), B (most original as written) and C (cheapest). The recommended version is a combination the judges did not see: it needs its own originality review, and a one-to-two-week test of its core rule in the spike, before sign-off. |
 | Numbers tool | `tools/numbers` | Library modules that read the move table and the C++ | Syntax only | Command line, tests, `docs/design/numbers-report.md`, README |
 
 Generated files (`Art/Export/`, `Art/Source/`) and third-party downloads (`Art/ThirdParty/_cache/`) are not in the repository. They are rebuilt by the scripts.
 
 ## In flight right now
 
-Updated 25 December 2026, 12:45 UTC. If this section is still here and nothing below it has changed, the session was cut off during this step.
+Updated 25 December 2026, 13:14 UTC. If this section is still here and nothing below it has changed, the session was cut off during this step.
 
 - **Wave 1 of finishing the art tracks:** three agents, one each for the arena, the placeholder character and the effects kit, continuing from the files on disk. Script: `docs/handoff/workflows/finish-art-tracks.js` (run with the tracks to finish as its argument, for example `{"tracks": ["arena", "characters", "vfx"]}`). Each agent keeps a progress note: `Art/Arena/PROGRESS.md`, `Art/Characters/PROGRESS.md`, `Art/VFX/PROGRESS.md`. Read those first.
-- **The identity options** are being finished: proposal C, two judges (originality; production and play), then the comparison document. Script: `docs/handoff/workflows/finish-identity-options.js`. Each agent writes its file under `docs/design/identity/` section by section, so a partly written file there means it was cut off.
 - **The numbers tool** is being finished by one agent (brief: the `NUMBERS_BRIEF` text in `docs/handoff/workflows/engineering-foundations-*.js`). Its progress note is `tools/numbers/PROGRESS.md`.
 - Next waves, not started: the free asset shortlist and the animation survey (script `finish-art-tracks.js` with tracks `assets` and `animlib`), then gameplay.
 
@@ -73,7 +72,7 @@ The scripts contain paths from the old machine (`/tmp/claude-0/s/998268310437/sc
 1. Done on 25 December: the compile check is packaged (`tools/compile-check/`). Run it after every change to the C++.
 2. Done on 25 December: the logic review finished and its findings are fixed; the compile check passes again. `docs/handoff/review-brief.md` is kept for the next review, after gameplay is added.
 3. Finish the five art tracks from where they stand, one agent per track, then one pass that checks them together and writes the technical art guide and a one-command rebuild.
-4. Finish the identity options: proposal C, the judges, the comparison document. Then the owner chooses one.
+4. Done on 25 December: the identity options are written (`docs/design/identity-options.md`). **Waiting for the owner's choice.** After the choice: an originality review of the chosen version, then the short test of its core rule in the spike.
 5. Finish the numbers tool.
 6. Only then add gameplay to the spike, one feature at a time with the compile check after each: the arena built from `Art/Arena/layouts/Arena_Greybox_01.json`, guard and parry, a bot, an on-screen display, hit feedback, a close-range attack, a rising wall.
 7. The team's first real build and play test, following `Spike/README.md`. Everything above is unproven until then.
