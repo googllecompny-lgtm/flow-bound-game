@@ -1,6 +1,6 @@
 # Handoff notes: state of the work and how to pick it up
 
-Last updated: 25 December 2026, 13:40 UTC.
+Last updated: 25 December 2026, 12:45 UTC.
 
 The owner's account can run out of usage in the middle of a step, so this file is kept current, and the working tree is committed and pushed automatically about every ten minutes while a session works (`tools/handoff/auto_checkpoint.sh`). The branch can therefore contain half-finished files. This file says which, and what to do next.
 
@@ -35,11 +35,12 @@ Generated files (`Art/Export/`, `Art/Source/`) and third-party downloads (`Art/T
 
 ## In flight right now
 
-Updated 25 December 2026, 13:15 UTC. If this section is still here and nothing below it has changed, the session was cut off during this step.
+Updated 25 December 2026, 12:45 UTC. If this section is still here and nothing below it has changed, the session was cut off during this step.
 
 - **Wave 1 of finishing the art tracks:** three agents, one each for the arena, the placeholder character and the effects kit, continuing from the files on disk. Script: `docs/handoff/workflows/finish-art-tracks.js` (run with the tracks to finish as its argument, for example `{"tracks": ["arena", "characters", "vfx"]}`). Each agent keeps a progress note: `Art/Arena/PROGRESS.md`, `Art/Characters/PROGRESS.md`, `Art/VFX/PROGRESS.md`. Read those first.
 - **The identity options** are being finished: proposal C, two judges (originality; production and play), then the comparison document. Script: `docs/handoff/workflows/finish-identity-options.js`. Each agent writes its file under `docs/design/identity/` section by section, so a partly written file there means it was cut off.
-- Next waves, not started: the free asset shortlist and the animation survey (same script, tracks `assets` and `animlib`), the numbers tool, then gameplay.
+- **The numbers tool** is being finished by one agent (brief: the `NUMBERS_BRIEF` text in `docs/handoff/workflows/engineering-foundations-*.js`). Its progress note is `tools/numbers/PROGRESS.md`.
+- Next waves, not started: the free asset shortlist and the animation survey (script `finish-art-tracks.js` with tracks `assets` and `animlib`), then gameplay.
 
 ## What the logic review found, and what was done
 

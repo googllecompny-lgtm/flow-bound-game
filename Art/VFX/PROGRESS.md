@@ -10,12 +10,13 @@ Rewritten after every finished step, so the next person or agent can pick up if 
 
 - **Texture contact sheets.** `python3 Art/VFX/make_texture_previews.py` writes five labelled JPEG sheets (`vfx_01` to `vfx_05`) into `docs/art/previews/vfx/`. All five were looked at; each is under 400 KB.
 
+- **Mesh builder and export.** `<python with bpy> Art/VFX/make_meshes.py` writes 17 FBX files to `Art/Export/VFX/`, `Art/Source/VFX/VFX_Kit.blend` and `reports/meshes.json`. All 17 files pass both read-back checks (raw FBX parse: centimetres, node scale 1, predicted Unreal size equals the authored size; import into an empty Blender scene: every corner's position, UV, colour and normal matches). Not checked inside Unreal Engine.
+
 ## Next, in this order
 
-2. Blender mesh builder (`make_meshes.py`): objects, FBX per mesh, `Art/Source/VFX/VFX_Kit.blend`, re-import check.
-3. Mesh renders with Cycles on CPU (`make_mesh_previews.py`).
+3. Mesh renders with Cycles on CPU (`make_mesh_previews.py`): UV-flow sheet, eroded-material sheet, placeholder assembly sheet.
 4. `docs/art/vfx-kit.md` and `Art/VFX/README.md`.
 
 ## Known problems
 
-None open.
+FBX files differ in a few bytes between runs unless `PYTHONHASHSEED=0` is set (Blender derives internal object numbers from Python's string hash). The content is identical; the report stores a content hash.
