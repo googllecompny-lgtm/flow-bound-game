@@ -12,7 +12,7 @@ What it checks
   grid         quarter-turn yaws; footprint edges on GridXY; heights on GridZ; spawns on the grid
   symmetry     turning the arena 180 degrees gives the same arena (pieces swapped for partners)
   overlap      no two pieces occupy the same space
-  boundary     the floor fills the bounds, walking cannot leave them, the wall cannot be jumped
+  boundary     the floor fills the bounds, the wall has no gap and cannot be jumped
   spawns       each stands on the floor with free space around it and faces the other
   cover        no straight line from one spawn to the other
   route        shortest walking path between the spawns, and the time it takes
@@ -267,10 +267,10 @@ class Solid:
         return world
 
     def blocks_segment(self, p: tuple[float, float, float], q: tuple[float, float, float]) -> bool:
-        """True if the straight line from p to q passes through the inside of the piece."""
+        """True if the straight line from p to q passes through the piece for more than 0.5 cm."""
         b = self.box
         for axis in range(3):
-            if max(p[axis], q[axis]) <= b[axis] + EPS or min(p[axis], q[axis]) >= b[axis + 3] - EPS:
+            if max(p[axis], q[axis]) < b[axis] - EPS or min(p[axis], q[axis]) > b[axis + 3] + EPS:
                 return False
         dx, dy, dz = q[0] - p[0], q[1] - p[1], q[2] - p[2]
         length = math.sqrt(dx * dx + dy * dy + dz * dz)
@@ -281,7 +281,9 @@ class Solid:
             slack = d - (nx * p[0] + ny * p[1] + nz * p[2])
             rate = nx * dx + ny * dy + nz * dz
             if abs(rate) < 1e-12:
-                if slack <= 0.01:
+                # A line that lies in a face counts as inside, so that a line along the seam
+                # between two touching blocks is blocked, as it is in the built arena.
+                if slack < -0.01:
                     return False
                 continue
             t = slack / rate
@@ -630,6 +632,18 @@ def check_boundary(layout: dict, solids: list[Solid], grid: WalkGrid, leaks: lis
     if not walls:
         report.error("boundary-missing", "the layout has no boundary pieces (Access Unreachable)")
         return
+    # Every stretch of all four edges needs a boundary piece standing against it from outside.
+    for axis, side, edge in ((0, "min X", bounds[0]), (0, "max X", bounds[2]), (1, "min Y", bounds[1]), (1, "max Y", bounds[3])):
+        along = 1 - axis
+        spans = sorted((s.rect[along], s.rect[along + 2]) for s in walls
+                       if s.z0 <= floor_z + EPS and s.rect[axis] <= edge + EPS and s.rect[axis + 2] >= edge - EPS)
+        covered = bounds[along]
+        for low, high in spans:
+            if low > covered + EPS:
+                break
+            covered = max(covered, high)
+        if covered < bounds[along + 2] - EPS:
+            report.error("boundary-gap", "the boundary has a gap on the %s edge at %s = %g" % (side, "XY"[along], covered))
     lowest_wall = min(s.top for s in walls)
     spare = lowest_wall - (highest + metrics.max_jump_height())
     report.facts["BoundaryTop"] = lowest_wall
@@ -800,9 +814,12 @@ def check_reach(layout: dict, solids: list[Solid], grid: WalkGrid, floor_z: floa
         low_point = al.local_to_world(s.placement, -reach, 0.0)
         top_region = None
         for region in regions:
-            if abs(region.height - s.top) < EPS and any(
-                    r.rect[0] < high_point[0] < r.rect[2] and r.rect[1] < high_point[1] < r.rect[3]
-                    and shared_edge(r.rect, s.rect) >= metrics.capsule_diameter - EPS for r in region.solids):
+            if abs(region.height - s.top) > EPS:
+                continue
+            # The landing may be the seam between two platforms, so add up the edge shared with each.
+            joined = sum(shared_edge(r.rect, s.rect) for r in region.solids
+                         if r.rect[0] - EPS <= high_point[0] <= r.rect[2] + EPS and r.rect[1] - EPS <= high_point[1] <= r.rect[3] + EPS)
+            if joined >= metrics.capsule_diameter - EPS:
                 top_region = region
         if top_region is None:
             report.error("reach-ramp-top", "%s does not end at a surface %g cm high" % (s.name, s.top))
@@ -811,7 +828,7 @@ def check_reach(layout: dict, solids: list[Solid], grid: WalkGrid, floor_z: floa
         if not low_ok:
             for region in regions:
                 if abs(region.height - s.z0) < EPS and any(
-                        r.rect[0] < low_point[0] < r.rect[2] and r.rect[1] < low_point[1] < r.rect[3] for r in region.solids):
+                        r.rect[0] - EPS <= low_point[0] <= r.rect[2] + EPS and r.rect[1] - EPS <= low_point[1] <= r.rect[3] + EPS for r in region.solids):
                     low_region = region
             if low_region is None:
                 report.error("reach-ramp-foot", "the foot of %s cannot be walked to" % s.name)
@@ -840,6 +857,8 @@ def check_reach(layout: dict, solids: list[Solid], grid: WalkGrid, floor_z: floa
                 changed = True
 
     lines = []
+    near_misses: list[tuple[float, str, str]] = []
+    tight: list[tuple[float, str]] = []
     seen_single = seen_double = False
     for region in regions:
         jumps = reachable.get(id(region))
@@ -874,14 +893,23 @@ def check_reach(layout: dict, solids: list[Solid], grid: WalkGrid, floor_z: floa
                     report.error("reach-double-margin", "%s is only %.0f cm above a single jump from %s; the rule asks for %g cm" % (
                         region.name, over, name, rules["JumpMarginMin"]))
                 elif jumps is not None and jumps >= 2 and over < float(rules["JumpMarginWarn"]):
-                    report.warn("reach-double-margin", "%s is only %.0f cm above a single jump from %s; try it in the engine" % (region.name, over, name))
-            spare = min((metrics.max_jump_height() - rise for _, rise, _ in sources if rise > 0.0), default=None)
-            if spare is not None and jumps == 2 and max(metrics.max_jump_height() - rise for _, rise, _ in sources) < float(rules["JumpMarginWarn"]):
-                report.warn("reach-double-tight", "%s leaves only %.0f cm of spare double-jump height" % (
-                    region.name, max(metrics.max_jump_height() - rise for _, rise, _ in sources)))
+                    near_misses.append((over, region.name, name))
+            spare = max((metrics.max_jump_height() - rise for _, rise, _ in sources if rise > 0.0), default=None)
+            if spare is not None and jumps == 2 and spare < float(rules["JumpMarginWarn"]):
+                tight.append((spare, region.name))
         elif access == "Unreachable":
             if jumps is not None:
                 report.error("reach-unreachable", "%s should be out of reach but can be reached by: %s" % (region.name, how))
+    if near_misses:
+        near_misses.sort()
+        report.warn("reach-double-margin", "%d pairs of surfaces: the higher one is only %.0f cm above a single jump from the lower one (rule: warn below %g cm), for example %s from %s. Try it in the engine." % (
+            len(near_misses), near_misses[0][0], rules["JumpMarginWarn"], near_misses[0][1], near_misses[0][2]))
+        report.facts["SingleJumpNearMiss"] = round(near_misses[0][0], 1)
+    if tight:
+        tight.sort()
+        report.warn("reach-double-tight", "%d surfaces leave less than %g cm of spare double-jump height; the tightest is %s with %.0f cm" % (
+            len(tight), rules["JumpMarginWarn"], tight[0][1], tight[0][0]))
+        report.facts["DoubleJumpSpare"] = round(tight[0][0], 1)
     if regions and not seen_single:
         report.error("reach-no-single", "no surface is reached from the floor with exactly one jump")
     if regions and not seen_double:
@@ -893,7 +921,9 @@ def check_reach(layout: dict, solids: list[Solid], grid: WalkGrid, floor_z: floa
     report.facts["Surfaces"] = [
         {"Name": r.name, "Access": sorted(r.access)[0], "Jumps": reachable.get(id(r))} for r in regions if "Unreachable" not in r.access]
     report.section("Raised surfaces (declared, found, where)", [l for l in lines if not l.startswith("Unreachable")] + [
-        "Unreachable  %d boundary surfaces, all out of reach" % sum(1 for r in regions if "Unreachable" in r.access and id(r) not in reachable)])
+        "Unreachable  %d of %d boundary pieces are out of reach" % (
+            sum(len(r.solids) for r in regions if "Unreachable" in r.access and id(r) not in reachable),
+            sum(len(r.solids) for r in regions if "Unreachable" in r.access))])
     for region in regions:
         region.entry["jumps"] = reachable.get(id(region), -1)
     return regions
@@ -970,8 +1000,9 @@ def check_exposure(layout: dict, solids: list[Solid], coarse: CoarseMap, regions
     """From every standing spot that has a clear shot at a spawn, the spawn must be able to shoot back."""
     blockers = [s for s in solids if s.solid and s.z1 > floor_z + EPS]
     reachable_heights = {r.height for r in regions if r.entry.get("jumps", -1) >= 0}
-    can_hit = hidden = partly = 0
+    can_hit = hidden = partly = far_side = 0
     nearest = None
+    others = {s["Id"]: [o for o in layout["Spawns"] if o is not s] for s in layout["Spawns"]}
     lowest = 1.0
     worst = None
     for spawn in layout["Spawns"]:
@@ -996,8 +1027,11 @@ def check_exposure(layout: dict, solids: list[Solid], coarse: CoarseMap, regions
                 if all(sight_blocked(muzzle, point, blockers) for point in spawn_body):
                     continue
                 can_hit += 1
-                if nearest is None or distance < nearest:
-                    nearest = distance
+                # Spots nearer to another spawn than to this one are where an opponent starts from.
+                if any(math.hypot(x - float(o["X"]), y - float(o["Y"])) < distance for o in others[spawn["Id"]]):
+                    far_side += 1
+                    if nearest is None or distance < nearest:
+                        nearest = distance
                 body = body_points(x, y, height, metrics) + [muzzle]
                 seen = sum(0 if sight_blocked(spawn_muzzle, point, blockers) else 1 for point in body) / len(body)
                 if seen == 0.0:
@@ -1008,11 +1042,12 @@ def check_exposure(layout: dict, solids: list[Solid], coarse: CoarseMap, regions
                 if seen < lowest:
                     lowest = seen
     report.facts["SpotsThatSeeASpawn"] = can_hit
+    report.facts["SpotsThatSeeASpawnFromTheOtherHalf"] = far_side
     report.facts["SpotsPartlyHidden"] = partly
     report.facts["SpotsFullyHidden"] = hidden
     report.facts["LowestExposure"] = round(lowest, 2)
     if nearest is not None:
-        report.facts["NearestSpotThatSeesASpawn"] = round(nearest, 1)
+        report.facts["NearestSpotInTheOtherHalfThatSeesASpawn"] = round(nearest, 1)
     if hidden:
         report.error("exposure-hidden", "%d spots can hit a spawn while the spawn cannot hit back, for example (%.0f, %.0f, %.0f)" % ((hidden,) + worst))
 
@@ -1071,8 +1106,10 @@ def check_layout(layout, schema: dict, metrics: am.Metrics, kit_file: dict | Non
         summary.append("shortest walk between the spawns: %.1f m, %.2f s at %.0f cm/s" % (
             facts["WalkPathLength"] / 100.0, facts["WalkTime"], metrics.walk_speed))
     if "SpotsThatSeeASpawn" in facts:
-        summary.append("standing spots (1 m grid, both spawns) with a clear shot at a spawn: %d; nearest %.1f m; partly hidden %d; fully hidden %d" % (
-            facts["SpotsThatSeeASpawn"], facts.get("NearestSpotThatSeesASpawn", 0.0) / 100.0, facts["SpotsPartlyHidden"], facts["SpotsFullyHidden"]))
+        summary.append("standing spots (1 m grid, counted for each spawn) with a clear shot at that spawn: %d, of which %d in the other half (nearest %.1f m away)" % (
+            facts["SpotsThatSeeASpawn"], facts["SpotsThatSeeASpawnFromTheOtherHalf"], facts.get("NearestSpotInTheOtherHalfThatSeesASpawn", 0.0) / 100.0))
+        summary.append("of those spots, the spawn sees the shooter only in part at %d and not at all at %d (lowest share of the body seen: %.2f)" % (
+            facts["SpotsPartlyHidden"], facts["SpotsFullyHidden"], facts["LowestExposure"]))
     summary.append("dead-end spots: %d (single jump clears up to %.0f cm within the rules)" % (facts.get("DeadEndCells", 0), facts.get("SingleJumpRiseLimit", 0.0)))
     report.sections.insert(0, ("Summary", summary))
     return report

@@ -195,6 +195,7 @@ def check_file(path, manifest, entry, is_mesh):
             len(stacks) == 1 and stacks[0][0] == entry["take"])
         if stacks:
             _name, start, stop, _stack = stacks[0]
+            add("Take start", "0 s", "%s s" % _fmt(start, 5), abs(start) < 1e-9)
             add("Take length", "%s s = %d frames at %s fps" % (_fmt(entry["duration_s"], 4),
                                                               entry["frame_end"] - entry["frame_start"], _fmt(fps)),
                 "%s s = %s frames" % (_fmt(stop - start, 4), _fmt((stop - start) * fps, 3)),
@@ -204,14 +205,21 @@ def check_file(path, manifest, entry, is_mesh):
             counts = sorted({len(times) for times, _values in translation.values()})
             add("Keys on the root bone (one per frame, no key removed)", entry["frame_count"],
                 "/".join(str(c) for c in counts) or "none", counts == [entry["frame_count"]])
-            if len(translation) == 3 and counts == [entry["frame_count"]]:
+            if len(translation) == 3 and all(len(translation[axis][0]) > 1 for axis in "XYZ"):
                 times = translation["X"][0]
+                add("First key of the root bone (the file's clock starts at 0)", "0 s", "%s s" % _fmt(times[0], 5),
+                    abs(times[0]) < 1e-9)
                 step = max(abs((times[i + 1] - times[i]) - 1.0 / fps) for i in range(len(times) - 1))
                 add("Key spacing", "1/%s s" % _fmt(fps), "1/%s s, worst error %.2e s" % (_fmt(fps), step), step < 1e-6)
                 delta = [translation[axis][1][-1] - translation[axis][1][0] for axis in "XYZ"]
                 travel = math.sqrt(sum(v * v for v in delta))
                 add("Root bone travel in file units", _fmt(entry["root_travel_cm"]), _fmt(travel),
                     abs(travel - entry["root_travel_cm"]) < POSITION_TOLERANCE_CM)
+            else:
+                add("Root bone travel in file units", _fmt(entry["root_travel_cm"]), "no location keys on the root",
+                    False)
+        else:
+            add("Root bone travel in file units", _fmt(entry["root_travel_cm"]), "no root bone", False)
         # No bone may be scaled at any key.
         worst = 0.0
         for bone in bones:
@@ -319,21 +327,23 @@ def check_import(path, manifest, entry, is_mesh, test_mannequin=False):
         abs(scene.render.fps / scene.render.fps_base - manifest["frame_rate"]) < 1e-6)
 
     worst, worst_at = 0.0, ""
-    root_positions = {}
     for frame_text, expected in sorted(entry["sample_heads_cm"].items(), key=lambda item: int(item[0])):
         frame = int(frame_text)
         scene.frame_set(frame - entry["frame_start"])
-        heads = _world_heads_cm(arm_obj)
-        root_positions[frame] = heads.get(entry["root_bone"])
-        error, bone = _worst_position_error(heads, expected)
+        error, bone = _worst_position_error(_world_heads_cm(arm_obj), expected)
         if error >= worst:
             worst, worst_at = error, "%s at frame %d" % (bone, frame)
     add("every bone at the first, middle and last frame", "within %s cm of Blender source" % _fmt(POSITION_TOLERANCE_CM),
         "worst %s cm (%s)" % (_fmt(worst, 4), worst_at), worst < POSITION_TOLERANCE_CM)
 
-    first = root_positions.get(entry["frame_start"])
-    last = root_positions.get(entry["frame_end"])
-    if first is not None and last is not None:
+    # The root's travel is measured over the frames the file really has.
+    scene.frame_set(int(round(frame_range[0])))
+    first = _world_heads_cm(arm_obj).get(entry["root_bone"])
+    scene.frame_set(int(round(frame_range[1])))
+    last = _world_heads_cm(arm_obj).get(entry["root_bone"])
+    if first is None or last is None:
+        add("root bone travel", "%s cm" % _fmt(entry["root_travel_cm"]), "no bone '%s'" % entry["root_bone"], False)
+    else:
         delta = last - first
         add("root bone travel", "%s cm" % _fmt(entry["root_travel_cm"]), "%s cm" % _fmt(delta.length),
             abs(delta.length - entry["root_travel_cm"]) < POSITION_TOLERANCE_CM)

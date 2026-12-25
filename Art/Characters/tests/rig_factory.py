@@ -97,7 +97,7 @@ def good_rig(armature_name="Armature", mesh_name="SK_Test", unit_scale=1.0, firs
     scene.render.fps_base = 1.0
     scene.unit_settings.system = 'METRIC'
     scene.unit_settings.scale_length = unit_scale
-    size = 1.0 / (unit_scale * 100.0) * 100.0 if unit_scale != 1.0 else 1.0   # 100 for a centimetre scene
+    size = 1.0 / unit_scale     # 1 for a metre scene, 100 for a centimetre scene
 
     armature = bpy.data.armatures.new("TestSkeleton")
     arm = bpy.data.objects.new(armature_name, armature)

@@ -13,7 +13,8 @@ What it does, in order:
    rig (so constraints and drivers are included) to plain location and
    rotation keys on the copy.
 4. Writes one FBX with the mesh and the skeleton, and one FBX per action
-   with the skeleton and that action only, over its exact frame range.
+   with the skeleton and that action only, over its exact frame range
+   (moved so that the file's clock starts at zero; the length is unchanged).
 5. Writes export_manifest.json, which records what was measured in the
    source rig. The round-trip check compares the FBX files against it.
 
@@ -57,7 +58,8 @@ class ExportError(Exception):
 
 def unit_factor_to_cm(scene):
     """How many centimetres one scene unit is (100 for metres, 1 for centimetres)."""
-    return scene.unit_settings.scale_length * rules.CM_PER_METRE
+    # Blender stores the unit scale as a 32-bit number (0.01 reads back as 0.0099999998), hence the rounding.
+    return round(scene.unit_settings.scale_length * rules.CM_PER_METRE, 6)
 
 
 def _rigid(matrix):
@@ -272,7 +274,10 @@ def _bake_action(source_scene, export_scene, arm_obj, anim_obj, clean_arm, table
                  frame_range, to_cm):
     """Sample one action on the source rig and write plain keys to a new action on the copy.
 
-    Returns (baked action, {frame: {bone: world matrix in cm}}).
+    The baked keys start at frame 0 whatever the source's first frame is, so
+    every animation file starts its clock at zero. The length is unchanged.
+
+    Returns (baked action, {source frame: {bone: world matrix in cm}}).
     """
     start, end = frame_range
     names = [name for name, _parent in table]
@@ -322,14 +327,14 @@ def _bake_action(source_scene, export_scene, arm_obj, anim_obj, clean_arm, table
                 points.add(len(frames))
                 flat = []
                 for frame, value in zip(frames, values):
-                    flat.extend((float(frame), value[index]))
+                    flat.extend((float(frame - start), value[index]))
                 points.foreach_set("co", flat)
                 for point in points:
                     point.interpolation = 'LINEAR'
                 fcurve.update()
     baked.use_frame_range = True
-    baked.frame_start = start
-    baked.frame_end = end
+    baked.frame_start = 0
+    baked.frame_end = end - start
     return baked, samples
 
 
@@ -498,9 +503,9 @@ def export_character(scene, arm_obj, out_dir, mesh_objects=None, action_names=No
                                           channelbag, (start, end), to_cm)
             make_scene_active(export_scene)
             assign_action(clean_arm, baked, baked.slots[0])
-            export_scene.frame_start, export_scene.frame_end = start, end
-            export_scene.frame_set(start)
-            export_scene.name = _safe_file_name(action.name)[:60]    # becomes the take name in the file
+            export_scene.frame_start, export_scene.frame_end = 0, end - start
+            export_scene.frame_set(0)
+            export_scene.name = os.path.splitext(file_name)[0][:60]   # becomes the take name in the file
             _write_fbx(export_scene, os.path.join(out_dir, file_name), with_mesh=False, with_animation=True)
             assign_action(clean_arm, None)
             bpy.data.actions.remove(baked)
@@ -516,6 +521,8 @@ def export_character(scene, arm_obj, out_dir, mesh_objects=None, action_names=No
                 "frame_start": start,
                 "frame_end": end,
                 "frame_count": end - start + 1,
+                "file_frame_start": 0,
+                "file_frame_end": end - start,
                 "duration_s": round((end - start) / fps, 6),
                 "root_bone": root_name,
                 "root_start_cm": [round(v, 4) for v in root_start],
