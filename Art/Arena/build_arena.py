@@ -20,6 +20,7 @@ Options after the "--" marker
     --samples N           Cycles samples per pixel (default 32)
     --quick               half resolution and 8 samples, for a fast look
     --layout PATH, --kit PATH, --metrics PATH    other input files
+    --preview-dir PATH    write the previews somewhere else (for trying things out)
 
 Everything is rebuilt from the JSON files on every run and existing outputs are overwritten.
 There is nothing random in the build. Rendering uses Cycles on the CPU with 2 threads; EEVEE
@@ -604,8 +605,21 @@ def label(draw, xy, text: str, size: int = 18, fill=(255, 255, 255), anchor: str
 
 def compose(render_path: str, out_path: str, background, draw_on, header: int = 0, footer: int = 0) -> None:
     """Puts the transparent render on a plain background with room above and below, lets
-    `draw_on(draw, top)` add labels, and saves a JPEG below 400 KB."""
-    from PIL import Image, ImageDraw
+    `draw_on(draw, top, size)` add labels, and saves a JPEG below 400 KB. Needs Pillow."""
+    try:
+        if os.environ.get("ARENA_NO_PILLOW"):
+            raise ImportError("switched off for a test")
+        from PIL import Image, ImageDraw
+    except ImportError:
+        # A normal Blender does not ship Pillow. The picture is still written, without labels.
+        print("NOTE: Pillow is not installed in this Python, so %s has no title, labels or legend. See Art/Arena/README.md." % os.path.basename(out_path))
+        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+        image = bpy.data.images.load(render_path)
+        image.file_format = "JPEG"
+        image.save(filepath=out_path, quality=85)
+        bpy.data.images.remove(image)
+        os.remove(render_path)
+        return
     shot = Image.open(render_path).convert("RGBA")
     canvas = Image.new("RGBA", (shot.width, shot.height + header + footer), background + (255,))
     canvas.alpha_composite(shot, (0, header))
@@ -1059,6 +1073,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--layout", default=al.DEFAULT_LAYOUT_PATH)
     parser.add_argument("--kit", default=al.DEFAULT_KIT_PATH)
     parser.add_argument("--metrics", default=am.DEFAULT_METRICS_PATH)
+    parser.add_argument("--preview-dir", default=None)
     args = parser.parse_args(argv)
     everything = args.all or not (args.render or args.export or args.blend or args.verify)
     views = ["overview", "topdown", "spawn", "kit", "hulls"]
@@ -1095,7 +1110,10 @@ def layout_facts(layout: dict, metrics: am.Metrics, kit_file: dict) -> dict:
 
 
 def main() -> int:
+    global PREVIEW_DIR
     args = parse_args()
+    if args.preview_dir:
+        PREVIEW_DIR = os.path.abspath(args.preview_dir)
     layout, kit_file, metrics = al.load_json(args.layout), al.load_json(args.kit), am.load_metrics(args.metrics)
     facts = layout_facts(layout, metrics, kit_file)
 

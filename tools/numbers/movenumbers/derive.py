@@ -47,6 +47,8 @@ FORMULAS: Dict[str, str] = {
     "reach": "reach = ProjectileSpeed x flight time allowed, where the code allows MaxRange / ProjectileSpeed "
              "seconds (never less than 0.1 s, never more than 10 s)",
     "hit_reaction": "time a hit takes control away = the longest of PushbackDuration, HitStunTime and 0.05 s",
+    "follow_up": "time between two hits = recovery of the first shot + wind-up of the second + flight time of the "
+                 "second - flight time of the first; the target can act for that time minus the first hit's stun",
     "dodge_clear": "sideways distance to get clear of a shot aimed at the middle of the body = "
                    "capsule radius + ProjectileRadius",
     "dodge_standing": "time to cover a distance from a standstill = square root of (2 x distance / MaxAcceleration) "
@@ -293,6 +295,38 @@ def shot(inputs: Inputs, row: MoveRow, dash_speed: Optional[Fraction] = None) ->
             by_dash=(clear / dash_speed) if dash_speed and dash_speed > 0 else None))
 
 
+@dataclass(frozen=True)
+class FollowUp:
+    """One shot fired as soon as possible after another has hit: can the second hit be avoided?
+
+    The attacker recovers from the first shot, winds up the second and the second
+    flies. Measured from the first hit, the second lands after
+    recovery of the first + wind-up of the second + flight of the second - flight of the first.
+    The target can act again when the first hit's stun ends.
+    """
+
+    first: str
+    second: str
+    free_at_close: Fraction                           # time the target can act between the two hits at point-blank range
+    combo: Optional[Tuple[Fraction, Fraction]]        # distances (from, to) at which the second hit lands during the stun
+
+
+def follow_up(first: Shot, second: Shot) -> FollowUp:
+    free = first.recovery + second.startup - first.hit_reaction      # at point-blank range
+    per_cm = 1 / second.speed - 1 / first.speed                      # change of that time per cm of distance
+    reach = min(first.reach, second.reach)
+    combo: Optional[Tuple[Fraction, Fraction]] = None
+    if first.hit_reaction > 0:
+        if per_cm == 0:
+            combo = (ZERO, reach) if free <= 0 else None
+        elif per_cm < 0:                                             # the second shot is faster: worse with distance
+            start = max(free / -per_cm, ZERO)
+            combo = (start, reach) if start <= reach else None
+        elif free <= 0:                                              # the second shot is slower: better with distance
+            combo = (ZERO, min(-free / per_cm, reach))
+    return FollowUp(first.name, second.name, free, combo)
+
+
 # ---- Dash ------------------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -422,6 +456,7 @@ class Numbers:
     shots: Tuple[Shot, ...]
     dashes: Tuple[Dash, ...]
     movement: Movement
+    follow_ups: Tuple[FollowUp, ...] = ()      # every ordered pair of shots, the same shot twice included
 
     def shot(self, name: str) -> Optional[Shot]:
         return next((item for item in self.shots if item.name.lower() == name.lower()), None)
@@ -435,11 +470,13 @@ def derive(inputs: Inputs, table: MoveTable) -> Numbers:
     dashes = tuple(dash(inputs, row) for row in table.rows if is_dash(row))
     dash_speed = dashes[0].speed if dashes else None
     plan = inputs.plan
+    shots = tuple(shot(inputs, row, dash_speed) for row in table.rows if is_shot(row))
     return Numbers(
         energy=energy(inputs),
         health=inputs.value("health_max"),
         reaction=(Fraction(plan.reaction[0], 1000), Fraction(plan.reaction[1], 1000)),
         delay=(Fraction(plan.one_way_delay[0], 1000), Fraction(plan.one_way_delay[1], 1000)),
-        shots=tuple(shot(inputs, row, dash_speed) for row in table.rows if is_shot(row)),
+        shots=shots,
         dashes=dashes,
-        movement=movement(inputs))
+        movement=movement(inputs),
+        follow_ups=tuple(follow_up(a, b) for a in shots for b in shots))

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
-from . import checks, paths
+from . import checks, fmt, paths, report
 from .model import ERROR, NOTE, WARNING
 
 EXIT_OK = 0
@@ -73,6 +74,48 @@ def cmd_validate(args: argparse.Namespace, out=None) -> int:
     return EXIT_PROBLEMS if failed else EXIT_OK
 
 
+def today_text() -> str:
+    """Today's date in words, such as 25 December 2026."""
+    today = datetime.date.today()
+    return "%d %s %d" % (today.day, today.strftime("%B"), today.year)
+
+
+def _numbers_can_be_worked_out(checked: checks.Checked, what: str, out) -> bool:
+    """False, with the reason printed, when the table has errors or an input file is missing."""
+    if checked.errors:
+        print("%s: the move table has %s. Fix them first." % (what, fmt.plural(checked.errors, "error")), file=out)
+        print(file=out)
+        for finding in checked.of_level(ERROR):
+            print("  - %s" % finding.text(), file=out)
+        return False
+    missing = checked.inputs.missing_files()
+    if missing:
+        print("%s: these files were not found, and the numbers cannot be worked out without them:" % what, file=out)
+        for item in missing:
+            print("  - %s" % item.relative, file=out)
+        return False
+    return True
+
+
+def cmd_report(args: argparse.Namespace, out=None) -> int:
+    out = out or sys.stdout
+    checked = _load(args)
+    if not _numbers_can_be_worked_out(checked, "The report was not written", out):
+        return EXIT_PROBLEMS
+    text = report.build(checked, args.date or today_text())
+    if args.stdout:
+        out.write(text)
+        return EXIT_OK
+    target = Path(args.output) if args.output else checked.inputs.root / paths.DEFAULT_REPORT
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(text.encode("utf-8"))
+    print("Wrote %s (%d lines)." % (target, text.count("\n")), file=out)
+    if checked.warnings:
+        print("The table has %s. Section 1 of the report lists %s."
+              % (fmt.plural(checked.warnings, "warning"), "it" if checked.warnings == 1 else "them"), file=out)
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="moves.py",
@@ -87,6 +130,16 @@ def build_parser() -> argparse.ArgumentParser:
     _add_input_options(validate)
     validate.add_argument("--strict", action="store_true", help="also fail (exit code 1) when there are warnings")
     validate.set_defaults(run=cmd_validate)
+
+    write = commands.add_parser(
+        "report", help="write docs/design/numbers-report.md",
+        description="Works out what the numbers mean in play and writes the report for designers. "
+                    "Writes nothing, and exits with 1, when the table has errors.")
+    _add_input_options(write)
+    write.add_argument("--output", metavar="FILE", help="write here instead of %s" % paths.DEFAULT_REPORT)
+    write.add_argument("--stdout", action="store_true", help="print the report instead of writing a file")
+    write.add_argument("--date", metavar="TEXT", help="the date to print in the report (default: today)")
+    write.set_defaults(run=cmd_report)
     return parser
 
 

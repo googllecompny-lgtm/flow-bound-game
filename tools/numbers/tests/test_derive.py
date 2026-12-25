@@ -292,3 +292,46 @@ def test_engine_defaults_are_used_when_the_code_sets_nothing(make_project):
 
 def test_every_formula_has_text():
     assert all(text and text[0].islower() for text in derive.FORMULAS.values())
+
+
+# ---- One shot right after another ------------------------------------------------------------
+
+def follow(numbers, first, second):
+    return next(pair for pair in numbers.follow_ups if (pair.first, pair.second) == (first, second))
+
+
+def test_time_to_act_between_two_hits_at_point_blank_range(numbers):
+    # recovery of the first + wind-up of the second - stun of the first
+    assert follow(numbers, "LightShot", "LightShot").free_at_close == F(23, 100)   # 0.24 + 0.13 - 0.14
+    assert follow(numbers, "LightShot", "HeavyShot").free_at_close == F(58, 100)   # 0.24 + 0.48 - 0.14
+    assert follow(numbers, "HeavyShot", "LightShot").free_at_close == F(23, 100)   # 0.42 + 0.13 - 0.32
+    assert follow(numbers, "HeavyShot", "HeavyShot").free_at_close == F(58, 100)   # 0.42 + 0.48 - 0.32
+    assert len(numbers.follow_ups) == 4
+
+
+def test_a_faster_second_shot_catches_up_at_long_range(numbers):
+    # Heavy then light. The light shot gains 1/3400 - 1/5200 = 9/88400 s on the heavy one per cm,
+    # so the 0.23 s the target has at point-blank range is gone after 0.23 x 88400 / 9 = 2259 cm.
+    pair = follow(numbers, "HeavyShot", "LightShot")
+    assert pair.combo == (F(20332, 9), 5000)             # from 22.6 m to the heavy shot's reach
+    assert float(pair.combo[0]) == pytest.approx(2259.11, abs=0.01)
+    # The other three never land during the stun.
+    assert follow(numbers, "LightShot", "LightShot").combo is None
+    assert follow(numbers, "LightShot", "HeavyShot").combo is None
+    assert follow(numbers, "HeavyShot", "HeavyShot").combo is None
+
+
+def test_a_long_stun_makes_a_combo_at_every_distance(make_project):
+    # A light stun of 0.4 s outlasts the 0.37 s until the next light shot.
+    stunned = derived(make_project, csv=sample.csv_with(light=sample.set_cell(sample.LIGHT_LINE, "HitStunTime", "0.4")))
+    assert follow(stunned, "LightShot", "LightShot").combo == (0, 6000)
+    # Light then heavy: 0.24 + 0.48 - 0.4 = 0.32 s free at point-blank range, more with distance.
+    assert follow(stunned, "LightShot", "HeavyShot").combo is None
+
+
+def test_a_slower_second_shot_only_combos_up_close(make_project):
+    # Light stun 0.8 s: light then heavy has 0.72 - 0.8 = -0.08 s at point-blank range, and the heavy
+    # shot loses 9/88400 s per cm, so the combo ends after 0.08 x 88400 / 9 = 785.8 cm.
+    stunned = derived(make_project, csv=sample.csv_with(light=sample.set_cell(sample.LIGHT_LINE, "HitStunTime", "0.8")))
+    pair = follow(stunned, "LightShot", "HeavyShot")
+    assert pair.combo[0] == 0 and float(pair.combo[1]) == pytest.approx(785.78, abs=0.01)
