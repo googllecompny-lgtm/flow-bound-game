@@ -1,0 +1,48 @@
+// STAND-IN FILE written for the compile-check harness. It is not Epic's file.
+//
+// EpicGames.Horde.csproj compiles two .proto files that are not in the engine's
+// git repository. UnrealBuildTool references EpicGames.Horde, so the library has
+// to build. The messages below were written from the way
+// EpicGames.Horde/Logs/ServerLogger.cs uses the generated classes. Field numbers
+// are invented: this must never be used to talk to a real Horde server, and the
+// harness never does.
+syntax = "proto3";
+
+package horde.common.rpc;
+
+option csharp_namespace = "Horde.Common.Rpc";
+
+message RpcUpdateLogRequest {
+	string log_id = 1;
+	int32 line_count = 2;
+	string target_hash = 3;
+	string target_locator = 4;
+	bool complete = 5;
+}
+
+message RpcUpdateLogResponse {
+}
+
+message RpcUpdateLogTailRequest {
+	string log_id = 1;
+	int32 tail_next = 2;
+	bytes tail_data = 3;
+}
+
+message RpcUpdateLogTailResponse {
+	int32 tail_next = 1;
+}
+
+message RpcCreateLogEventRequest {
+	int32 severity = 1;
+	string log_id = 2;
+	int32 line_index = 3;
+	int32 line_count = 4;
+}
+
+message RpcCreateLogEventsRequest {
+	repeated RpcCreateLogEventRequest events = 1;
+}
+
+message RpcCreateLogEventsResponse {
+}

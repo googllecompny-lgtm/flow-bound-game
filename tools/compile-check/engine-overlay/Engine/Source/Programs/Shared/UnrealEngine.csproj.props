@@ -1,0 +1,36 @@
+<Project>
+  <!--
+    STAND-IN FILE written for the compile-check harness. It is not Epic's file.
+
+    What is known about the real file, from the engine sources that are in git:
+      - the tools target net10.0 (ProjectFileGenerator.CreateRulesAssemblyProject,
+        SetupDotnet.sh: bundled SDK folder "DotNet/10.0");
+      - BuildUBT.sh builds with "-c Development";
+      - IsPackable is false (EpicGames.Build.Tests/DotnetProjectInfoTests.cs).
+    Everything else here is the smallest set of settings that builds UnrealBuildTool.
+    Code analysis and warnings-as-errors are off on purpose: this harness only needs
+    a working build tool, not a lint-clean one.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Configurations>Debug;Release;Development</Configurations>
+    <Configuration Condition=" '$(Configuration)' == '' ">Development</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <IsPackable>false</IsPackable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <RunAnalyzers>false</RunAnalyzers>
+    <NuGetAudit>false</NuGetAudit>
+    <DebugType>portable</DebugType>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Development' ">
+    <Optimize>true</Optimize>
+    <DefineConstants>$(DefineConstants);TRACE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <Optimize>false</Optimize>
+    <DefineConstants>$(DefineConstants);DEBUG;TRACE</DefineConstants>
+  </PropertyGroup>
+</Project>

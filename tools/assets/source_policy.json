@@ -1,0 +1,18 @@
+{
+  "about": "Rules the asset tools enforce for each download host. They record what was found when each source's terms were read; the reading itself, with quotes and dates, is in docs/legal/README.md. mode 'auto': the tools may download with their default User-Agent. mode 'identify': the tools download only when a User-Agent that names the project has been set. mode 'manual': the tools never download; a person fetches the file in a browser and the tools only check and unpack it. A host that is not listed is treated as 'auto', so read a new source's terms before adding its first manifest item.",
+  "allowed_licences": ["CC0-1.0"],
+  "hosts": {
+    "kenney.nl": {
+      "mode": "manual",
+      "reason": "its robots.txt (read 25 December 2026) asks automated clients to stay out of its asset and download pages and names AI agents as not welcome anywhere on the site, and the site turns away clients that are not browsers"
+    },
+    "polyhaven.com": {
+      "mode": "identify",
+      "reason": "Poly Haven's API terms (read 25 December 2026) require a unique User-Agent that names the app or project, and its guidance lists 'asset-fetch' among the generic names that do not count"
+    },
+    "polyhaven.org": {
+      "mode": "identify",
+      "reason": "Poly Haven's API terms (read 25 December 2026) require a unique User-Agent that names the app or project, and its guidance lists 'asset-fetch' among the generic names that do not count"
+    }
+  }
+}

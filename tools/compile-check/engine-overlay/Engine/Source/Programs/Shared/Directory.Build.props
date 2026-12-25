@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    STAND-IN FILE written for the compile-check harness. It is not Epic's file.
+    The projects in this folder do not import UnrealEngine.csproj.props themselves,
+    so the real file of this name must do it for them.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)UnrealEngine.csproj.props" />
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

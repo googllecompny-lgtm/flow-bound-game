@@ -1,0 +1,67 @@
+# Which parts of the engine repository the harness checks out (git sparse-checkout
+# patterns, non-cone mode). Lines starting with # and empty lines are ignored.
+# About 1.9 GB on disk for 5.9.0, against roughly 228,000 files in the full tree.
+#
+# check.sh may add further third-party include folders to the checkout when the
+# build tool asks for one that is in git but not listed here.
+
+# Files at the top level and in Engine/, but no sub-folders unless listed below.
+/*
+!/*/
+/Engine/*
+!/Engine/*/
+
+# What the build tool reads: build scripts, configuration, platform extensions.
+/Engine/Build/
+/Engine/Config/
+/Engine/Programs/
+/Engine/Platforms/
+/Engine/Shaders/
+
+# Engine C++ and the build tool's own C# source.
+/Engine/Source/*
+!/Engine/Source/*/
+/Engine/Source/Runtime/
+/Engine/Source/Developer/
+/Engine/Source/Programs/
+/Engine/Plugins/
+
+# Third-party modules: every build-rules file, so that module names resolve ...
+/Engine/Source/ThirdParty/**/*.cs
+
+# ... and the header folders a Linux game target puts on its include path.
+/Engine/Source/ThirdParty/AHEasing/AHEasing-1.3.2/
+/Engine/Source/ThirdParty/AtomicQueue/
+/Engine/Source/ThirdParty/BLAKE3/1.3.1/c/
+/Engine/Source/ThirdParty/Eigen/Eigen/
+/Engine/Source/ThirdParty/FreeType2/FreeType2-2.14.1/include/
+/Engine/Source/ThirdParty/GPUReshape/Source/GPUReshapeUE/Include/
+/Engine/Source/ThirdParty/GuidelinesSupportLibrary/GSL-1144/include/
+/Engine/Source/ThirdParty/HarfBuzz/harfbuzz-12.2.0/src/
+/Engine/Source/ThirdParty/ICU/icu4c-78_1/include/
+/Engine/Source/ThirdParty/Imath/Deploy/Imath-3.2.2/include/
+/Engine/Source/ThirdParty/LibTiff/Source/
+/Engine/Source/ThirdParty/MikkTSpace/inc/
+/Engine/Source/ThirdParty/Ogg/libogg-1.2.2/include/
+/Engine/Source/ThirdParty/OpenGL/
+/Engine/Source/ThirdParty/OpenSSL/1.1.1t/include/Unix/
+/Engine/Source/ThirdParty/RapidJSON/1.1.0/
+/Engine/Source/ThirdParty/SDL3/SDL-gui-backend/include/
+/Engine/Source/ThirdParty/Vorbis/libvorbis-1.3.2/include/
+/Engine/Source/ThirdParty/Vulkan/Include/
+/Engine/Source/ThirdParty/Vulkan/profiles/include/
+/Engine/Source/ThirdParty/jemalloc/include/Unix/x86_64-unknown-linux-gnu/
+/Engine/Source/ThirdParty/libOpus/opus-1.1/include/
+/Engine/Source/ThirdParty/libPNG/libPNG-1.6.44/
+/Engine/Source/ThirdParty/libcurl/8.17.0/include/
+/Engine/Source/ThirdParty/libjpeg-turbo/3.0.0/include/
+/Engine/Source/ThirdParty/mimalloc/2.0.0/include/
+/Engine/Source/ThirdParty/mimalloc/2.0.0/src/
+/Engine/Source/ThirdParty/nanosvg/src/
+/Engine/Source/ThirdParty/nghttp2/1.64.0/include/
+/Engine/Source/ThirdParty/openexr/Deploy/openexr-3.4.3/include/
+/Engine/Source/ThirdParty/zlib/1.3/include/
+
+# The calibration sample, and the one file that records Epic's NuGet versions.
+/Templates/TP_ThirdPerson/
+/Engine/Binaries/DotNET/CsvTools/PerfreportTool.deps.json

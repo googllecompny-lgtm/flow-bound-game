@@ -1,0 +1,49 @@
+{
+  "Schema": "arena-layout-half",
+  "Version": 1,
+  "Name": "Arena_Greybox_01",
+  "Note": "Hand-written source of the first grey-box arena. It lists side A and the shared pieces; generate_layout.py adds side B by turning everything 180 degrees about the centre and writes Arena_Greybox_01.json, which is the file every consumer reads. Unreal space: cm, +X forward, +Y right, +Z up, yaw in degrees. An item with CountX/StepX or CountY/StepY is a row or grid of the same piece.",
+  "Symmetry": "Rotate180",
+  "GridXY": 100,
+  "GridZ": 20,
+  "Spawn": {"Id": "A", "X": -2000, "Y": 0, "Z": 0, "Yaw": 0},
+  "OtherSpawnId": "B",
+  "Items": [
+    {"Tag": "Floor", "Sided": false, "Why": "48 m x 28 m of floor tiles; the top face is Z = 0",
+     "Piece": "SM_Arena_Floor", "X": -2200, "Y": -1200, "Z": -20, "Yaw": 0, "CountX": 6, "StepX": 400, "CountY": 7, "StepY": 400},
+
+    {"Tag": "Boundary", "Sided": false, "Why": "long wall on +Y, 13 pieces, also closes the two corners",
+     "Piece": "SM_Arena_WallBoundary", "X": -2400, "Y": 1500, "Z": 0, "Yaw": 0, "CountX": 13, "StepX": 400},
+    {"Tag": "Boundary", "Sided": false, "Why": "short wall behind spawn A, 7 pieces",
+     "Piece": "SM_Arena_WallBoundary", "X": -2500, "Y": -1200, "Z": 0, "Yaw": 90, "CountY": 7, "StepY": 400},
+
+    {"Tag": "Centre", "Sided": false, "Why": "tall slab 4 m x 8 m across the spawn line; its twin completes it",
+     "Piece": "SM_Arena_BlockTall", "X": 0, "Y": -200, "Z": 0, "Yaw": 0},
+
+    {"Tag": "Screen", "Why": "low wall 7 m in front of the spawn: first cover, does not hide the view",
+     "Piece": "SM_Arena_WallHalf", "X": -1250, "Y": 0, "Z": 0, "Yaw": 90},
+
+    {"Tag": "Terrace", "Why": "low platform 12 m long against the wall on the player's right",
+     "Piece": "SM_Arena_PlatformLow", "X": -1400, "Y": 1200, "Z": 0, "Yaw": 0, "CountX": 3, "StepX": 400},
+    {"Tag": "Terrace", "Why": "ramp up to the terrace from the spawn end",
+     "Piece": "SM_Arena_Ramp", "X": -1800, "Y": 1300, "Z": 0, "Yaw": 0},
+    {"Tag": "Terrace", "Why": "steps up to the terrace from the middle of the arena",
+     "Piece": "SM_Arena_Steps", "X": -800, "Y": 900, "Z": 0, "Yaw": 90},
+    {"Tag": "Tower", "Why": "tall block at the far end of the terrace, reaching the centre line",
+     "Piece": "SM_Arena_BlockTall", "X": -200, "Y": 1200, "Z": 0, "Yaw": 0},
+
+    {"Tag": "Yard", "Why": "round pillar: the one piece of full cover on the player's left",
+     "Piece": "SM_Arena_Pillar", "X": -1400, "Y": -600, "Z": 0, "Yaw": 0},
+    {"Tag": "Yard", "Why": "low wall facing the other side",
+     "Piece": "SM_Arena_WallHalf", "X": -850, "Y": -900, "Z": 0, "Yaw": 90},
+    {"Tag": "Yard", "Why": "low wall nearer the centre, staggered against the first",
+     "Piece": "SM_Arena_WallHalf", "X": -450, "Y": -600, "Z": 0, "Yaw": 90},
+
+    {"Tag": "Marker", "Why": "side markers on top of the wall behind the spawn",
+     "Piece": "SM_Arena_MarkerA", "X": -2500, "Y": -1200, "Z": 800, "Yaw": 0, "CountY": 7, "StepY": 400},
+    {"Tag": "Marker", "Why": "side markers on the +Y wall, this half only",
+     "Piece": "SM_Arena_MarkerA", "X": -2000, "Y": 1500, "Z": 800, "Yaw": 270, "CountX": 3, "StepX": 800},
+    {"Tag": "Marker", "Why": "side markers on the -Y wall, this half only",
+     "Piece": "SM_Arena_MarkerA", "X": -2000, "Y": -1500, "Z": 800, "Yaw": 90, "CountX": 3, "StepX": 800}
+  ]
+}

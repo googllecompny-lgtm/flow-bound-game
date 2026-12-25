@@ -4,7 +4,10 @@
 - The build plan is in `docs/build-plan/`; start with `01-plan.md`.
 - This project is an original elemental arena fighter. Do not reproduce any existing game's name, characters, move lists, animations, effect designs, HUD, arenas, music or look. The game covered in `docs/research/` is a genre benchmark only.
 - `flow-bound-game` is a placeholder repository name. Use the team's neutral code name once it is chosen.
-- Cloud sessions cannot run Unreal Engine or Blender. Write code, data and scripts here; the team builds and tests on its own machines.
+- Cloud sessions cannot run Unreal Engine. Write code, data and scripts here; the team builds and tests on its own machines.
+- Blender does run in a cloud session, headless, as the `bpy` Python module (`pip install bpy==5.2.6`, checked on 25 December 2026). Only the Cycles renderer on CPU works; EEVEE and Workbench need a graphics card and crash. Run every Blender script you write and look at its renders before calling it done.
+- Free art sources this environment can reach, all CC0: Poly Haven, ambientCG, Quaternius and Kenney. Every third-party file needs a row in the asset licence ledger (`docs/legal/`) and is fetched by manifest, not committed. Never use assets taken from another game.
+- Generated art (FBX, textures, `.blend`) is rebuilt from the scripts under `Art/`. Small preview images go in `docs/art/previews/`.
 - `Spike/ArenaSpike` is the throwaway learning-spike project. Its C++ is uncompiled until the team reports a build; say so whenever you change it, and check engine calls against the real headers (SESSION.md says how).
 - Do not take or use footage of another game to match its timings, animations or effects.
 - Facts in the documents dated after mid-2026 came from web search on 24 December 2026. Re-check versions, prices and store rules before relying on them.
