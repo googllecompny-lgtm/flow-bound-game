@@ -234,6 +234,57 @@ def new_action_for_object(name, obj):
 
 
 # ---------------------------------------------------------------------------
+# Pose state
+# ---------------------------------------------------------------------------
+
+def reset_pose_to_rest(obj):
+    """Put every pose bone of an armature object back to its rest values.
+
+    A channel that an action does not key keeps whatever value the pose had
+    before the action was assigned. Tools that play several actions one after
+    the other call this first, so that such a channel reads as "rest" and not
+    as a leftover of the action played before.
+    """
+    if obj is None or obj.type != 'ARMATURE':
+        return
+    for pose_bone in obj.pose.bones:
+        pose_bone.location = (0.0, 0.0, 0.0)
+        pose_bone.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+        pose_bone.rotation_euler = (0.0, 0.0, 0.0)
+        pose_bone.rotation_axis_angle = (0.0, 0.0, 1.0, 0.0)
+        pose_bone.scale = (1.0, 1.0, 1.0)
+
+
+class PoseState:
+    """Remembers the action and the pose of an object so a tool can put them back."""
+
+    def __init__(self, obj):
+        self.obj = obj
+        anim = obj.animation_data
+        self.had_animation_data = anim is not None
+        self.action = anim.action if anim else None
+        self.slot = anim.action_slot if anim and self.action else None
+        self.bones = {}
+        if obj.type == 'ARMATURE':
+            for pose_bone in obj.pose.bones:
+                self.bones[pose_bone.name] = (
+                    tuple(pose_bone.location), tuple(pose_bone.rotation_quaternion), tuple(pose_bone.rotation_euler),
+                    tuple(pose_bone.rotation_axis_angle), tuple(pose_bone.scale))
+
+    def restore(self):
+        obj = self.obj
+        if self.had_animation_data or obj.animation_data is not None:
+            assign_action(obj, self.action, self.slot)
+        if obj.type == 'ARMATURE':
+            for pose_bone in obj.pose.bones:
+                saved = self.bones.get(pose_bone.name)
+                if saved is None:
+                    continue
+                (pose_bone.location, pose_bone.rotation_quaternion, pose_bone.rotation_euler,
+                 pose_bone.rotation_axis_angle, pose_bone.scale) = saved
+
+
+# ---------------------------------------------------------------------------
 # Evaluation
 # ---------------------------------------------------------------------------
 

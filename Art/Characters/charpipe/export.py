@@ -11,7 +11,8 @@ What it does, in order:
    transforms and modifiers applied.
 3. Bakes each action, frame by frame, from the evaluated pose of the source
    rig (so constraints and drivers are included) to plain location and
-   rotation keys on the copy.
+   rotation keys on the copy. Each action starts from the rest pose, so a
+   channel it does not key is exported at its rest value.
 4. Writes one FBX with the mesh and the skeleton, and one FBX per action
    with the skeleton and that action only, over its exact frame range
    (moved so that the file's clock starts at zero; the length is unchanged).
@@ -40,9 +41,9 @@ import bpy
 from mathutils import Matrix, Vector
 
 from . import rules
-from .scene_utils import (action_frame_range, actions_for_armature, armature_modifiers, assign_action,
-                          deform_bones, make_scene_active, new_action_for_object, scene_fps, set_mode_object,
-                          skinned_meshes)
+from .scene_utils import (PoseState, action_frame_range, actions_for_armature, armature_modifiers, assign_action,
+                          deform_bones, make_scene_active, new_action_for_object, reset_pose_to_rest, scene_fps,
+                          set_mode_object, skinned_meshes)
 
 TOOL_VERSION = "1.0"
 _TEMP_SUFFIX = "__exportsource"
@@ -284,20 +285,17 @@ def _bake_action(source_scene, export_scene, arm_obj, anim_obj, clean_arm, table
     parent_of = dict(table)
     rest = {bone.name: bone.matrix_local.copy() for bone in clean_arm.data.bones}
 
+    # Start every action from the rest pose: a channel the action does not key is
+    # exported at its rest value, not at whatever the action played before left behind.
+    # (export_character() puts the animator's own pose back when everything is written.)
     make_scene_active(source_scene)
-    old_anim = anim_obj.animation_data
-    old_action = old_anim.action if old_anim else None
-    old_slot = old_anim.action_slot if old_anim and old_action else None
-    old_frame = source_scene.frame_current
+    reset_pose_to_rest(arm_obj)
+    reset_pose_to_rest(anim_obj)
+    assign_action(anim_obj, action, channelbag.slot)
     samples = {}
-    try:
-        assign_action(anim_obj, action, channelbag.slot)
-        for frame in range(start, end + 1):
-            source_scene.frame_set(frame)
-            samples[frame] = _sample_world_pose(arm_obj, names, to_cm)
-    finally:
-        assign_action(anim_obj, old_action, old_slot)
-        source_scene.frame_set(old_frame)
+    for frame in range(start, end + 1):
+        source_scene.frame_set(frame)
+        samples[frame] = _sample_world_pose(arm_obj, names, to_cm)
 
     baked, bag = new_action_for_object(action.name + "__baked", clean_arm)
     frames = list(range(start, end + 1))
@@ -443,6 +441,8 @@ def export_character(scene, arm_obj, out_dir, mesh_objects=None, action_names=No
         mesh_name = mesh_names[0]
 
     temp_names = _TemporaryNames()
+    saved_poses = [PoseState(obj) for obj in ([arm_obj] if anim_obj == arm_obj else [arm_obj, anim_obj])]
+    saved_frame = scene.frame_current
     export_scene = None
     created = []        # datablocks to delete at the end
     manifest = {
@@ -545,6 +545,14 @@ def export_character(scene, arm_obj, out_dir, mesh_objects=None, action_names=No
         if export_scene is not None:
             bpy.data.scenes.remove(export_scene)
         temp_names.restore()
+        # Put the action, the frame and the pose back as the animator left them.
+        for state in saved_poses:
+            if state.had_animation_data or state.obj.animation_data is not None:
+                assign_action(state.obj, state.action, state.slot)
+        scene.frame_set(saved_frame)
+        for state in saved_poses:
+            state.restore()
+        bpy.context.view_layer.update()
 
     manifest_path = os.path.join(out_dir, rules.MANIFEST_NAME)
     with open(manifest_path, "w", encoding="utf-8") as handle:

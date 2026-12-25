@@ -43,6 +43,29 @@ def hand_made_rig():
     return rig
 
 
+def game_rig_following_a_control_rig():
+    """Two armatures, as with Rigify plus a game-rig step: the actions belong to a
+    control rig; a separate deform-only skeleton follows it through constraints."""
+    rig = rf.good_rig(armature_name="GameRig", mesh_name="Hero")
+    rig.arm.animation_data_clear()
+    bpy.data.actions.remove(rig.action)
+    control = bpy.data.objects.new("rig", bpy.data.armatures.new("ControlRig"))
+    rig.scene.collection.objects.link(control)
+    rf.add_bone(control, "ctrl_root", None, (0, 0, 0), (0, 0.25, 0), deform=False)
+    rf.add_bone(control, "ctrl_upperarm", "ctrl_root", (0.2, 0, 1.4), (0.5, 0, 1.4), deform=False)
+    for bone, kind, target in (("root", 'COPY_TRANSFORMS', "ctrl_root"), ("upperarm_l", 'COPY_ROTATION', "ctrl_upperarm")):
+        constraint = rig.arm.pose.bones[bone].constraints.new(kind)
+        constraint.target = control
+        constraint.subtarget = target
+    rig.action = rf.new_action(control, "Hero_Reach")
+    for frame, distance, degrees in ((1, 0.0, 0.0), (25, -1.5, 80.0)):
+        rf.key_location(control, "ctrl_root", frame, (0, distance, 0))
+        rf.key_rotation(control, "ctrl_upperarm", frame, (1, 0, 0), degrees)
+    rf.reset_pose(control)
+    rig.scene.frame_set(1)
+    return rig, control
+
+
 class ExportTests(unittest.TestCase):
 
     def setUp(self):
@@ -86,6 +109,50 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(["Armature"], [m.name for m in fbx.top_level_models() if m.subtype == "Null"])
         self.assertNotIn("ctrl_arm", [bone.name for bone in fbx.bones()])
 
+        rows = roundtrip.run(self.out)
+        self.assertEqual([], failed(rows), table(rows))
+
+    def test_game_rig_that_follows_a_separate_control_rig(self):
+        rig, control = game_rig_following_a_control_rig()
+        # Without telling the tools where the actions are, there is nothing to export.
+        self.assertIn("action-none", validation.validate(rig.scene, rig.arm).codes(validation.WARNING))
+        report = validation.validate(rig.scene, rig.arm, validation.Options(anim_object=control))
+        self.assertEqual([], report.errors, report.format())
+
+        manifest = self.export(rig, anim_object=control)
+        self.assertEqual(sorted(os.listdir(self.out)), ["A_Hero_Reach.fbx", "SK_Hero.fbx", rules.MANIFEST_NAME])
+        self.assertEqual(["root", "pelvis", "spine_01", "upperarm_l", "lowerarm_l", "hand_l"],
+                         [bone["name"] for bone in manifest["bones"]])
+        clip = manifest["animations"][0]
+        self.assertEqual((1, 25, 0, 24), (clip["frame_start"], clip["frame_end"],
+                                          clip["file_frame_start"], clip["file_frame_end"]))
+        self.assertAlmostEqual(150.0, clip["root_travel_cm"], places=3)
+        self.assertEqual("Hero_Reach", control.animation_data.action.name)
+        rows = roundtrip.run(self.out)
+        self.assertEqual([], failed(rows), table(rows))
+
+    def test_unkeyed_channels_are_exported_at_rest_whatever_was_shown_last(self):
+        rig = rf.good_rig()
+        rf.new_action(rig.arm, "A_Test_Nod")                    # keys one rotation, no location at all
+        rf.key_rotation(rig.arm, "spine_01", 0)
+        rf.key_rotation(rig.arm, "spine_01", 10, (1, 0, 0), 25.0)
+        # The animator last looked at the end of the other clip, where the root is 2 m ahead,
+        # and nudged the pelvis without keying it.
+        rig.arm.animation_data.action = rig.action
+        rig.scene.frame_set(20)
+        rig.arm.animation_data.action = bpy.data.actions["A_Test_Nod"]
+        rig.arm.pose.bones["pelvis"].location = (0.0, 0.0, 0.3)
+        bpy.context.view_layer.update()
+        self.assertAlmostEqual(-2.0, rig.arm.pose.bones["root"].location.y, places=4)
+
+        manifest = self.export(rig, action_names=["A_Test_Nod"])
+        clip = manifest["animations"][0]
+        self.assertEqual([0.0, 0.0, 0.0], clip["root_start_cm"])
+        self.assertEqual(manifest["rest_heads_cm"]["pelvis"], clip["sample_heads_cm"]["0"]["pelvis"])
+        # ... and the animator's own pose is put back afterwards.
+        self.assertAlmostEqual(-2.0, rig.arm.pose.bones["root"].location.y, places=4)
+        self.assertAlmostEqual(0.3, rig.arm.pose.bones["pelvis"].location.z, places=4)
+        self.assertEqual("A_Test_Nod", rig.arm.animation_data.action.name)
         rows = roundtrip.run(self.out)
         self.assertEqual([], failed(rows), table(rows))
 

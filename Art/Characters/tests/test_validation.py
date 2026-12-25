@@ -39,13 +39,20 @@ class ValidatorTests(unittest.TestCase):
 
     def test_validator_changes_nothing(self):
         rig = rf.good_rig()
+        rf.new_action(rig.arm, "A_Test_Other")                 # a second action, so the check has to switch
+        rf.key_rotation(rig.arm, "hand_l", 0)
+        rf.key_rotation(rig.arm, "hand_l", 12, (1, 0, 0), 20.0)
         rig.scene.frame_set(7)
-        before = (rig.arm.animation_data.action.name, rig.scene.frame_current,
-                  [tuple(b.rotation_quaternion) for b in rig.arm.pose.bones])
-        check(rig)
-        after = (rig.arm.animation_data.action.name, rig.scene.frame_current,
-                 [tuple(b.rotation_quaternion) for b in rig.arm.pose.bones])
-        self.assertEqual(before, after)
+        rig.arm.pose.bones["pelvis"].location = (0.0, 0.0, 0.25)   # a pose value that no action keys
+
+        def state():
+            return (rig.arm.animation_data.action.name, rig.scene.frame_current,
+                    [tuple(round(v, 6) for v in b.rotation_quaternion) for b in rig.arm.pose.bones],
+                    [tuple(round(v, 6) for v in b.location) for b in rig.arm.pose.bones])
+
+        before = state()
+        self.assertEqual([], check(rig).errors)
+        self.assertEqual(before, state())
 
     def test_every_code_has_a_rule_text(self):
         for code, text in validation.CODES.items():
@@ -191,6 +198,25 @@ class ValidatorTests(unittest.TestCase):
         report = check(rig)
         self.assertReports(report, "bone-stretch", WARNING)
         self.assertReports(report, "bone-scale-animated")
+
+    def test_a_real_rigify_rig_is_refused(self):
+        """Rigify's own rig is an animation rig: its limb deform bones hang off mechanism bones."""
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        try:
+            bpy.ops.preferences.addon_enable(module="rigify")
+            bpy.ops.object.armature_human_metarig_add()
+            metarig = bpy.context.object
+            bpy.ops.pose.rigify_generate()
+        except Exception as error:      # Rigify missing or changed: not this tool's fault
+            self.skipTest("Rigify could not generate a rig here: %s" % error)
+        generated = [o for o in bpy.data.objects if o.type == 'ARMATURE' and o is not metarig][0]
+        scene = bpy.context.scene
+        scene.render.fps = 30
+        report = validation.validate(scene, generated, validation.Options(check_meshes=False, check_actions=False))
+        self.assertReports(report, "bone-broken-chain")
+        self.assertReports(report, "bone-outside-root")
+        self.assertReports(report, "root-not-deform")
+        self.assertIn("Rigify", report.format())
 
     # ---- scene ----------------------------------------------------------------
     def test_frame_rate_24(self):

@@ -35,7 +35,8 @@ import bpy  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 from charpipe import cli, mannequin, rules  # noqa: E402
-from charpipe.scene_utils import assign_action, find_action_channelbag, make_scene_active  # noqa: E402
+from charpipe.scene_utils import (assign_action, find_action_channelbag, make_scene_active,  # noqa: E402
+                                  reset_pose_to_rest)
 
 MAX_BYTES = 400 * 1024
 TEXT_COLOUR = (0.02, 0.02, 0.02)
@@ -248,6 +249,7 @@ def posed_copy(scene, source_scene, arm_obj, mesh_obj, action, frame, name, loca
     else:
         arm_obj.data.pose_position = 'POSE'
         channelbag = find_action_channelbag(action, arm_obj)
+        reset_pose_to_rest(arm_obj)      # unkeyed channels must not keep the pose of another clip
         assign_action(arm_obj, action, channelbag.slot)
         source_scene.frame_set(frame)
     bpy.context.view_layer.update()
@@ -275,6 +277,7 @@ def posed_bone_matrices(source_scene, arm_obj, action, frame):
         result = {b.name: (b.matrix_local.copy(), b.length) for b in arm_obj.data.bones}
     else:
         channelbag = find_action_channelbag(action, arm_obj)
+        reset_pose_to_rest(arm_obj)
         assign_action(arm_obj, action, channelbag.slot)
         source_scene.frame_set(frame)
         depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -550,9 +553,9 @@ def image_distance_read(ctx):
     floor.visible_shadow = True
     for metre in range(0, 21):
         add_box(scene, "MetreLine", (0, -metre, 0.002), (11.0, 0.02 if metre % 2 else 0.035, 0.004), (0.36, 0.36, 0.36))
-        if metre and metre % 2 == 0 and metre <= 12:
-            # Numbers lie on the floor, on the left of the picture, and grow with distance so they stay readable.
-            add_label(scene, "%d m" % metre, (2.3 + 0.16 * metre, -metre + 0.45, 0.02), size=0.30 + 0.05 * metre,
+        if 4 <= metre <= 12 and metre % 2 == 0:
+            # Numbers lie on the floor, on the right of the picture, and grow with distance so they stay readable.
+            add_label(scene, "%d m" % metre, (-2.9 - 0.34 * metre, -metre + 0.45, 0.02), size=0.30 + 0.05 * metre,
                       rotation=(0.0, 0.0, math.pi), colour=(0.12, 0.12, 0.12))
     # Near: the player's own character, seen from behind its right shoulder (its right is -X).
     posed_copy(scene, source, arm_obj, mesh_obj, idle, 0, "Near", (0, 0, 0), 0.0)
@@ -560,11 +563,11 @@ def image_distance_read(ctx):
     posed_copy(scene, source, arm_obj, mesh_obj, idle, 0, "FarReady", (1.3, -12, 0), 180.0)
     peak_arms_forward = mannequin.sweep_frames()[0][2]
     posed_copy(scene, source, arm_obj, mesh_obj, sweep, peak_arms_forward, "FarSide", (-1.5, -12, 0), 90.0)
-    posed_copy(scene, source, arm_obj, mesh_obj, None, 0, "MidTPose", (-3.1, -6, 0), 180.0)
+    posed_copy(scene, source, arm_obj, mesh_obj, None, 0, "MidTPose", (-2.5, -6, 0), 180.0)
     text_rotation = (math.radians(90.0), 0.0, math.pi)
     add_label(scene, "12 m, facing us", (1.3, -12, 2.2), size=0.26, rotation=text_rotation)
     add_label(scene, "12 m, side-on", (-1.5, -12, 2.2), size=0.26, rotation=text_rotation)
-    add_label(scene, "6 m, T-pose", (-3.1, -6, 2.05), size=0.16, rotation=text_rotation)
+    add_label(scene, "6 m, T-pose", (-2.5, -6, 2.05), size=0.16, rotation=text_rotation)
     add_label(scene, "How the placeholder mannequin reads at fighting distance.", (-0.4, -32, 12.6), size=1.25,
               rotation=text_rotation)
     add_label(scene, "View from behind the near one's right shoulder; floor lines are 1 m apart.", (-0.4, -32, 10.9),

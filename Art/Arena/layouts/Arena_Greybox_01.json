@@ -16,12 +16,12 @@
   "Kit": [
     {"Piece": "SM_Arena_Floor", "SizeX": 400, "SizeY": 400, "SizeZ": 20, "Shape": "Box", "Top": "Flat", "Access": "Floor", "Collision": "Box", "YawSymmetry": 90, "Partner": "SM_Arena_Floor", "Material": "MI_Arena_Grey_Floor"},
     {"Piece": "SM_Arena_WallBoundary", "SizeX": 400, "SizeY": 200, "SizeZ": 800, "Shape": "Box", "Top": "Flat", "Access": "Unreachable", "Collision": "Box", "YawSymmetry": 180, "Partner": "SM_Arena_WallBoundary", "Material": "MI_Arena_Grey_Boundary"},
-    {"Piece": "SM_Arena_WallHalf", "SizeX": 400, "SizeY": 100, "SizeZ": 100, "Shape": "Box", "Top": "Flat", "Access": "SingleJump", "Collision": "Box", "YawSymmetry": 180, "Partner": "SM_Arena_WallHalf", "Material": "MI_Arena_Grey_Low"},
-    {"Piece": "SM_Arena_PlatformLow", "SizeX": 400, "SizeY": 400, "SizeZ": 100, "Shape": "Box", "Top": "Flat", "Access": "SingleJump", "Collision": "Box", "YawSymmetry": 90, "Partner": "SM_Arena_PlatformLow", "Material": "MI_Arena_Grey_Low"},
+    {"Piece": "SM_Arena_WallHalf", "SizeX": 400, "SizeY": 100, "SizeZ": 80, "Shape": "Box", "Top": "Flat", "Access": "SingleJump", "Collision": "Box", "YawSymmetry": 180, "Partner": "SM_Arena_WallHalf", "Material": "MI_Arena_Grey_Low"},
+    {"Piece": "SM_Arena_PlatformLow", "SizeX": 400, "SizeY": 400, "SizeZ": 80, "Shape": "Box", "Top": "Flat", "Access": "SingleJump", "Collision": "Box", "YawSymmetry": 90, "Partner": "SM_Arena_PlatformLow", "Material": "MI_Arena_Grey_Low"},
     {"Piece": "SM_Arena_BlockTall", "SizeX": 400, "SizeY": 400, "SizeZ": 260, "Shape": "Box", "Top": "Flat", "Access": "DoubleJump", "Collision": "Box", "YawSymmetry": 90, "Partner": "SM_Arena_BlockTall", "Material": "MI_Arena_Grey_High"},
     {"Piece": "SM_Arena_Pillar", "SizeX": 200, "SizeY": 200, "SizeZ": 260, "Shape": "Cylinder", "Top": "Flat", "Access": "DoubleJump", "Collision": "Convex", "YawSymmetry": 90, "Partner": "SM_Arena_Pillar", "Material": "MI_Arena_Grey_High"},
-    {"Piece": "SM_Arena_Ramp", "SizeX": 400, "SizeY": 200, "SizeZ": 100, "Shape": "Ramp", "Top": "Ramp", "Access": "Walk", "Collision": "Convex", "YawSymmetry": 360, "Partner": "SM_Arena_Ramp", "Material": "MI_Arena_Grey_Low"},
-    {"Piece": "SM_Arena_Steps", "SizeX": 200, "SizeY": 200, "SizeZ": 100, "Shape": "Steps", "Top": "Ramp", "Access": "Walk", "Collision": "Convex", "YawSymmetry": 360, "Partner": "SM_Arena_Steps", "Material": "MI_Arena_Grey_Low"},
+    {"Piece": "SM_Arena_Ramp", "SizeX": 400, "SizeY": 200, "SizeZ": 80, "Shape": "Ramp", "Top": "Ramp", "Access": "Walk", "Collision": "Convex", "YawSymmetry": 360, "Partner": "SM_Arena_Ramp", "Material": "MI_Arena_Grey_Low"},
+    {"Piece": "SM_Arena_Steps", "SizeX": 200, "SizeY": 200, "SizeZ": 80, "Shape": "Steps", "Top": "Ramp", "Access": "Walk", "Collision": "Convex", "YawSymmetry": 360, "Partner": "SM_Arena_Steps", "Material": "MI_Arena_Grey_Low"},
     {"Piece": "SM_Arena_MarkerA", "SizeX": 200, "SizeY": 200, "SizeZ": 200, "Shape": "Pyramid", "Top": "None", "Access": "Decor", "Collision": "None", "YawSymmetry": 360, "Partner": "SM_Arena_MarkerB", "Material": "MI_Arena_SideA"},
     {"Piece": "SM_Arena_MarkerB", "SizeX": 200, "SizeY": 200, "SizeZ": 200, "Shape": "Sphere", "Top": "None", "Access": "Decor", "Collision": "None", "YawSymmetry": 90, "Partner": "SM_Arena_MarkerA", "Material": "MI_Arena_SideB"}
   ],

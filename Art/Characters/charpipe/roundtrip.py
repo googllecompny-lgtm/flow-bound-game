@@ -358,6 +358,13 @@ def check_import(path, manifest, entry, is_mesh, test_mannequin=False):
                 ", ".join(_fmt(v, 3) for v in middle),
                 abs(middle.y + 150.0) < POSITION_TOLERANCE_CM and abs(middle.x) < POSITION_TOLERANCE_CM)
 
+    if test_mannequin and entry["action"].endswith(("LimbSweep", "RootMotion300")):
+        scene.frame_set(0)
+        error, bone = _worst_position_error(_world_heads_cm(arm_obj), manifest["rest_heads_cm"])
+        add("first frame is the rest pose (nothing left over from another clip)",
+            "within %s cm of the rest pose" % _fmt(POSITION_TOLERANCE_CM), "worst %s cm (%s)" % (_fmt(error, 4), bone),
+            error < POSITION_TOLERANCE_CM)
+
     if test_mannequin and entry["action"].endswith("LimbSweep"):
         from . import mannequin
         axis_index = {"X": 0, "Y": 1, "Z": 2}

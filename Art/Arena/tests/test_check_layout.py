@@ -235,7 +235,7 @@ class RealLayoutTest(unittest.TestCase):
         self.assertEqual(facts["SpawnSightLinesOpen"], 0)
         self.assertTrue(6.0 <= facts["WalkTime"] <= 9.0)
         self.assertGreater(facts["WalkPathLength"], facts["SpawnDistance"])
-        self.assertEqual(facts["ReachableHeights"], [100.0, 260.0])
+        self.assertEqual(facts["ReachableHeights"], [80.0, 260.0])
         self.assertEqual(facts["DeadEndCells"], 0)
         self.assertEqual(facts["SpotsFullyHidden"], 0)
 
@@ -325,20 +325,20 @@ class BrokenLayoutTest(unittest.TestCase):
 
     def test_ramp_too_steep(self):
         def change(l):
-            al.kit_by_name(l["Kit"])["SM_Arena_Ramp"]["SizeX"] = 100
+            al.kit_by_name(l["Kit"])["SM_Arena_Ramp"]["SizeX"] = 50
             for p in l["Placements"]:
                 if p["Piece"] == "SM_Arena_Ramp":
-                    p["X"] += 150 if p["X"] < 0 else -150
+                    p["X"] += 175 if p["X"] < 0 else -175
         self.expect(broken(change), "reach-slope", kit_file=None)
 
     def test_something_standing_on_a_platform(self):
         def change(l):
-            l["Placements"].append({"Piece": "SM_Arena_WallHalf", "X": -1000, "Y": 1200, "Z": 160, "Yaw": 0, "Tag": "Test"})
+            l["Placements"].append({"Piece": "SM_Arena_WallHalf", "X": -1000, "Y": 1200, "Z": 140, "Yaw": 0, "Tag": "Test"})
         self.expect(broken(change), "reach-headroom")
 
     def test_stronger_jump_breaks_double_jump_only(self):
-        """With 800 cm/s a single jump rises 163 cm, more than the 160 cm from a low piece to a high one."""
-        self.expect(LAYOUT, "reach-double-margin", JumpZVelocity=800.0)
+        """With 850 cm/s a single jump rises 184 cm, more than the 180 cm from a low piece to a high one."""
+        self.expect(LAYOUT, "reach-double-margin", JumpZVelocity=850.0)
 
     def test_much_stronger_jump_reaches_the_top_in_one(self):
         self.expect(LAYOUT, "reach-double", JumpZVelocity=1100.0)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from fractions import Fraction
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Set
 
 ERROR = "error"
 WARNING = "warning"
@@ -51,6 +51,8 @@ class MoveRow:
     name: str
     line: int
     values: Dict[str, Fraction] = field(default_factory=dict)
+    #: Columns whose cell was missing or unreadable in this row. They hold the struct's default.
+    bad_columns: Set[str] = field(default_factory=set)
 
     def get(self, column: str) -> Fraction:
         return self.values.get(column, Fraction(0))

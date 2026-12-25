@@ -99,6 +99,9 @@ FACT_SPECS: Tuple[FactSpec, ...] = (
     FactSpec("smooth_update_distance", "character", _assign("NetworkMaxSmoothUpdateDistance"), "256",
              ENGINE_DEFAULT, "Farthest jump in position another player's machine still smooths", "cm",
              paths.CHARACTER_CLASS),
+    FactSpec("no_smooth_update_distance", "character", _assign("NetworkNoSmoothUpdateDistance"), "384",
+             ENGINE_DEFAULT, "Jump in position beyond which another player's machine teleports the character",
+             "cm", paths.CHARACTER_CLASS),
     # --- Limits the code applies to table values -------------------------------------------------
     FactSpec("min_startup", "attack", r"FMath::Max\s*\(\s*Row->StartupTime\s*,\s*([^()]+)\)", "0.01",
              LAST_KNOWN, "Shortest wind-up the code allows", "s"),
@@ -229,6 +232,14 @@ class Inputs:
     def stale_facts(self) -> List[Fact]:
         """Numbers the tool could not read from the code today."""
         return [fact for fact in self.facts.values() if fact.origin == LAST_KNOWN]
+
+    def files_exist_for(self, fact: Fact) -> bool:
+        """False when the file a number should come from could not be read at all."""
+        return any(item.exists for item in self.files.values() if item.relative == fact.file)
+
+    def missing_files(self) -> List[InputFile]:
+        """Every input file that could not be read."""
+        return [item for item in self.files.values() if not item.exists]
 
 
 def _read_file(root: Path, key: str, relative: str) -> InputFile:

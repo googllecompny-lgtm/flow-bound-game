@@ -633,6 +633,8 @@ def create_root_motion_clip(arm_obj):
     for pose_bone in arm_obj.pose.bones:
         for frame in (start, end):
             _key_rotation(pose_bone, Quaternion(), frame)
+            # Location too, so no channel is left to whatever pose the file was last showing.
+            _key_location(pose_bone, (0.0, 0.0, 0.0), frame)
     root = arm_obj.pose.bones[rules.ROOT_BONE]
     # The root bone has the armature's own axes, so its location is in world axes.
     _key_location(root, (0.0, 0.0, 0.0), start)
@@ -649,6 +651,7 @@ def create_limb_sweep_clip(arm_obj):
     for pose_bone in arm_obj.pose.bones:
         for frame in (first, last):
             _key_rotation(pose_bone, Quaternion(), frame)
+            _key_location(pose_bone, (0.0, 0.0, 0.0), frame)
     for (label, start, peak, end), beat in zip(sweep_frames(), SWEEP_BEATS):
         for bone_name, axis, degrees in beat[2]:
             pose_bone = arm_obj.pose.bones[bone_name]
@@ -751,8 +754,7 @@ def create_ready_idle_clip(arm_obj):
         _apply_ready_pose(arm_obj, extra)
         for pose_bone in arm_obj.pose.bones:
             pose_bone.keyframe_insert("rotation_quaternion", frame=frame, group=pose_bone.name)
-        pelvis = arm_obj.pose.bones["pelvis"]
-        pelvis.keyframe_insert("location", frame=frame, group="pelvis")
+            pose_bone.keyframe_insert("location", frame=frame, group=pose_bone.name)
     _set_interpolation(action, 'BEZIER')
     _finish_clip(arm_obj, action, start, end)
     return action

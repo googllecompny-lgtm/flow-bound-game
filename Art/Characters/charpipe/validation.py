@@ -29,9 +29,10 @@ import math
 import bpy
 
 from . import rules
-from .scene_utils import (OBJECT_TRANSFORM_PATHS, action_frame_range, armature_modifiers, assign_action,
+from .scene_utils import (OBJECT_TRANSFORM_PATHS, PoseState, action_frame_range, armature_modifiers, assign_action,
                           deform_bones, describe_transform_problems, find_action_channelbag, make_scene_active,
-                          parse_bone_path, scene_fps, set_mode_object, skinned_meshes, world_matrix_is_identity)
+                          parse_bone_path, reset_pose_to_rest, scene_fps, set_mode_object, skinned_meshes,
+                          world_matrix_is_identity)
 
 ERROR = "ERROR"
 WARNING = "WARNING"
@@ -568,12 +569,12 @@ def _check_animated_scale(report, scene, arm_obj, anim_obj, deform_names, usable
         return
     make_scene_active(scene)
     set_mode_object()
-    old_anim = anim_obj.animation_data
-    old_action = old_anim.action if old_anim else None
-    old_slot = old_anim.action_slot if old_anim and old_action else None
+    saved_poses = [PoseState(obj) for obj in ([arm_obj] if anim_obj == arm_obj else [arm_obj, anim_obj])]
     old_frame = scene.frame_current
     try:
         for action, channelbag, start, end in usable:
+            reset_pose_to_rest(arm_obj)          # as the export tool does: unkeyed channels read as rest
+            reset_pose_to_rest(anim_obj)
             assign_action(anim_obj, action, channelbag.slot)
             worst = {}
             for frame in range(start, end + 1):
@@ -596,8 +597,13 @@ def _check_animated_scale(report, scene, arm_obj, anim_obj, deform_names, usable
                            % (action.name, len(worst), _few(sorted(worst)), name, deviation, frame),
                            "Remove the scale keys and turn stretch off, so every bone keeps scale 1.")
     finally:
-        assign_action(anim_obj, old_action, old_slot)
+        for state in saved_poses:
+            if state.had_animation_data or state.obj.animation_data is not None:
+                assign_action(state.obj, state.action, state.slot)
         scene.frame_set(old_frame)
+        for state in saved_poses:
+            state.restore()
+        bpy.context.view_layer.update()
 
 
 # ---------------------------------------------------------------------------

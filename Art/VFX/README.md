@@ -101,6 +101,8 @@ Checked on 25 December 2026:
 - **Import check, all 17 files.** Each file is imported into an empty Blender scene and every face corner is compared with what was exported. Largest differences: position 0.00001 cm, UV 0, vertex colour 0, normal 0.00016 (about 0.01 of a degree, from the limited precision at which Blender stores authored normals).
 - **Every preview image was opened and looked at.**
 
+- **Engine facts read in source.** A handful of Unreal Engine 5.9.0 defaults that the document relies on (import options, the Panner node, vertex colours on Niagara mesh particles) were read in the engine's source code. They are listed in the document under "Read in the engine source".
+
 Not checked, because it needs Unreal Engine:
 
 - That the meshes import at the predicted size and orientation, with one material slot and usable vertex colours.

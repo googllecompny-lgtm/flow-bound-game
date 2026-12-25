@@ -17,7 +17,7 @@ Options after the "--" marker
     --export              write the FBX files and the report
     --blend               save the .blend
     --verify              re-import two FBX files into an empty scene and compare sizes and names
-    --samples N           Cycles samples per pixel (default 48)
+    --samples N           Cycles samples per pixel (default 32)
     --quick               half resolution and 8 samples, for a fast look
     --layout PATH, --kit PATH, --metrics PATH    other input files
 
@@ -59,7 +59,7 @@ UV_NAME = "UVMap"  # channel 0: 1 UV unit = 1 m, for tiling grey-box textures
 LIGHTMAP_NAME = "UVLightmap"  # channel 1: every face has its own place in the 0..1 square
 LIGHTMAP_TEXELS = 64  # the padding between lightmap charts is 2 texels at this resolution
 FIGURE_HEIGHT = 1.80  # metres; the scale figure in the previews
-SUN_DEFAULT = (60.0, 125.0)  # elevation and compass direction of the preview sun, degrees
+SUN_DEFAULT = (60.0, 105.0)  # elevation and compass direction of the preview sun, degrees
 
 # The FBX options, in one place. See Art/Arena/README.md for the reasons.
 FBX_OPTIONS = dict(
@@ -739,8 +739,8 @@ def render_topdown(scene, parts, layout, kit_file, facts, quick: bool) -> str:
                 label(draw, (px(x, bounds[3])[0], px(x, bounds[3] + 215)[1]), "%d" % (x // 100), int(15 * k), anchor="mm")
         for y in range(int(bounds[1]), int(bounds[3]) + 1, step):
             draw.line([px(bounds[0], y), px(bounds[2], y)], fill=(0, 0, 0, 70), width=1)
-            if y % 400 == 0 and abs(y) != abs(bounds[1]):
-                label(draw, (px(bounds[0] - 215, y)[0], px(0, y)[1]), "%d" % (y // 100), int(15 * k), anchor="mm")
+            if bounds[1] < y < bounds[3]:
+                label(draw, (px(bounds[0] - 100, y)[0], px(0, y)[1]), "%d" % (y // 100), int(15 * k), anchor="mm")
         for text, box in tag_groups(layout).values():
             cx, cy = (box[0] + box[3]) / 2.0, (box[1] + box[4]) / 2.0
             words = text if text in ("ramp", "steps") else "%s %.1f m" % (text, box[5] / 100.0)
@@ -839,7 +839,7 @@ def render_kit_sheet(kit_file: dict, meshes: dict, materials: dict, samples: int
         figure_mesh.materials.append(materials["M_Preview_Figure"])
     ground_mesh = bpy.data.meshes.new("Preview_Ground")
     span = column * max(len(r) for r in rows)
-    ground_mesh.from_pydata([(-span, -30.0, -0.01), (span, -30.0, -0.01), (span, 30.0, -0.01), (-span, 30.0, -0.01)], [], [(0, 1, 2, 3)])
+    ground_mesh.from_pydata([(-span, -60.0, -0.01), (span, -60.0, -0.01), (span, 150.0, -0.01), (-span, 150.0, -0.01)], [], [(0, 1, 2, 3)])
     ground_mesh.materials.append(materials["M_Preview_Ground"])
     sheet.objects.link(bpy.data.objects.new("Preview_Ground_%s" % name, ground_mesh))
     anchors = []
@@ -852,6 +852,10 @@ def render_kit_sheet(kit_file: dict, meshes: dict, materials: dict, samples: int
             obj.location = (x - 0.5, y, 0.0)
             obj.rotation_euler = (0.0, 0.0, math.radians(-32.0))
             sheet.objects.link(obj)
+            if piece["Material"].endswith("Grey_Floor"):
+                # The floor's 4 m check follows the world, which misleads on a turned sample tile.
+                obj.material_slots[0].link = "OBJECT"
+                obj.material_slots[0].material = materials["M_Preview_FloorPlain"]
             if hulls:
                 source = bpy.data.objects.get("UCX_%s_01" % piece_name)
                 obj.display_type = "WIRE"
@@ -866,7 +870,7 @@ def render_kit_sheet(kit_file: dict, meshes: dict, materials: dict, samples: int
             figure.location = (x - 0.5 + min(reach, 2.6) + 0.55, y - 1.0, 0.0)
             figure.rotation_euler = (0.0, 0.0, math.radians(20.0))
             sheet.objects.link(figure)
-            anchors.append((piece, (x, y - min(reach, 2.9) - 0.9, 0.0), source is not None if hulls else True))
+            anchors.append((piece, (x, y - min(reach, 2.9) - 1.5, 0.0), source is not None if hulls else True))
     add_light(scene, sheet, 52.0, 205.0)
     width = 800 if quick else 1600
     height = int(width * 0.60)
@@ -875,7 +879,7 @@ def render_kit_sheet(kit_file: dict, meshes: dict, materials: dict, samples: int
     camera = add_camera(scene, sheet, "Cam_%s" % name, (0.0, -distance * math.cos(elevation), distance * math.sin(elevation) + 1.0), target=(0.0, 0.0, 1.0))
     camera.data.type = "ORTHO"
     camera.data.ortho_scale = column * max(len(r) for r in rows) + 1.0
-    camera.data.shift_y = 0.06
+    camera.data.shift_y = 0.03
     raw = os.path.join(PREVIEW_DIR, "_%s.png" % name.lower())
     render(scene, camera, width, height, raw)
     spots = [(piece, project(scene, camera, point, width, height), has) for piece, point, has in anchors]
@@ -1037,7 +1041,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--export", action="store_true")
     parser.add_argument("--blend", action="store_true")
     parser.add_argument("--verify", action="store_true")
-    parser.add_argument("--samples", type=int, default=48)
+    parser.add_argument("--samples", type=int, default=32)
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--layout", default=al.DEFAULT_LAYOUT_PATH)
     parser.add_argument("--kit", default=al.DEFAULT_KIT_PATH)
@@ -1093,6 +1097,7 @@ def main() -> int:
     materials["M_Preview_Figure"] = make_material("M_Preview_Figure", "#E8E8E8")
     materials["M_Preview_Ground"] = make_material("M_Preview_Ground", "#5E6166")
     materials["M_Preview_Hull"] = make_material("M_Preview_Hull", "#3DB7A4")
+    materials["M_Preview_FloorPlain"] = make_material("M_Preview_FloorPlain", kit_file["Materials"]["MI_Arena_Grey_Floor"]["Colour"])
 
     meshes, kit_report = build_kit(kit_scene, kit_file, materials)
     parts = build_arena(arena_scene, layout, meshes, materials)
