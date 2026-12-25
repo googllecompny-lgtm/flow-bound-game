@@ -56,9 +56,10 @@ struct FSpikeArenaPieceSetup
  *    feet). A client that cannot work out that pointer stops animating that character between
  *    updates. The components here are created in the constructor, which is what makes them
  *    addressable by name inside a replicated actor.
- *  - Static mobility. A character standing on a Movable component reports its position relative to
- *    that component, and a client would have to name the component to the server to do so. On a
- *    Static component positions stay in world space and nothing depends on naming it.
+ *  - Static mobility. On a Movable component a character's position travels relative to that
+ *    component, and a correction from the server is thrown away on a client that cannot find the
+ *    component at that moment. On a Static component positions stay in world space, the client
+ *    does not send the component at all, and corrections are always used.
  *  - Always relevant. A piece that is missing on a client is a hole in the floor there.
  *  - Dormant after the first replication (DORM_DormantAll): the server sends each piece once to
  *    each player, closes the channel and never looks at the piece again for that player. A player

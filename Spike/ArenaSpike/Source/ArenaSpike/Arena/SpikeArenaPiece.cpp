@@ -51,7 +51,12 @@ ASpikeArenaPiece::ASpikeArenaPiece()
 	bAlwaysRelevant = true;
 	NetDormancy = DORM_DormantAll;
 	SetReplicatingMovement(false); // a piece never moves; its place comes with the spawn message
-	SetNetUpdateFrequency(1.f);    // only matters until the piece has gone dormant for a player
+
+	// The update frequency is left at the engine's default on purpose. It looks like a saving to
+	// lower it for something that never changes, but it is also how soon the server looks at the
+	// piece again for the NEXT player who joins: at 1 per second, a second player joining within a
+	// second of the first would wait that long for the floor. A dormant piece costs nothing at any
+	// frequency, because the server takes it off its list of actors to look at.
 
 	// Send the arena before the characters. The server sends actors in order of priority, and a
 	// player's own character counts as NetPriority 3 times 4. A piece behind the camera counts as

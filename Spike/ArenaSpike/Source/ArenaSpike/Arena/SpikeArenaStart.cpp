@@ -12,7 +12,6 @@ ASpikeArenaStart::ASpikeArenaStart()
 	bAlwaysRelevant = true;
 	NetDormancy = DORM_DormantAll;
 	SetReplicatingMovement(false);
-	SetNetUpdateFrequency(1.f);
 
 	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	Root->Mobility = EComponentMobility::Static;
