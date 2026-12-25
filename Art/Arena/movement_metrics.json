@@ -1,0 +1,77 @@
+{
+  "Schema": "movement-metrics",
+  "Version": 1,
+  "Note": "Starting values copied from the learning spike on 25 December 2026. They will be tuned. Run sync_metrics.py --check to see whether the spike has moved away from this file; every arena tool reads the numbers from here.",
+  "Units": "centimetres, seconds, degrees",
+  "Character": {
+    "CapsuleRadius": 38.0,
+    "CapsuleHalfHeight": 92.0,
+    "WalkSpeed": 620.0,
+    "MaxAcceleration": 4200.0,
+    "BrakingDecelerationWalking": 3400.0,
+    "GravityScale": 2.0,
+    "JumpZVelocity": 760.0,
+    "JumpMaxCount": 2,
+    "AirControl": 0.55
+  },
+  "EngineDefaults": {
+    "Note": "Not set by the spike, so the engine's own defaults apply. Read from the Unreal Engine 5.9.0 source (CharacterMovementComponent.cpp, CameraComponent) on 25 December 2026.",
+    "WorldGravityZ": -980.0,
+    "MaxStepHeight": 45.0,
+    "WalkableFloorAngle": 44.765,
+    "CameraFieldOfView": 90.0
+  },
+  "Camera": {
+    "ArmLength": 330.0,
+    "ShoulderRight": 55.0,
+    "ShoulderUp": 62.0
+  },
+  "Energy": {
+    "Max": 100.0,
+    "RegenPerSecond": 12.0
+  },
+  "Moves": {
+    "LightShot": {
+      "StartupTime": 0.13,
+      "ProjectileSpeed": 5200.0,
+      "ProjectileRadius": 10.0,
+      "ProjectileGravityScale": 0.0,
+      "MaxRange": 6000.0,
+      "MuzzleForward": 60.0,
+      "MuzzleRight": 22.0,
+      "MuzzleUp": 38.0
+    },
+    "HeavyShot": {
+      "StartupTime": 0.48,
+      "ProjectileSpeed": 3400.0,
+      "ProjectileRadius": 22.0,
+      "ProjectileGravityScale": 0.25,
+      "MaxRange": 5000.0,
+      "MuzzleForward": 60.0,
+      "MuzzleRight": 22.0,
+      "MuzzleUp": 38.0
+    },
+    "Dash": {
+      "DashDistance": 520.0,
+      "DashDuration": 0.2,
+      "EnergyCost": 25.0
+    }
+  },
+  "ArenaRules": {
+    "Note": "Limits the layout checker (check_layout.py) tests a layout against. These are design choices of this project, not engine values. Lengths in cm, times in seconds.",
+    "WalkTimeMin": 6.0,
+    "WalkTimeMax": 9.0,
+    "SpawnClearRadius": 200.0,
+    "LedgeWindowMin": 0.25,
+    "JumpMarginMin": 10.0,
+    "JumpMarginWarn": 38.0,
+    "BoundaryMarginMin": 100.0,
+    "DeadEndDepth": 300.0
+  },
+  "Sources": {
+    "Character": "Spike/ArenaSpike/Source/ArenaSpike/Character/SpikeCharacter.cpp (constructor); WalkSpeed is the MoveSpeed attribute in Abilities/SpikeAttributeSet.cpp",
+    "Camera": "SpikeCharacter.cpp (TargetArmLength) and SpikeCharacter.h (ShoulderOffset)",
+    "Energy": "Abilities/SpikeAttributeSet.cpp (InitMaxEnergy) and Abilities/SpikeGameplayEffects.cpp (EnergyRegenPerSecond)",
+    "Moves": "Spike/ArenaSpike/Content/Data/SpikeMoves.csv"
+  }
+}

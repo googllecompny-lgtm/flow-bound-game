@@ -2,6 +2,7 @@
 #include "Abilities/SpikeGameplayEffects.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
+#include "AbilitySystemComponent.h"
 #include "Animation/AnimMontage.h"
 #include "Character/SpikeCharacter.h"
 #include "Combat/SpikeMoveData.h"
@@ -17,6 +18,35 @@ USpikeAbility_ProjectileAttack::USpikeAbility_ProjectileAttack()
 
 	SetAssetTags(FGameplayTagContainer(SpikeTags::Ability_Attack.GetTag()));
 	ActivationOwnedTags.AddTag(SpikeTags::State_Attacking);
+
+	// One attack at a time. All attacks share one busy time on the server, and when the server
+	// accepts a new attack it ends any other attack's leftover copy.
+	ActivationGroup = SpikeTags::Ability_Attack;
+	CancelAbilitiesWithTag.AddTag(SpikeTags::Ability_Attack);
+}
+
+bool USpikeAbility_ProjectileAttack::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayTagContainer* SourceTags, const FGameplayTagContainer* TargetTags, FGameplayTagContainer* OptionalRelevantTags) const
+{
+	if (!Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags))
+	{
+		return false;
+	}
+
+	// On the machine that controls the character, an attack in wind-up or recovery blocks every
+	// attack button; the input buffer retries the press when it ends. A blocking tag cannot be
+	// used for this, because the server would then also refuse the next legitimate attack while
+	// its own slightly late copy of the previous one is still running. For remote players the
+	// server relies on the group's busy time in the base class instead.
+	if (ActorInfo && ActorInfo->IsLocallyControlled())
+	{
+		const UAbilitySystemComponent* ASC = ActorInfo->AbilitySystemComponent.Get();
+		if (ASC && ASC->HasMatchingGameplayTag(SpikeTags::State_Attacking))
+		{
+			return false;
+		}
+	}
+
+	return true;
 }
 
 USpikeAbility_LightShot::USpikeAbility_LightShot()

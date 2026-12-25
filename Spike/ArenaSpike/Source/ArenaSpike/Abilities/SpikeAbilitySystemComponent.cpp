@@ -55,6 +55,37 @@ void USpikeAbilitySystemComponent::ProcessInputBuffer()
 	}
 }
 
+void USpikeAbilitySystemComponent::NoteGroupUse(const FGameplayTag& Group, float BusySeconds)
+{
+	const UWorld* World = GetWorld();
+	if (!World || !Group.IsValid())
+	{
+		return;
+	}
+
+	FGroupUse& Use = GroupUses.FindOrAdd(Group);
+	Use.Time = World->GetTimeSeconds();
+	Use.BusySeconds = BusySeconds;
+}
+
+bool USpikeAbilitySystemComponent::IsGroupBusy(const FGameplayTag& Group, float ToleranceSeconds) const
+{
+	const UWorld* World = GetWorld();
+	const FGroupUse* Use = Group.IsValid() ? GroupUses.Find(Group) : nullptr;
+	if (!World || !Use)
+	{
+		return false;
+	}
+
+	const float RequiredGap = Use->BusySeconds - ToleranceSeconds;
+	return RequiredGap > 0.f && World->GetTimeSeconds() - Use->Time < RequiredGap;
+}
+
+void USpikeAbilitySystemComponent::ClearGroupUse(const FGameplayTag& Group)
+{
+	GroupUses.Remove(Group);
+}
+
 bool USpikeAbilitySystemComponent::IsAbilityWithInputActive(int32 InputID) const
 {
 	const FGameplayAbilitySpec* Spec = FindAbilitySpecFromInputID(InputID);

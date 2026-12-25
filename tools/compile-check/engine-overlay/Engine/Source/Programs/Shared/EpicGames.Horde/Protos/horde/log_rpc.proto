@@ -1,0 +1,15 @@
+// STAND-IN FILE written for the compile-check harness. It is not Epic's file.
+// See log_rpc_messages.proto beside it.
+syntax = "proto3";
+
+package horde.common.rpc;
+
+option csharp_namespace = "Horde.Common.Rpc";
+
+import "horde/log_rpc_messages.proto";
+
+service LogRpc {
+	rpc UpdateLog(RpcUpdateLogRequest) returns (RpcUpdateLogResponse);
+	rpc UpdateLogTail(stream RpcUpdateLogTailRequest) returns (stream RpcUpdateLogTailResponse);
+	rpc CreateLogEvents(RpcCreateLogEventsRequest) returns (RpcCreateLogEventsResponse);
+}

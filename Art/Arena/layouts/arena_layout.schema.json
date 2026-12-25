@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "arena_layout.schema.json",
+  "title": "Arena layout, version 1",
+  "description": "One arena as a flat list of kit-piece placements and spawn points, in Unreal space: centimetres, +X forward, +Y right, +Z up, yaw in degrees (positive yaw turns +X towards +Y). Every piece has its pivot at the bottom centre of its bounding box. The Kit table repeats the size of every piece used, so a reader that only has cubes can draw each placement as a box of SizeX by SizeY by SizeZ. Written by generate_layout.py, checked by check_layout.py, read by build_arena.py and later by a C++ loader. Only the keywords used here are supported by the checker's built-in validator: type, const, enum, required, properties, additionalProperties, items, minItems, uniqueItems, minimum, exclusiveMinimum, maximum, exclusiveMaximum, multipleOf, minLength, pattern and $ref to #/$defs.",
+  "type": "object",
+  "required": ["Schema", "Version", "Name", "Units", "Symmetry", "GridXY", "GridZ", "BoundsMinX", "BoundsMinY", "BoundsMaxX", "BoundsMaxY", "Kit", "Placements", "Spawns"],
+  "additionalProperties": false,
+  "properties": {
+    "Schema": {"const": "arena-layout", "description": "Names the file format."},
+    "Version": {"const": 1, "description": "Format version. A reader must refuse a version it does not know."},
+    "Name": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$", "description": "Arena name, also the file name without .json."},
+    "Note": {"type": "string", "description": "Free text for people. Readers ignore it."},
+    "Units": {"const": "cm"},
+    "Axes": {"type": "string", "description": "Reminder of the axis convention for people. Readers ignore it."},
+    "Pivot": {"type": "string", "description": "Reminder of the pivot convention for people. Readers ignore it."},
+    "Symmetry": {"enum": ["Rotate180", "None"], "description": "Rotate180: turning the whole arena 180 degrees about the vertical axis through (0, 0) gives the same arena, with each piece swapped for its Partner."},
+    "GridXY": {"type": "number", "exclusiveMinimum": 0, "description": "Every edge of every footprint lies on a multiple of this, in cm."},
+    "GridZ": {"type": "number", "exclusiveMinimum": 0, "description": "Every placement Z and every piece height is a multiple of this, in cm."},
+    "BoundsMinX": {"type": "number", "description": "The playable floor rectangle, in cm."},
+    "BoundsMinY": {"type": "number"},
+    "BoundsMaxX": {"type": "number"},
+    "BoundsMaxY": {"type": "number"},
+    "Kit": {
+      "type": "array",
+      "minItems": 1,
+      "description": "One row for every piece type used by Placements.",
+      "items": {"$ref": "#/$defs/KitPiece"}
+    },
+    "Placements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/Placement"}
+    },
+    "Spawns": {
+      "type": "array",
+      "minItems": 2,
+      "items": {"$ref": "#/$defs/Spawn"}
+    }
+  },
+  "$defs": {
+    "PieceName": {"type": "string", "pattern": "^SM_[A-Za-z0-9]+(_[A-Za-z0-9]+)*$"},
+    "KitPiece": {
+      "type": "object",
+      "required": ["Piece", "SizeX", "SizeY", "SizeZ", "Shape", "Top", "Access", "Collision", "YawSymmetry", "Partner", "Material"],
+      "additionalProperties": false,
+      "properties": {
+        "Piece": {"$ref": "#/$defs/PieceName", "description": "Static mesh asset name."},
+        "SizeX": {"type": "number", "exclusiveMinimum": 0, "description": "Bounding box along the piece's own X before yaw, in cm. The pivot is at its centre."},
+        "SizeY": {"type": "number", "exclusiveMinimum": 0, "description": "Bounding box along the piece's own Y before yaw, in cm. The pivot is at its centre."},
+        "SizeZ": {"type": "number", "exclusiveMinimum": 0, "description": "Height in cm. The pivot is at the bottom."},
+        "Shape": {"enum": ["Box", "Cylinder", "Ramp", "Steps", "Pyramid", "Sphere"], "description": "What fills the bounding box. Ramp and Steps rise along the piece's own +X, from 0 at -SizeX/2 to SizeZ at +SizeX/2."},
+        "Top": {"enum": ["Flat", "Ramp", "None"], "description": "Flat: the top can be stood on at Z + SizeZ. Ramp: the top slopes. None: nothing to stand on."},
+        "Access": {"enum": ["Floor", "Walk", "SingleJump", "DoubleJump", "Unreachable", "Decor"], "description": "How the designer means the top to be reached. The checker tests it against the movement metrics. Decor is never touched by a player."},
+        "Collision": {"enum": ["Box", "Convex", "None"], "description": "Box: the bounding box is the collision. Convex: a convex hull that is smaller than the box. None: no collision, shots and players pass through."},
+        "YawSymmetry": {"type": "number", "enum": [90, 180, 360], "description": "The piece looks the same after a turn of this many degrees."},
+        "Partner": {"$ref": "#/$defs/PieceName", "description": "The piece that stands in the matching place on the other side of a symmetrical arena. Usually the piece itself."},
+        "Material": {"type": "string", "pattern": "^MI?_[A-Za-z0-9_]+$", "description": "Grey-box material name."}
+      }
+    },
+    "Placement": {
+      "type": "object",
+      "required": ["Piece", "X", "Y", "Z", "Yaw"],
+      "additionalProperties": false,
+      "properties": {
+        "Piece": {"$ref": "#/$defs/PieceName"},
+        "X": {"type": "number", "description": "Pivot position, cm."},
+        "Y": {"type": "number"},
+        "Z": {"type": "number"},
+        "Yaw": {"type": "number", "enum": [0, 90, 180, 270], "description": "Degrees. Only quarter turns are allowed in version 1."},
+        "Tag": {"type": "string", "minLength": 1, "description": "What the piece belongs to, for people and for grouping in an editor. A. or B. in front marks a side."}
+      }
+    },
+    "Spawn": {
+      "type": "object",
+      "required": ["Id", "X", "Y", "Z", "Yaw"],
+      "additionalProperties": false,
+      "properties": {
+        "Id": {"type": "string", "pattern": "^[A-Za-z0-9]+$"},
+        "X": {"type": "number", "description": "Where the player stands, cm. Z is the floor under the feet, not the capsule centre."},
+        "Y": {"type": "number"},
+        "Z": {"type": "number"},
+        "Yaw": {"type": "number", "minimum": 0, "exclusiveMaximum": 360, "description": "Facing direction in degrees."}
+      }
+    }
+  }
+}

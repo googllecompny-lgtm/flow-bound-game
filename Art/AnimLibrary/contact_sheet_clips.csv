@@ -1,0 +1,25 @@
+wanted_clip,also_try,library,stands_in_for
+Idle,Idle_Loop,Universal Animation Library,Idle in a combat-ready stance
+Jog_Fwd,Jog_Fwd_Loop,Universal Animation Library,Strafe forward
+Jog_Left,Jog_Left_Loop,Universal Animation Library,Strafe left
+Jog_Bwd,Jog_Bwd_Loop,Universal Animation Library,Strafe backward
+Jump_Start,,Universal Animation Library,Jump take-off
+Jump,Jump_Loop,Universal Animation Library,Fall loop
+Jump_Land,,Universal Animation Library,Land
+DoubleJump,NinjaJump_Start,Universal Animation Library 2,Double jump
+Roll,Roll_RM,Universal Animation Library,Dash forward
+Dodge_Left,Dodge_Left_RM,Universal Animation Library,Dash left
+Idle_Shield,Idle_Shield_Loop,Universal Animation Library 2,Guard (held)
+Sword_Block,,Universal Animation Library 2,Parry
+Hit_Chest,,Universal Animation Library,Flinch from the front
+Hit_Shoulder_L,Hit_Head,Universal Animation Library,Flinch from the left
+Hit_Knockback,Hit_Knockback_RM,Universal Animation Library 2,Heavy reaction: knocked back
+LiftAir_Fall,LiftAir_Idle;LiftAir_Fall_Loop,Universal Animation Library 2,Launched loop
+LiftAir_Fall_Impact,,Universal Animation Library 2,Knockdown
+KipUp,LayToIdle,Universal Animation Library 2,Get-up
+Death01,Death02,Universal Animation Library,Knockout
+Pistol_Aim_Neutral,Spell_Simple_Idle,Universal Animation Library,Aim pose level
+Pistol_Aim_Up,,Universal Animation Library,Aim pose up
+Celebration,Dance;Dance_Loop,Universal Animation Library,Win
+Crying,Idle_Tired;Idle_No,Universal Animation Library,Lose
+Idle_FoldArms,Yes,Universal Animation Library 2,Select

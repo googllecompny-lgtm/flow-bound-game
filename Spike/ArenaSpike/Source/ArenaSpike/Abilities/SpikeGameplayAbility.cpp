@@ -1,4 +1,5 @@
 #include "Abilities/SpikeGameplayAbility.h"
+#include "Abilities/SpikeAbilitySystemComponent.h"
 #include "Abilities/SpikeAttributeSet.h"
 #include "Abilities/SpikeGameplayEffects.h"
 #include "AbilitySystemComponent.h"
@@ -17,6 +18,10 @@ USpikeGameplayAbility::USpikeGameplayAbility()
 	// it. GetMinReactivationInterval stops a modified client from abusing that.
 	bRetriggerInstancedAbility = true;
 
+	// A player's machine may ask to start a move, but only the server ends the server's copy.
+	// Each machine ends its own copy on its own clock, so nothing depends on end requests.
+	NetSecurityPolicy = EGameplayAbilityNetSecurityPolicy::ServerOnlyTermination;
+
 	ActivationBlockedTags.AddTag(SpikeTags::State_Stunned);
 }
 
@@ -27,14 +32,11 @@ bool USpikeGameplayAbility::CanActivateAbility(const FGameplayAbilitySpecHandle 
 		return false;
 	}
 
-	// Server-side rate limit for remote players. LastActivationWorldTime is only set on the
-	// per-character instance, so this is skipped when the engine asks the class default object.
-	if (ActorInfo && LastActivationWorldTime >= 0.0 && ActorInfo->IsNetAuthority() && !ActorInfo->IsLocallyControlled())
+	// Server-side rate limit for remote players, shared by every ability in the same group.
+	if (ActivationGroup.IsValid() && ActorInfo && ActorInfo->IsNetAuthority() && !ActorInfo->IsLocallyControlled())
 	{
-		const UAbilitySystemComponent* ASC = ActorInfo->AbilitySystemComponent.Get();
-		const UWorld* World = ASC ? ASC->GetWorld() : nullptr;
-		const float MinInterval = GetMinReactivationInterval(ActorInfo) - ServerReactivationTolerance;
-		if (World && MinInterval > 0.f && World->GetTimeSeconds() - LastActivationWorldTime < MinInterval)
+		const USpikeAbilitySystemComponent* SpikeASC = Cast<USpikeAbilitySystemComponent>(ActorInfo->AbilitySystemComponent.Get());
+		if (SpikeASC && SpikeASC->IsGroupBusy(ActivationGroup, ServerReactivationTolerance))
 		{
 			return false;
 		}
@@ -73,15 +75,30 @@ void USpikeGameplayAbility::ApplyCost(const FGameplayAbilitySpecHandle Handle, c
 
 void USpikeGameplayAbility::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
 {
-	if (TargetDataDelegateHandle.IsValid())
+	if (IsEndAbilityValid(Handle, ActorInfo))
 	{
-		if (UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr)
+		UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr;
+
+		if (TargetDataDelegateHandle.IsValid())
 		{
-			const FPredictionKey ActivationKey = ActivationInfo.GetActivationPredictionKey();
-			ASC->AbilityTargetDataSetDelegate(Handle, ActivationKey).Remove(TargetDataDelegateHandle);
-			ASC->ConsumeClientReplicatedTargetData(Handle, ActivationKey);
+			if (ASC)
+			{
+				const FPredictionKey ActivationKey = ActivationInfo.GetActivationPredictionKey();
+				ASC->AbilityTargetDataSetDelegate(Handle, ActivationKey).Remove(TargetDataDelegateHandle);
+				ASC->ConsumeClientReplicatedTargetData(Handle, ActivationKey);
+			}
+			TargetDataDelegateHandle.Reset();
 		}
-		TargetDataDelegateHandle.Reset();
+
+		// A move that was cut short (by a hit, a knockout or another move) must not keep its group
+		// busy, or the server would refuse the player's next legitimate press.
+		if (bWasCancelled && ActivationGroup.IsValid() && ActorInfo && ActorInfo->IsNetAuthority())
+		{
+			if (USpikeAbilitySystemComponent* SpikeASC = Cast<USpikeAbilitySystemComponent>(ASC))
+			{
+				SpikeASC->ClearGroupUse(ActivationGroup);
+			}
+		}
 	}
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
@@ -99,11 +116,30 @@ ASpikeCharacter* USpikeGameplayAbility::GetSpikeCharacter() const
 	return Cast<ASpikeCharacter>(GetAvatarActorFromActorInfo());
 }
 
+void USpikeGameplayAbility::PreActivate(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, FOnGameplayAbilityEnded::FDelegate* OnGameplayAbilityEndedDelegate, const FGameplayEventData* TriggerEventData)
+{
+	// The server ends its own copy before it starts a move again. A client is simply told "start".
+	// If the client's previous copy is still running, it would be started twice and ended once,
+	// which leaves the ability's tags (for example State.Stunned) stuck on that machine for good.
+	// So end the old copy first. On the server this finds nothing to do.
+	if (IsActive())
+	{
+		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, false, true);
+	}
+
+	Super::PreActivate(Handle, ActorInfo, ActivationInfo, OnGameplayAbilityEndedDelegate, TriggerEventData);
+}
+
 void USpikeGameplayAbility::MarkActivated()
 {
-	if (const UWorld* World = GetWorld())
+	if (!ActivationGroup.IsValid() || !CurrentActorInfo || !CurrentActorInfo->IsNetAuthority())
 	{
-		LastActivationWorldTime = World->GetTimeSeconds();
+		return;
+	}
+
+	if (USpikeAbilitySystemComponent* SpikeASC = Cast<USpikeAbilitySystemComponent>(CurrentActorInfo->AbilitySystemComponent.Get()))
+	{
+		SpikeASC->NoteGroupUse(ActivationGroup, GetMinReactivationInterval(CurrentActorInfo));
 	}
 }
 

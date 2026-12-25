@@ -29,24 +29,33 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Spike")
 	FName MoveRowName;
 
+	/**
+	 * Abilities with the same group share one server-side busy time, so that a remote player cannot
+	 * start one attack while another is still in its wind-up or recovery. Empty means no limit.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Spike")
+	FGameplayTag ActivationGroup;
+
 	virtual bool CanActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayTagContainer* SourceTags = nullptr, const FGameplayTagContainer* TargetTags = nullptr, OUT FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
 	virtual bool CheckCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, OUT FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
 	virtual void ApplyCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo) const override;
 	virtual void EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override;
 
 protected:
+	virtual void PreActivate(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, FOnGameplayAbilityEnded::FDelegate* OnGameplayAbilityEndedDelegate, const FGameplayEventData* TriggerEventData = nullptr) override;
+
 	/** The move's numbers, or nullptr if the row is missing. Pass ActorInfo when the ability is not running yet. */
 	const FSpikeMoveRow* GetMoveRow(const FGameplayAbilityActorInfo* ActorInfo = nullptr) const;
 
 	ASpikeCharacter* GetSpikeCharacter() const;
 
 	/**
-	 * The shortest time the server allows between two activations by a remote player.
+	 * How long one use keeps this ability's group busy on the server, for a remote player.
 	 * The base class subtracts a tolerance for network jitter. 0 means no limit.
 	 */
 	virtual float GetMinReactivationInterval(const FGameplayAbilityActorInfo* ActorInfo) const { return 0.f; }
 
-	/** Call at the top of ActivateAbility. Records the time for the check above. */
+	/** Call in ActivateAbility once the move is committed. On the server it marks the group as in use. */
 	void MarkActivated();
 
 	/** Ends the ability on this machine only. Each machine ends its own copy on its own clock. */
@@ -69,5 +78,4 @@ private:
 	void HandleTargetDataSet(const FGameplayAbilityTargetDataHandle& Data, FGameplayTag ApplicationTag);
 
 	FDelegateHandle TargetDataDelegateHandle;
-	double LastActivationWorldTime = -1.0;
 };

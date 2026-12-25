@@ -10,6 +10,11 @@ USpikeAbility_HitReact::USpikeAbility_HitReact()
 	// The server decides hits, so the server starts this and tells the owning machine.
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::ServerInitiated;
 
+	// Only the server may start or end a hit reaction. Without these two lines a modified client
+	// could tell the server that its stun is over.
+	NetSecurityPolicy = EGameplayAbilityNetSecurityPolicy::ServerOnly;
+	bServerRespectsRemoteAbilityCancellation = false;
+
 	SetAssetTags(FGameplayTagContainer(SpikeTags::Ability_HitReact.GetTag()));
 	ActivationOwnedTags.AddTag(SpikeTags::State_Stunned);
 
@@ -65,6 +70,7 @@ void USpikeAbility_HitReact::ActivateAbility(const FGameplayAbilitySpecHandle Ha
 
 void USpikeAbility_HitReact::OnReactionFinished()
 {
-	// The hit player's machine must not be able to tell the server that the stun is over.
+	// Each machine ends its own copy when its own timer runs out. The server's copy cannot be
+	// ended from a client (see the constructor).
 	EndSelf(false);
 }

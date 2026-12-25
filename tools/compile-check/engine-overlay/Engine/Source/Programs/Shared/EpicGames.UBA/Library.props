@@ -1,0 +1,8 @@
+<Project>
+  <!--
+    STAND-IN FILE written for the compile-check harness. It is not Epic's file.
+    The real file presumably adds the native Unreal Build Accelerator libraries to
+    the output. Those binaries come with the unreachable download and the harness
+    never starts the accelerator (it does not compile through UnrealBuildTool).
+  -->
+</Project>

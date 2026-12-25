@@ -26,3 +26,17 @@ Build/
 # Operating system clutter
 .DS_Store
 Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Third-party asset downloads (fetched by manifest, never committed) and scratch folders
+Art/ThirdParty/_cache/
+_work/
+
+# Generated art outputs: rebuilt from the scripts under Art/. Whether to store them (Git LFS) is undecided.
+Art/Export/
+Art/Source/

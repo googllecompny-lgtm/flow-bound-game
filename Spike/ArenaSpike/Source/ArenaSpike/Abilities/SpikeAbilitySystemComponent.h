@@ -18,7 +18,7 @@ public:
 	/** Call when the button for an ability goes down on the owning player's machine. */
 	void AbilityInputPressed(ESpikeAbilityInputID InputID);
 
-	/** Call when that button comes back up. Charged moves need the server to hear this. */
+	/** Call when that button comes back up. The server hears it only from an ability that asks; see ESpikeAbilityInputID. */
 	void AbilityInputReleased(ESpikeAbilityInputID InputID);
 
 	/**
@@ -26,6 +26,16 @@ public:
 	 * (for example during another move's recovery) is remembered for a moment and tried again here.
 	 */
 	void ProcessInputBuffer();
+
+	/**
+	 * Server-side busy times, one per group of abilities (all attacks are one group, the dash another).
+	 * A remote player's machine finishes a move a little before the server does, so the server cannot
+	 * simply refuse while its own copy is still running. Instead it remembers when a group was last
+	 * used and for how long that use keeps the group busy, and refuses only what arrives too early.
+	 */
+	void NoteGroupUse(const FGameplayTag& Group, float BusySeconds);
+	bool IsGroupBusy(const FGameplayTag& Group, float ToleranceSeconds) const;
+	void ClearGroupUse(const FGameplayTag& Group);
 
 	/** How long a press is remembered. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
@@ -40,4 +50,11 @@ private:
 
 	int32 BufferedInputID = INDEX_NONE;
 	double BufferedInputTime = 0.0;
+
+	struct FGroupUse
+	{
+		double Time = 0.0;
+		float BusySeconds = 0.f;
+	};
+	TMap<FGameplayTag, FGroupUse> GroupUses;
 };

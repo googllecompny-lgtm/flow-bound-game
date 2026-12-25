@@ -1,0 +1,9 @@
+<Project>
+  <!--
+    STAND-IN FILE written for the compile-check harness. It is not Epic's file.
+    The real Directory.Build.props is not in the engine's git repository; it comes
+    with the binary download (Setup.sh / GitDependencies), which this harness
+    cannot reach. The shared C# settings live in
+    Engine/Source/Programs/Shared/UnrealEngine.csproj.props (also a stand-in).
+  -->
+</Project>

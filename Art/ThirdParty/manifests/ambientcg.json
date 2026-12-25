@@ -1,0 +1,5 @@
+{
+  "source": "ambientcg.com",
+  "notes": "State on 2026-12-25: nothing pinned yet. The ten shortlisted files are in tools/assets/candidates/ambientcg.json. ambientCG's download links forward to acg-download.struffelproductions.com, which the cloud machine's network settings do not allow, so no file could be measured. Pin them with tools/assets/pin_candidates.py --source ambientcg from a machine that can reach that host. See docs/legal/README.md and docs/art/cc0-asset-shortlist.md.",
+  "items": []
+}

@@ -1,0 +1,5 @@
+{
+  "source": "polyhaven.com",
+  "notes": "State on 2026-12-25: nothing pinned yet. The shortlisted files are in tools/assets/candidates/polyhaven.json. Poly Haven's terms ask every request to carry a User-Agent that names the project; the project has no name yet, so nothing was requested. Pin them with tools/assets/pin_candidates.py --source polyhaven --user-agent \"...\" once the team has chosen one. See docs/legal/README.md and docs/art/cc0-asset-shortlist.md.",
+  "items": []
+}

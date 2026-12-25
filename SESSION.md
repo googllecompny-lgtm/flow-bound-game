@@ -2,9 +2,17 @@
 
 Written on 24 December 2026 and updated on 25 December 2026, so that work can continue in a new chat if the original conversation is gone. Read this file first, then [docs/build-plan/01-plan.md](docs/build-plan/01-plan.md).
 
+## Where we are right now
+
+**Nothing is running: the owner stopped all work on 25 December 2026 to continue on another account.** Then read [docs/handoff/HOW-TO-WORK.md](docs/handoff/HOW-TO-WORK.md), the working method step by step, and [docs/handoff/PROMPTS.md](docs/handoff/PROMPTS.md), the prompts to paste.
+
+**Read [docs/handoff/README.md](docs/handoff/README.md) next.** It is the live status: what each piece is, what was checked, what is half-finished, how to set the tools up in a new account, and the ordered list of what to do next. It is updated at every step, and the working tree is pushed automatically about every ten minutes, because the owner's account can run out of usage without warning.
+
+Standing instruction from the owner (25 December 2026): keep working, and make sure the code is pushed with these notes before a usage limit is reached, so that another account can continue. A session cannot see the usage meter, so it pushes after every step instead.
+
 ## State in one paragraph
 
-This repository holds the planning documents and, since 25 December 2026, the programmer's learning-spike project in [Spike/](Spike/README.md). The spike is throwaway Unreal Engine C++ that has **not been compiled**; the team's first build will show what needs fixing. There is no real game project, no art and no Blender file yet. The team has Blender and Unreal Engine and wants to build a third-person elemental PvP arena fighter. The direction recorded here is an original game in that genre, not a copy of any existing title. The next steps are the team's first build and test of the spike, and the team's own decisions (listed below).
+This repository holds the planning documents, the programmer's learning-spike project in [Spike/](Spike/README.md), and unfinished art tools, design drafts and engineering tools started by agents on 25 December 2026. The spike is throwaway Unreal Engine C++ that passes a compiler front end against the engine source but has **never been linked or run**; the team's first build will show what needs fixing. There is no real game project, no art and no Blender file yet. The team has Blender and Unreal Engine and wants to build a third-person elemental PvP arena fighter. The direction recorded here is an original game in that genre, not a copy of any existing title. The next steps are the team's first build and test of the spike, and the team's own decisions (listed below).
 
 ## What happened in the first session (24 December 2026)
 
@@ -19,6 +27,17 @@ This repository holds the planning documents and, since 25 December 2026, the pr
 2. **Housekeeping.** `.gitignore` for Unreal and Blender, and `.gitattributes` with Git LFS patterns. The LFS lines only matter if the team stays on Git; that decision is still open.
 3. **Learning spike written.** [Spike/ArenaSpike](Spike/README.md) is a complete Unreal project with no binary assets: ability system on the PlayerState, attribute set, input bridge with a buffer, strafing movement with double jump, shoulder camera, a predicted root-motion dash, light and heavy aimed shots with client aim sent as target data and checked by the server, a cosmetic twin projectile, server-decided damage with pushback and hit-stun, and a move table in a CSV file.
 4. **How it was checked.** The cloud session cannot compile Unreal code. The Unreal Engine 5.9.0 source turned out to be readable from the session at `github.com/UnrealEngine/UnrealEngine` (tag `5.9.0-release`), so the calls the code makes were checked against the real headers, and a second reviewer read the whole project against them. That is weaker than a compile.
+
+## What happened later on 25 December 2026
+
+1. **Request for graphics and more, with several agents.** The owner asked for work on graphics and other parts with multiple agents.
+2. **What the cloud machine can do turned out to be more than assumed.** Blender 5.2 LTS runs headless as the `bpy` Python module (CPU rendering only). The four free CC0 asset libraries allowed in the environment respond. The engine source can be checked out far enough to run Unreal's own header tool and a compiler front end over the game code.
+3. **Three groups of agents were started:** art foundations (arena, effects kit, placeholder character, free animation survey, free asset tools), three rival proposals for the game's own identity with judges, and engineering tools (compile check, numbers tool).
+4. **The account ran out of usage part-way.** The agents were stopped and everything on disk was pushed. All of their work is unfinished and unreviewed; the handoff notes list each piece.
+5. **The compile check had already produced a result before it was stopped:** the spike's C++ passes the header tool and a compiler front end against the Unreal Engine 5.9.0 source on Linux. One error was found and fixed. It has still never been linked or run.
+6. **The owner then asked to continue,** and to keep the repository ready to hand to another account.
+7. **Finished in the second run of the day:** the compile check as a packaged tool; the logic review of the C++ with seven findings fixed; the arena, effects kit and placeholder character art tracks; the free asset tools and the free animation survey (no third-party file could be downloaded from a session); the three identity options with a recommendation; the numbers tool; and the arena built inside the spike from the layout file.
+8. **The owner stopped all work again at about 14:10 UTC** and asked for the method and the prompts to be written down for the next account. The practice bot was not started, and the pass over all art tracks had produced only an unrun script.
 
 ## Rules that carry over
 
@@ -55,8 +74,8 @@ The first answer in the chat, before the review, was too optimistic or incomplet
 
 ## Decisions the team still has to make
 
-- [ ] Neutral code name, then rename the repository and use it for the Unreal project
-- [ ] Setting, element set and the differentiation sheet
+- [ ] Neutral code name, then rename the repository and use it for the Unreal project. Candidates that passed quick web searches: Larch, Hornbeam, Fieldfare, Cobnut, Siskin. None has had the store and trade-mark searches.
+- [ ] Setting, element set and the differentiation sheet. Three options with a recommendation are in [docs/design/identity-options.md](docs/design/identity-options.md) (drafted by agents on 25 December 2026); the owner has not chosen yet.
 - [ ] Free to play or paid
 - [ ] Skeleton route: Epic's mannequin skeleton, or an own skeleton with retargeting
 - [ ] Rig tool: Auto-Rig Pro, or Rigify with a game-rig step
@@ -65,6 +84,8 @@ The first answer in the chat, before the review, was too optimistic or incomplet
 - [ ] Who is on the team, and the written budget
 
 ## Suggested next steps for a new chat
+
+**Superseded.** The current list is "What to do next" in [docs/handoff/README.md](docs/handoff/README.md). The list below is the state after the first part of 25 December and is kept for the record.
 
 1. **Team: build and test the spike.** Follow [Spike/README.md](Spike/README.md). Bring back the engine version, every compile error and warning as text, and which lines of the test list passed in which net mode.
 2. **Next session: fix what the build found,** then re-test until the dash and the shot hold up at 150 ms simulated round trip in both net modes. That is the plan's exit test for the programmer's part of the spike.
@@ -78,7 +99,9 @@ To start, open a new session on this repository and write something like: "Read 
 
 - **Can:** write C++ source, config files, data tables, Blender Python scripts and documents, and commit them here.
 - **Can check code against the engine's headers.** On 25 December 2026 the engine source was readable without a login at `github.com/UnrealEngine/UnrealEngine`. A shallow, sparse checkout of the `5.9.0-release` tag (only the folders needed, for example `Engine/Plugins/Runtime/GameplayAbilities/Source`) is about 70 MB. Engine content such as template levels is not in that repository.
-- **Cannot:** run Unreal Engine or Blender, compile the game or play it. The team builds and tests on its own machines and reports back what happened.
+- **Cannot:** run Unreal Engine, build the game or play it. The team builds and tests on its own machines and reports back what happened.
+- **Can run Blender,** headless, as the `bpy` Python module (`pip install bpy==5.2.6`), with the Cycles renderer on CPU only. Scripts under `Art/` were all run this way.
+- **Can check the C++** with Unreal's header tool and a compiler front end against the engine source: `tools/compile-check/`.
 - **Web access:** search works. Opening pages directly is limited to a short list of allowed hosts unless the environment's network settings are changed.
 
 ## Where everything is
@@ -98,6 +121,14 @@ To start, open a new session on this repository and write something like: "Read 
 | `Spike/README.md` | What the learning spike contains, how to build and test it, how to tune it, known gaps |
 | `Spike/ArenaSpike/` | The spike's Unreal project: `ArenaSpike.uproject`, `Config/`, `Source/`, and the move table in `Content/Data/SpikeMoves.csv` |
 | `.gitignore`, `.gitattributes` | Ignore rules for Unreal and Blender; Git LFS patterns for binary assets |
+| `docs/handoff/README.md` | The live status: state of every piece, how to set up a new account, what to do next |
+| `tools/compile-check/` | Header tool and compiler front end against the Unreal Engine source |
+| `tools/handoff/auto_checkpoint.sh` | Commits and pushes the working tree every few minutes |
+| `Art/Arena/`, `docs/design/arena-greybox-01.md` | The first grey-box arena as data, its checker, its Blender build and export |
+| `Art/VFX/`, `docs/art/vfx-kit.md` | The effects starter kit: textures, effect meshes, material recipe |
+| `Art/Characters/`, `docs/art/rig-export-pipeline.md` | Placeholder mannequin, export tool, validator, round-trip check, the Unreal checklist |
+| `docs/art/previews/` | Preview images of everything generated |
+| `docs/design/identity-options.md` | The three identity options for the owner to choose from, with the draft differentiation sheet beside it |
 
 ## Links
 

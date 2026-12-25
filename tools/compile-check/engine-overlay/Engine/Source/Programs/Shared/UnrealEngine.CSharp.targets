@@ -1,0 +1,8 @@
+<Project>
+  <!--
+    STAND-IN FILE written for the compile-check harness. It is not Epic's file.
+    UnrealBuildTool passes this path to MSBuild when it builds C# build-tool plugins
+    (*.ubtplugin.csproj). The harness enables no plugin that has one, so the file
+    only has to exist.
+  -->
+</Project>

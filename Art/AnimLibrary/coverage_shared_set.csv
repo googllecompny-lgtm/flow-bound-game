@@ -1,0 +1,33 @@
+number,group,needed_clip,library_clips_full,fit_full,tiers_needed_full,library_clips_free,fit_free_only,what_is_missing
+1,Locomotion,Idle in a combat-ready stance,Idle,usable placeholder,free,Idle,usable placeholder,"Idle is a relaxed stand, not a fighting stance. The shared ready pose that every attack starts from and returns to has to be made."
+2,Locomotion,Strafe forward,Jog_Fwd,good,free,Jog_Fwd,good,Nothing by name. Whether it loops cleanly and at what speed is unmeasured.
+3,Locomotion,Strafe backward,Jog_Bwd,good,UAL1 paid,,none,Not in the free download.
+4,Locomotion,Strafe left,Jog_Left,good,UAL1 paid,,none,Not in the free download.
+5,Locomotion,Strafe right,Jog_Right,good,UAL1 paid,,none,Not in the free download.
+6,Jump,Jump take-off,Jump_Start,good,free,Jump_Start,good,Nothing by name.
+7,Jump,Double jump,DoubleJump,good,UAL2 paid,Jump_Start,usable placeholder,"Free download: no double jump; the take-off would be played again in the air."
+8,Jump,Fall loop,Jump,good,free,Jump,good,Nothing by name. 'Jump' is the airborne loop between Jump_Start and Jump_Land.
+9,Jump,Land,Jump_Land,good,free,Jump_Land,good,Nothing by name.
+10,Dash,Dash forward,Roll;Slide_Start;Slide,usable placeholder,free,Roll;Slide_Start;Slide,usable placeholder,"A roll or a ground slide, not an upright burst step. Sword_Dash_RM and Shield_Dash_RM are weapon attacks and were not counted."
+11,Dash,Dash backward,,none,,,none,"No back-step or backward dodge is listed. BackFlip (UAL1 paid) leaves the ground and was not counted."
+12,Dash,Dash left,Dodge_Left,good,UAL1 paid,,none,"Named a dodge, with an in-place and a root-motion version. Not in the free download."
+13,Dash,Dash right,Dodge_Right,good,UAL1 paid,,none,"Named a dodge, with an in-place and a root-motion version. Not in the free download."
+14,Defence,Guard (held),Idle_Shield,usable placeholder,free,Idle_Shield,usable placeholder,"A shield-arm pose. An unarmed guard with both arms, held as a loop, has to be made."
+15,Defence,Guard-hit (a blocked hit),,none,,,none,"Idle_Shield_Break is a guard being broken (a large stagger), not a small recoil while the guard holds. Not counted."
+16,Defence,Parry,Sword_Block,usable placeholder,free,Sword_Block,usable placeholder,"A block with a sword in hand; only a stand-in if it turns out to be one short deflecting motion and not a held pose. To confirm on sight."
+17,Hit reactions,Flinch from the front,Hit_Chest;Hit_Head,good,free,Hit_Chest;Hit_Head,good,Nothing by name.
+18,Hit reactions,Flinch from behind,,none,,,none,No hit-from-behind reaction is listed.
+19,Hit reactions,Flinch from the left,Hit_Shoulder_L,good,UAL1 paid,,none,Not in the free download.
+20,Hit reactions,Flinch from the right,Hit_Shoulder_R,good,UAL1 paid,,none,Not in the free download.
+21,Hit reactions,Heavy reaction: knocked back,Hit_Knockback,good,free,Hit_Knockback,good,Nothing by name. It has an in-place and a root-motion version.
+22,Hit reactions,Heavy reaction: second kind (crumple or spin),Hit_Stomach,usable placeholder,UAL1 paid,,none,"A stomach flinch is a light reaction; a second heavy reaction has to be made."
+23,Launch and knockdown,Launched loop (helpless in the air),LiftAir_Fall;LiftAir_Idle,usable placeholder,UAL2 paid,,none,"Made for a character lifted or held in the air, not thrown on an arc. The free 'Jump' loop is a controlled fall and was not counted."
+24,Launch and knockdown,Knockdown (fall to the ground),LiftAir_Fall_Impact,usable placeholder,UAL2 paid,Death01,usable placeholder,"Paid: only the ground impact, no fall from standing. Free: a death fall, the same clip as the knockout."
+25,Launch and knockdown,Get-up,KipUp,good,UAL2 paid,LayToIdle,usable placeholder,"Whether the lying pose (face up or face down) matches the end of the knockdown clip is unknown. LayToIdle is a calm stand-up, not a combat one."
+26,Launch and knockdown,Knockout,Death01;Death02,good,free,Death01,good,Nothing by name.
+27,Aim,Aim pose up,Pistol_Aim_Up,usable placeholder,free,Pistol_Aim_Up,usable placeholder,"A pistol grip. The body lean is usable for an aim offset; the hands are not. Bow_Aim_Up (UAL2 paid) is no closer."
+28,Aim,Aim pose level,Pistol_Aim_Neutral;Spell_Simple_Idle,usable placeholder,free,Pistol_Aim_Neutral;Spell_Simple_Idle,usable placeholder,"A pistol grip, or a one-handed casting stance that has no up and down versions."
+29,Aim,Aim pose down,Pistol_Aim_Down,usable placeholder,free,Pistol_Aim_Down,usable placeholder,A pistol grip.
+30,Presentation,Select (character select),Idle_FoldArms;Yes,usable placeholder,free,Idle_FoldArms;Yes,usable placeholder,"A confident stand or a nod. A select animation shows character, so it is made per character anyway."
+31,Presentation,Win,Celebration,good,UAL1 paid,Dance,usable placeholder,Free download: a dance loop only.
+32,Presentation,Lose,Crying;Idle_Tired,usable placeholder,UAL1 paid,,none,"Emotes, not a defeat pose. Free: Idle_No (a head shake) was not counted."
