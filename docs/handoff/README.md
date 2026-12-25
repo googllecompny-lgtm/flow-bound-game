@@ -1,6 +1,6 @@
 # Handoff notes: state of the work and how to pick it up
 
-Last updated: 25 December 2026, 13:25 UTC.
+Last updated: 25 December 2026, 13:26 UTC.
 
 The owner's account can run out of usage in the middle of a step, so this file is kept current, and the working tree is committed and pushed automatically about every ten minutes while a session works (`tools/handoff/auto_checkpoint.sh`). The branch can therefore contain half-finished files. This file says which, and what to do next.
 
@@ -29,7 +29,7 @@ The owner's account can run out of usage in the middle of a step, so this file i
 | Free animation survey | `Art/AnimLibrary` | Inventory script, contact-sheet renderer, a self-test fixture | Syntax only | The survey itself: what Quaternius offers and under what licence, manifest, ledger rows, inventory of the real files, coverage table against the plan's shared animation set, contact sheet, document. The CSV files in `docs/handoff/salvage/animlib-inventory/` were found in the agent's scratch space and may describe only its self-test fixture. |
 | Free asset tools | `tools/assets` | Fetch tool, manifest validator, ledger tool, a tool that pins candidates | 67 tests pass | The shortlist itself, manifests, ledger files, the licence quotations (`docs/legal/README.md`), previews, `docs/art/cc0-asset-shortlist.md` |
 | Identity options | `docs/design` | `identity-options.md` (the comparison the owner chooses from), three proposals and two judges' reviews in `identity/`, palette boards in `img/`, `differentiation-sheet-DRAFT.md` for the recommended option | The main assistant read the comparison's opening and looked at one palette board. Nobody has played any design. | **The owner chooses** between A with changes (recommended by the comparison), B (most original as written) and C (cheapest). The recommended version is a combination the judges did not see: it needs its own originality review, and a one-to-two-week test of its core rule in the spike, before sign-off. |
-| Numbers tool | `tools/numbers` | Library modules that read the move table and the C++ | Syntax only | Command line, tests, `docs/design/numbers-report.md`, README |
+| Numbers tool | `tools/numbers`, `docs/design/numbers-report.md` | **Finished.** `python3 tools/numbers/moves.py validate` checks the move table against the C++ struct and the plan's ranges; `report` writes the numbers report; `metrics --compare` compares with the arena's metrics file | The main assistant re-ran the validator (no errors, one standing warning about dash speed), the comparison (no differences) and the 228 tests | Its planned independent review was not run. Its rules of thumb (for example the dash-speed warning) are the agent's own, not engine limits. |
 
 Generated files (`Art/Export/`, `Art/Source/`) and third-party downloads (`Art/ThirdParty/_cache/`) are not in the repository. They are rebuilt by the scripts.
 
@@ -38,7 +38,6 @@ Generated files (`Art/Export/`, `Art/Source/`) and third-party downloads (`Art/T
 Updated 25 December 2026, 13:25 UTC. If this section is still here and nothing below it has changed, the session was cut off during this step.
 
 - **Wave 2 of finishing the art tracks:** two agents, one for the free asset shortlist with its licence ledger (`assets`) and one for the free animation survey (`animlib`). Script: `docs/handoff/workflows/finish-art-tracks.js` with `{"tracks": ["assets", "animlib"]}`. Progress notes: `tools/assets/PROGRESS.md` and `Art/AnimLibrary/PROGRESS.md`.
-- **The numbers tool** is being finished by one agent (brief: the `NUMBERS_BRIEF` text in `docs/handoff/workflows/engineering-foundations-*.js`). Its progress note is `tools/numbers/PROGRESS.md`.
 - **Gameplay batch 1** in the spike, one agent after the other: first the arena built from `Art/Arena/layouts/Arena_Greybox_01.json` (replicated pieces, layout spawns, a switch to turn it off), then a practice bot that moves and shoots. Script: `docs/handoff/workflows/gameplay-batch-1.js`. Progress note: `Spike/PROGRESS.md`. If the note says a step is unfinished, run `tools/compile-check/check.sh` first to see whether the module still passes.
 - Not started: one pass over all art tracks together (technical art guide, one-command rebuild, the generative-tool log; brief in the consolidation step of `graphics-foundations-*.js`), then gameplay.
 
@@ -74,7 +73,7 @@ The scripts contain paths from the old machine (`/tmp/claude-0/s/998268310437/sc
 2. Done on 25 December: the logic review finished and its findings are fixed; the compile check passes again. `docs/handoff/review-brief.md` is kept for the next review, after gameplay is added.
 3. Arena, effects kit and placeholder character were finished on 25 December. Still to do: the free asset shortlist and the animation survey (in flight), then one pass that checks all tracks together and writes the technical art guide and a one-command rebuild.
 4. Done on 25 December: the identity options are written (`docs/design/identity-options.md`). **Waiting for the owner's choice.** After the choice: an originality review of the chosen version, then the short test of its core rule in the spike.
-5. Finish the numbers tool.
+5. Done on 25 December: the numbers tool is finished. Two things it found are for the designer, not bugs: a heavy hit from beyond about 23 m guarantees a following light hit (the light shot is faster and arrives during the stun), and the dash is fast enough that a network correction would be large. One comment in `SpikeCharacter.cpp` is wrong (braking takes about 0.08 s, not 0.18 s) and should be corrected when that file is next edited.
 6. Only then add gameplay to the spike, one feature at a time with the compile check after each: the arena built from `Art/Arena/layouts/Arena_Greybox_01.json`, guard and parry, a bot, an on-screen display, hit feedback, a close-range attack, a rising wall.
 7. The team's first real build and play test, following `Spike/README.md`. Everything above is unproven until then.
 
