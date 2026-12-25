@@ -1,6 +1,6 @@
 # Handoff notes: state of the work and how to pick it up
 
-Last updated: 25 December 2026, 12:35 UTC.
+Last updated: 25 December 2026, 12:55 UTC.
 
 The owner's account can run out of usage in the middle of a step, so this file is kept current, and the working tree is committed and pushed automatically about every ten minutes while a session works (`tools/handoff/auto_checkpoint.sh`). The branch can therefore contain half-finished files. This file says which, and what to do next.
 
@@ -21,8 +21,8 @@ The owner's account can run out of usage in the middle of a step, so this file i
 
 | Piece | Where | What exists | Checked | Still to do |
 | --- | --- | --- | --- | --- |
-| Spike C++ | `Spike/ArenaSpike` | The whole learning-spike project (see `Spike/README.md`) | The Unreal Header Tool reported no errors. All 20 translation units, generated code included, pass clang 20 with `-fsyntax-only` against the Unreal Engine 5.9.0 source, after one fix in `SpikeGameMode.cpp`. | Never linked, never run. Linux and the game target only: not Windows, not the editor target. The logic review did not finish; its brief is in `docs/handoff/review-brief.md`. The team's first build and play test. |
-| Compile check | `tools/compile-check` | `setup.sh` (written by an agent, ran here), the stand-in files it needs, the list of engine folders | Worked on this machine: engine build tool built with .NET 10, header tool ran, compile commands generated | `check.sh` is not written yet. No README, no calibration with planted errors beyond one, no list of the ways it differs from a real build. Pieces saved from the agent's scratch space are in `docs/handoff/salvage/compile-check/`. |
+| Spike C++ | `Spike/ArenaSpike` | The whole learning-spike project (see `Spike/README.md`) | `tools/compile-check/check.sh` passes: the Unreal Header Tool reports no errors, and all 19 translation units (18 source files and the generated reflection code) pass clang 20 with `-fsyntax-only` against the Unreal Engine 5.9.0 source, after one fix in `SpikeGameMode.cpp`. | Never linked, never run. Linux and the game target only: not Windows, not the editor target. The logic review did not finish; its brief is in `docs/handoff/review-brief.md`. The team's first build and play test. |
+| Compile check | `tools/compile-check` | `setup.sh`, `check.sh`, README with what it proves and does not | Whole module checked in about a minute. Four planted mistakes of different kinds were each caught on the right line. | `setup.sh` has not been re-run from an empty machine; expect small fixes the first time on a new one. Set `UE_CHECK_SCRATCH` there. |
 | Arena | `Art/Arena` | Layout data for one 1v1 grey-box arena (172 placements, 10 piece types, 2 spawns), the kit table, a movement-metrics tool, the generator that mirrors a half into the full layout | Metrics tool and generator run | Schema file, layout checker with tests, Blender build script, renders, FBX export, README, design document |
 | Effects kit | `Art/VFX` | Texture generator (14 textures), effect meshes as data, tests | Textures regenerate byte for byte. 51 tests pass, 1 fails (`test_convex_hull_helper`). | Blender mesh builder and FBX export, previews, `docs/art/vfx-kit.md`, README, the failing test |
 | Placeholder character | `Art/Characters` | Builder for a neutral mannequin, a test skeleton and three test clips; preview renderer | Builder runs. One of six planned previews renders: `docs/art/previews/characters/mannequin_turnaround.jpg`. | Export tool, pre-export validator with tests, round-trip check, the other previews, `docs/art/rig-export-pipeline.md`, README |
@@ -45,7 +45,7 @@ The scripts contain paths from the old machine (`/tmp/claude-0/s/998268310437/sc
 
 ## What to do next
 
-1. Finish packaging the compile check (`check.sh`, README, a few planted errors to prove it catches them).
+1. Done on 25 December: the compile check is packaged (`tools/compile-check/`). Run it after every change to the C++.
 2. Re-run the logic review of the C++ from `docs/handoff/review-brief.md`, fix what it confirms, and run the compile check again.
 3. Finish the five art tracks from where they stand, one agent per track, then one pass that checks them together and writes the technical art guide and a one-command rebuild.
 4. Finish the identity options: proposal C, the judges, the comparison document. Then the owner chooses one.
