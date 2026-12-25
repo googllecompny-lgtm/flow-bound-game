@@ -33,7 +33,15 @@ The owner's account can run out of usage in the middle of a step, so this file i
 
 Generated files (`Art/Export/`, `Art/Source/`) and third-party downloads (`Art/ThirdParty/_cache/`) are not in the repository. They are rebuilt by the scripts.
 
-## What was in flight
+## In flight right now
+
+Updated 25 December 2026, 13:00 UTC. If this section is still here and nothing below it has changed, the session was cut off during this step.
+
+- **Wave 1 of finishing the art tracks:** three agents, one each for the arena, the placeholder character and the effects kit, continuing from the files on disk. Script: `docs/handoff/workflows/finish-art-tracks.js` (run with the tracks to finish as its argument, for example `{"tracks": ["arena", "characters", "vfx"]}`). Each agent keeps a progress note: `Art/Arena/PROGRESS.md`, `Art/Characters/PROGRESS.md`, `Art/VFX/PROGRESS.md`. Read those first.
+- **The logic review of the C++** was resumed to collect its findings.
+- Next waves, not started: the free asset shortlist and the animation survey (same script, tracks `assets` and `animlib`), the identity options, the numbers tool.
+
+## What was in flight earlier
 
 Three groups of agents were started and then stopped part-way. Their scripts, with every brief, are in `docs/handoff/workflows/`:
 
