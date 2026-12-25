@@ -1,0 +1,261 @@
+library,library_title,clip,in_free_standard_download,root_motion_clip,has_root_motion_twin,tags
+UAL1_Source,Universal Animation Library,BackFlip,no,no,no,acrobatic flip parkour aerial movement
+UAL1_Source,Universal Animation Library,Celebration,no,no,no,emotion happy victory cheer gesture
+UAL1_Source,Universal Animation Library,ClimbLedge,no,no,yes,climbing parkour ledge traverse movement
+UAL1_Source,Universal Animation Library,ClimbLedge_RM,no,yes,no,climbing parkour ledge traverse movement rootmotion
+UAL1_Source,Universal Animation Library,Climb_Down,no,no,no,climbing ladder descend down movement
+UAL1_Source,Universal Animation Library,Climb_Enter,no,no,no,climbing ladder start transition
+UAL1_Source,Universal Animation Library,Climb_Exit,no,no,no,climbing ladder end transition
+UAL1_Source,Universal Animation Library,Climb_Idle,no,no,no,climbing ladder wait hold idle
+UAL1_Source,Universal Animation Library,Climb_Left,no,no,yes,climbing ladder strafe sideways movement
+UAL1_Source,Universal Animation Library,Climb_Left_RM,no,yes,no,climbing ladder strafe sideways movement rootmotion
+UAL1_Source,Universal Animation Library,Climb_Right,no,no,yes,climbing ladder strafe sideways movement
+UAL1_Source,Universal Animation Library,Climb_Right_RM,no,yes,no,climbing ladder strafe sideways movement rootmotion
+UAL1_Source,Universal Animation Library,Climb_Up,no,no,no,climbing ladder ascend up movement
+UAL1_Source,Universal Animation Library,Counter_Angry,no,no,no,interaction npc shop angry emotion
+UAL1_Source,Universal Animation Library,Counter_Enter,no,no,no,interaction npc shop transition
+UAL1_Source,Universal Animation Library,Counter_Exit,no,no,no,interaction npc shop transition
+UAL1_Source,Universal Animation Library,Counter_Give,no,no,no,interaction npc shop hand give
+UAL1_Source,Universal Animation Library,Counter_Idle,no,no,no,interaction npc shop wait idle
+UAL1_Source,Universal Animation Library,Counter_Show,no,no,no,interaction npc shop display gesture
+UAL1_Source,Universal Animation Library,Crawl_Bwd,no,no,no,stealth prone crawl backward movement
+UAL1_Source,Universal Animation Library,Crawl_Enter,no,no,no,stealth prone crawl transition
+UAL1_Source,Universal Animation Library,Crawl_Exit,no,no,no,stealth prone crawl transition
+UAL1_Source,Universal Animation Library,Crawl_Fwd,no,no,no,stealth prone crawl forward movement
+UAL1_Source,Universal Animation Library,Crawl_Idle,no,no,no,stealth prone crawl wait idle
+UAL1_Source,Universal Animation Library,Crawl_Left,no,no,no,stealth prone crawl strafe movement
+UAL1_Source,Universal Animation Library,Crawl_Right,no,no,no,stealth prone crawl strafe movement
+UAL1_Source,Universal Animation Library,Crouch_Bwd,no,no,no,stealth crouch backward movement
+UAL1_Source,Universal Animation Library,Crouch_Bwd_L,no,no,no,stealth crouch backward left movement
+UAL1_Source,Universal Animation Library,Crouch_Bwd_R,no,no,no,stealth crouch backward right movement
+UAL1_Source,Universal Animation Library,Crouch_Enter,no,no,no,stealth crouch transition
+UAL1_Source,Universal Animation Library,Crouch_Exit,no,no,no,stealth crouch transition
+UAL1_Source,Universal Animation Library,Crouch_Fwd,yes,no,no,stealth crouch forward movement
+UAL1_Source,Universal Animation Library,Crouch_Fwd_L,no,no,no,stealth crouch forward left movement
+UAL1_Source,Universal Animation Library,Crouch_Fwd_R,no,no,no,stealth crouch forward right movement
+UAL1_Source,Universal Animation Library,Crouch_Idle,yes,no,no,stealth crouch wait idle
+UAL1_Source,Universal Animation Library,Crouch_Left,no,no,no,stealth crouch strafe left movement
+UAL1_Source,Universal Animation Library,Crouch_Right,no,no,no,stealth crouch strafe right movement
+UAL1_Source,Universal Animation Library,Crying,no,no,no,emotion sad crying tears gesture
+UAL1_Source,Universal Animation Library,Dance,yes,no,no,emotion dance movement celebration gesture
+UAL1_Source,Universal Animation Library,Death01,yes,no,no,death die killed fall defeat
+UAL1_Source,Universal Animation Library,Death02,no,no,no,death die killed fall defeat
+UAL1_Source,Universal Animation Library,Dodge_Left,no,no,yes,combat dodge evade left defensive
+UAL1_Source,Universal Animation Library,Dodge_Left_RM,no,yes,no,combat dodge evade left defensive rootmotion
+UAL1_Source,Universal Animation Library,Dodge_Right,no,no,yes,combat dodge evade right defensive
+UAL1_Source,Universal Animation Library,Dodge_Right_RM,no,yes,no,combat dodge evade right defensive rootmotion
+UAL1_Source,Universal Animation Library,Drink,no,no,no,interaction consume drink potion gesture
+UAL1_Source,Universal Animation Library,Driving,yes,no,no,vehicle drive car steering idle
+UAL1_Source,Universal Animation Library,Fixing_Kneeling,yes,no,no,interaction repair fix kneeling work
+UAL1_Source,Universal Animation Library,GroundSit_Enter,no,no,no,sitting ground transition rest
+UAL1_Source,Universal Animation Library,GroundSit_Exit,no,no,no,sitting ground transition rest
+UAL1_Source,Universal Animation Library,GroundSit_Idle,no,no,no,sitting ground wait rest idle
+UAL1_Source,Universal Animation Library,Hit_Chest,yes,no,no,damage hit hurt chest reaction
+UAL1_Source,Universal Animation Library,Hit_Head,yes,no,no,damage hit hurt head reaction
+UAL1_Source,Universal Animation Library,Hit_Shoulder_L,no,no,no,damage hit hurt shoulder left reaction
+UAL1_Source,Universal Animation Library,Hit_Shoulder_R,no,no,no,damage hit hurt shoulder right reaction
+UAL1_Source,Universal Animation Library,Hit_Stomach,no,no,no,damage hit hurt stomach reaction
+UAL1_Source,Universal Animation Library,Idle,yes,no,no,idle standing waiting default still
+UAL1_Source,Universal Animation Library,Idle_LookAround,no,no,no,idle looking alert waiting cautious
+UAL1_Source,Universal Animation Library,Idle_Paper,no,no,no,idle gesture paper rockpaperscissors game
+UAL1_Source,Universal Animation Library,Idle_Rock,no,no,no,idle gesture rock rockpaperscissors game
+UAL1_Source,Universal Animation Library,Idle_Scissors,no,no,no,idle gesture scissors rockpaperscissors game
+UAL1_Source,Universal Animation Library,Idle_Talking,yes,no,no,idle talking conversation gesture npc
+UAL1_Source,Universal Animation Library,Idle_Tired,no,no,no,idle tired exhausted fatigue emotion
+UAL1_Source,Universal Animation Library,Idle_Torch,yes,no,no,idle torch light holding fire
+UAL1_Source,Universal Animation Library,Interact,yes,no,no,interaction use activate button gesture
+UAL1_Source,Universal Animation Library,Jog_Bwd,no,no,no,locomotion jog backward movement
+UAL1_Source,Universal Animation Library,Jog_Bwd_L,no,no,no,locomotion jog backward left movement
+UAL1_Source,Universal Animation Library,Jog_Bwd_R,no,no,no,locomotion jog backward right movement
+UAL1_Source,Universal Animation Library,Jog_Fwd,yes,no,no,locomotion jog forward movement
+UAL1_Source,Universal Animation Library,Jog_Fwd_L,no,no,no,locomotion jog forward left movement
+UAL1_Source,Universal Animation Library,Jog_Fwd_LeanL,no,no,no,locomotion jog forward lean left movement
+UAL1_Source,Universal Animation Library,Jog_Fwd_LeanR,no,no,no,locomotion jog forward lean right movement
+UAL1_Source,Universal Animation Library,Jog_Fwd_R,no,no,no,locomotion jog forward right movement
+UAL1_Source,Universal Animation Library,Jog_Left,no,no,no,locomotion jog strafe left movement
+UAL1_Source,Universal Animation Library,Jog_Right,no,no,no,locomotion jog strafe right movement
+UAL1_Source,Universal Animation Library,Jump,yes,no,no,locomotion jump air movement
+UAL1_Source,Universal Animation Library,Jump_Land,yes,no,no,locomotion jump land movement
+UAL1_Source,Universal Animation Library,Jump_Start,yes,no,no,locomotion jump start movement
+UAL1_Source,Universal Animation Library,Kick,no,no,no,combat kick attack melee strike
+UAL1_Source,Universal Animation Library,PickUp_Kneeling,no,no,no,interaction pickup kneeling grab ground
+UAL1_Source,Universal Animation Library,PickUp_Table,yes,no,no,interaction pickup table grab surface
+UAL1_Source,Universal Animation Library,Pistol_Aim_Down,yes,no,no,combat pistol aim down weapon
+UAL1_Source,Universal Animation Library,Pistol_Aim_Neutral,yes,no,no,combat pistol aim neutral weapon
+UAL1_Source,Universal Animation Library,Pistol_Aim_Up,yes,no,no,combat pistol aim up weapon
+UAL1_Source,Universal Animation Library,Pistol_Idle,yes,no,no,combat pistol idle weapon hold
+UAL1_Source,Universal Animation Library,Pistol_Reload,yes,no,no,combat pistol reload weapon
+UAL1_Source,Universal Animation Library,Pistol_Shoot,yes,no,no,combat pistol shoot fire weapon
+UAL1_Source,Universal Animation Library,PunchKick_Enter,no,no,no,combat stance transition unarmed
+UAL1_Source,Universal Animation Library,PunchKick_Exit,no,no,no,combat stance transition unarmed
+UAL1_Source,Universal Animation Library,Punch_Cross,yes,no,no,combat punch cross unarmed strike
+UAL1_Source,Universal Animation Library,Punch_Jab,yes,no,no,combat punch jab unarmed strike
+UAL1_Source,Universal Animation Library,Push,yes,no,no,interaction push object move
+UAL1_Source,Universal Animation Library,Push_Enter,no,no,no,interaction push transition object
+UAL1_Source,Universal Animation Library,Push_Exit,no,no,no,interaction push transition object
+UAL1_Source,Universal Animation Library,Roll,yes,no,yes,movement roll dodge evasion
+UAL1_Source,Universal Animation Library,Roll_RM,yes,yes,no,movement roll dodge evasion rootmotion
+UAL1_Source,Universal Animation Library,Sitting_Enter,yes,no,no,sitting chair transition rest
+UAL1_Source,Universal Animation Library,Sitting_Exit,yes,no,no,sitting chair transition rest
+UAL1_Source,Universal Animation Library,Sitting_Idle,yes,no,no,sitting chair idle rest waiting
+UAL1_Source,Universal Animation Library,Sitting_Idle02,no,no,no,sitting chair idle rest waiting
+UAL1_Source,Universal Animation Library,Sitting_Idle03,no,no,no,sitting chair idle rest waiting
+UAL1_Source,Universal Animation Library,Sitting_Nodding,no,no,no,sitting chair nodding gesture agreement
+UAL1_Source,Universal Animation Library,Sitting_Talking,yes,no,no,sitting chair talking conversation gesture
+UAL1_Source,Universal Animation Library,Spell_Double_Enter,no,no,no,magic spell twohanded transition cast
+UAL1_Source,Universal Animation Library,Spell_Double_Exit,no,no,no,magic spell twohanded transition cast
+UAL1_Source,Universal Animation Library,Spell_Double_Idle,no,no,no,magic spell twohanded idle cast
+UAL1_Source,Universal Animation Library,Spell_Double_Shoot,no,no,no,magic spell twohanded shoot cast attack
+UAL1_Source,Universal Animation Library,Spell_Simple_Enter,yes,no,no,magic spell onehanded transition cast
+UAL1_Source,Universal Animation Library,Spell_Simple_Exit,yes,no,no,magic spell onehanded transition cast
+UAL1_Source,Universal Animation Library,Spell_Simple_Idle,yes,no,no,magic spell onehanded idle cast
+UAL1_Source,Universal Animation Library,Spell_Simple_Shoot,yes,no,no,magic spell onehanded shoot cast attack
+UAL1_Source,Universal Animation Library,Sprint,yes,no,no,locomotion sprint run fast movement
+UAL1_Source,Universal Animation Library,Sprint_Enter,no,no,no,locomotion sprint run fast transition
+UAL1_Source,Universal Animation Library,Sprint_Exit,no,no,no,locomotion sprint run fast transition
+UAL1_Source,Universal Animation Library,Swim_Fwd,yes,no,no,locomotion swim water forward movement
+UAL1_Source,Universal Animation Library,Swim_Idle,yes,no,no,locomotion swim water idle float
+UAL1_Source,Universal Animation Library,Sword_Attack,yes,no,yes,combat sword attack melee weapon
+UAL1_Source,Universal Animation Library,Sword_Attack_RM,yes,yes,no,combat sword attack melee weapon rootmotion
+UAL1_Source,Universal Animation Library,Sword_Attack_Standing,no,no,no,combat sword attack standing melee weapon
+UAL1_Source,Universal Animation Library,Sword_Enter,no,no,no,combat sword draw transition weapon
+UAL1_Source,Universal Animation Library,Sword_Exit,no,no,no,combat sword sheath transition weapon
+UAL1_Source,Universal Animation Library,Sword_Idle,yes,no,no,combat sword idle weapon hold
+UAL1_Source,Universal Animation Library,Turn90_L,no,no,no,movement turn rotate left pivot
+UAL1_Source,Universal Animation Library,Turn90_R,no,no,no,movement turn rotate right pivot
+UAL1_Source,Universal Animation Library,Walk,yes,no,no,locomotion walk movement default slow
+UAL1_Source,Universal Animation Library,Walk_Formal,yes,no,no,locomotion walk formal npc movement
+UAL2_Source,Universal Animation Library 2,Bandage,no,no,no,healing wounded medical recovery idle
+UAL2_Source,Universal Animation Library 2,Bow_Aim_Down,no,no,no,combat bow aim down ranged weapon
+UAL2_Source,Universal Animation Library 2,Bow_Aim_Neutral,no,no,no,combat bow aim neutral ranged weapon
+UAL2_Source,Universal Animation Library 2,Bow_Aim_Up,no,no,no,combat bow aim up ranged weapon
+UAL2_Source,Universal Animation Library 2,Bow_Notch,no,no,no,combat bow notch prepare ranged weapon
+UAL2_Source,Universal Animation Library 2,Bow_RapidShoot,no,no,no,combat bow shoot rapid ranged weapon
+UAL2_Source,Universal Animation Library 2,Bow_Shoot,no,no,no,combat bow shoot fire ranged weapon
+UAL2_Source,Universal Animation Library 2,Chest_Open,yes,no,no,interaction chest open loot container
+UAL2_Source,Universal Animation Library 2,ClimbUp_1m_RM,yes,yes,no,climbing parkour vault 1meter rootmotion
+UAL2_Source,Universal Animation Library 2,ClimbUp_2m_RM,no,yes,no,climbing parkour vault 2meter rootmotion
+UAL2_Source,Universal Animation Library 2,Consume,yes,no,no,interaction consume eat fist item
+UAL2_Source,Universal Animation Library 2,DoubleJump,no,no,no,locomotion jump doublejump aerial movement
+UAL2_Source,Universal Animation Library 2,Farm_Harvest,yes,no,no,farming harvest gather crop work
+UAL2_Source,Universal Animation Library 2,Farm_PickingTree,no,no,no,farming picking tree fruit work
+UAL2_Source,Universal Animation Library 2,Farm_PlantSeed,yes,no,no,farming plant seed grow work
+UAL2_Source,Universal Animation Library 2,Farm_ScatteringSeeds,no,no,no,farming scatter seeds sow work
+UAL2_Source,Universal Animation Library 2,Farm_Watering,yes,no,no,farming water watering crop work
+UAL2_Source,Universal Animation Library 2,Fish_Cast,no,no,no,fishing cast throw rod
+UAL2_Source,Universal Animation Library 2,Fish_Cast_Idle,no,no,no,fishing cast idle waiting rod
+UAL2_Source,Universal Animation Library 2,Fish_OH_Idle,no,no,no,fishing onehanded idle waiting rod
+UAL2_Source,Universal Animation Library 2,Fish_Reel,no,no,no,fishing reel catch pull rod
+UAL2_Source,Universal Animation Library 2,Fish_Reel_Failed,no,no,no,fishing reel fail miss rod
+UAL2_Source,Universal Animation Library 2,GetOffWall_2m_RM,no,yes,no,fall parkour dismount wall rootmotion
+UAL2_Source,Universal Animation Library 2,Hit_Knockback,yes,no,yes,damage hit knockback hurt reaction
+UAL2_Source,Universal Animation Library 2,Hit_Knockback_RM,yes,yes,no,damage hit knockback hurt reaction rootmotion
+UAL2_Source,Universal Animation Library 2,IdleToLay,no,no,no,rest transition laydown prone
+UAL2_Source,Universal Animation Library 2,Idle_FoldArms,yes,no,no,angry foldarms waiting stance confident
+UAL2_Source,Universal Animation Library 2,Idle_Lantern,yes,no,no,idle lantern light holding torch
+UAL2_Source,Universal Animation Library 2,Idle_No,yes,no,no,idle gesture no disagree shake
+UAL2_Source,Universal Animation Library 2,Idle_Rail,yes,no,no,idle rail lean waiting casual
+UAL2_Source,Universal Animation Library 2,Idle_Rail_Call,yes,no,no,idle rail call gesture lean
+UAL2_Source,Universal Animation Library 2,Idle_Shield,yes,no,no,combat shield idle defensive hold
+UAL2_Source,Universal Animation Library 2,Idle_Shield_Break,yes,no,no,combat shield break stagger reaction parry
+UAL2_Source,Universal Animation Library 2,Idle_TalkingPhone,yes,no,no,idle phone talking conversation gesture
+UAL2_Source,Universal Animation Library 2,JogToFlip,no,no,no,acrobatic frontflip transition parkour jog
+UAL2_Source,Universal Animation Library 2,KipUp,no,no,no,acrobatic kipup getup kickup ground
+UAL2_Source,Universal Animation Library 2,LayToIdle,yes,no,no,rest transition standup prone
+UAL2_Source,Universal Animation Library 2,LiftAir_Fall,no,no,yes,aerial lift fall helpless
+UAL2_Source,Universal Animation Library 2,LiftAir_Fall_Impact,no,no,no,aerial lift fall impact land
+UAL2_Source,Universal Animation Library 2,LiftAir_Fall_RM,no,yes,no,aerial lift fall helpless rootmotion
+UAL2_Source,Universal Animation Library 2,LiftAir_Hit_L,no,no,no,aerial lift hit left reaction
+UAL2_Source,Universal Animation Library 2,LiftAir_Hit_R,no,no,no,aerial lift hit right reaction
+UAL2_Source,Universal Animation Library 2,LiftAir_Idle,no,no,no,aerial lift idle helpless grabbed
+UAL2_Source,Universal Animation Library 2,LiftAir_RM,no,yes,no,aerial lift grabbed helpless rootmotion
+UAL2_Source,Universal Animation Library 2,Melee_Combo,no,no,no,combat melee combo unarmed punch
+UAL2_Source,Universal Animation Library 2,Melee_Hook,yes,no,no,combat melee hook punch unarmed
+UAL2_Source,Universal Animation Library 2,Melee_Hook_Rec,yes,no,no,combat melee hook recovery unarmed
+UAL2_Source,Universal Animation Library 2,Melee_Knee,no,no,no,combat melee knee strike unarmed
+UAL2_Source,Universal Animation Library 2,Melee_Knee_Rec,no,no,no,combat melee knee recovery unarmed
+UAL2_Source,Universal Animation Library 2,Melee_Uppercut,no,no,no,combat melee uppercut punch unarmed
+UAL2_Source,Universal Animation Library 2,Mining,no,no,no,mining pickaxe dig work gather
+UAL2_Source,Universal Animation Library 2,MonsterTransformation,no,no,no,transformation monster morph werewolf scream
+UAL2_Source,Universal Animation Library 2,NinjaJump_Double,no,no,no,locomotion ninja doublejump aerial movement spiderman
+UAL2_Source,Universal Animation Library 2,NinjaJump_Idle,yes,no,no,locomotion ninja jump idle aerial spiderman
+UAL2_Source,Universal Animation Library 2,NinjaJump_Land,yes,no,no,locomotion ninja jump land movement spiderman
+UAL2_Source,Universal Animation Library 2,NinjaJump_Start,yes,no,no,locomotion ninja jump start movement spiderman
+UAL2_Source,Universal Animation Library 2,OverhandThrow,yes,no,no,combat throw overhand grenade projectile
+UAL2_Source,Universal Animation Library 2,SafetyVault_RM,no,yes,no,parkour vault safety obstacle rootmotion
+UAL2_Source,Universal Animation Library 2,Shield_Dash_RM,yes,yes,no,combat shield dash charge rootmotion
+UAL2_Source,Universal Animation Library 2,Shield_OneShot,yes,no,no,combat shield bash attack melee dash
+UAL2_Source,Universal Animation Library 2,Slide,yes,no,no,movement slide crouch fast ground
+UAL2_Source,Universal Animation Library 2,Slide_Exit,yes,no,no,movement slide exit transition ground
+UAL2_Source,Universal Animation Library 2,Slide_Start,yes,no,no,movement slide start transition ground
+UAL2_Source,Universal Animation Library 2,Sprint_Shield,no,no,no,locomotion sprint shield run defensive
+UAL2_Source,Universal Animation Library 2,StepUp_RM,no,yes,no,parkour stepup climb obstacle rootmotion
+UAL2_Source,Universal Animation Library 2,Surprise,no,no,no,emotion surprise shocked gesture reaction
+UAL2_Source,Universal Animation Library 2,SwordLight_C_Rec,no,no,no,combat sword light recovery weapon
+UAL2_Source,Universal Animation Library 2,Sword_Aerial_A,no,no,no,combat sword aerial attack jump weapon
+UAL2_Source,Universal Animation Library 2,Sword_Aerial_A_Rec,no,no,no,combat sword aerial recovery weapon
+UAL2_Source,Universal Animation Library 2,Sword_Aerial_B,no,no,no,combat sword aerial attack jump weapon
+UAL2_Source,Universal Animation Library 2,Sword_Aerial_Combo,no,no,no,combat sword aerial combo jump weapon
+UAL2_Source,Universal Animation Library 2,Sword_Aerial_Idle,no,no,no,combat sword aerial idle jump weapon
+UAL2_Source,Universal Animation Library 2,Sword_Block,yes,no,no,combat sword block defensive weapon
+UAL2_Source,Universal Animation Library 2,Sword_Dash_RM,yes,yes,no,combat sword dash charge weapon rootmotion
+UAL2_Source,Universal Animation Library 2,Sword_GroundPound_RM,no,yes,no,combat sword groundpound slam weapon rootmotion
+UAL2_Source,Universal Animation Library 2,Sword_Heavy_A,no,no,no,combat sword heavy attack weapon
+UAL2_Source,Universal Animation Library 2,Sword_Heavy_A_Rec,no,no,no,combat sword heavy recovery weapon
+UAL2_Source,Universal Animation Library 2,Sword_Heavy_B,no,no,no,combat sword heavy attack weapon
+UAL2_Source,Universal Animation Library 2,Sword_Heavy_B_Rec,no,no,no,combat sword heavy recovery weapon
+UAL2_Source,Universal Animation Library 2,Sword_Heavy_C,no,no,no,combat sword heavy attack weapon
+UAL2_Source,Universal Animation Library 2,Sword_Heavy_C_Rec,no,no,no,combat sword heavy recovery weapon
+UAL2_Source,Universal Animation Library 2,Sword_Heavy_Combo,no,no,no,combat sword heavy combo weapon
+UAL2_Source,Universal Animation Library 2,Sword_Heavy_D,no,no,no,combat sword heavy attack weapon
+UAL2_Source,Universal Animation Library 2,Sword_Light_A,no,no,no,combat sword light attack weapon
+UAL2_Source,Universal Animation Library 2,Sword_Light_A_Rec,no,no,no,combat sword light recovery weapon
+UAL2_Source,Universal Animation Library 2,Sword_Light_B,no,no,no,combat sword light attack weapon
+UAL2_Source,Universal Animation Library 2,Sword_Light_B_Rec,no,no,no,combat sword light recovery weapon
+UAL2_Source,Universal Animation Library 2,Sword_Light_C,no,no,no,combat sword light attack weapon
+UAL2_Source,Universal Animation Library 2,Sword_Light_Combo,no,no,no,combat sword light combo weapon
+UAL2_Source,Universal Animation Library 2,Sword_Light_D,no,no,no,combat sword light attack weapon
+UAL2_Source,Universal Animation Library 2,Sword_Regular_A,yes,no,no,combat sword regular attack weapon
+UAL2_Source,Universal Animation Library 2,Sword_Regular_A_Rec,yes,no,no,combat sword regular recovery weapon
+UAL2_Source,Universal Animation Library 2,Sword_Regular_B,yes,no,no,combat sword regular attack weapon
+UAL2_Source,Universal Animation Library 2,Sword_Regular_B_Rec,yes,no,no,combat sword regular recovery weapon
+UAL2_Source,Universal Animation Library 2,Sword_Regular_C,yes,no,no,combat sword regular attack weapon
+UAL2_Source,Universal Animation Library 2,Sword_Regular_Combo,yes,no,no,combat sword regular combo weapon
+UAL2_Source,Universal Animation Library 2,Sword_UpperCut_RM,no,yes,no,combat sword uppercut launch weapon rootmotion
+UAL2_Source,Universal Animation Library 2,TreeChopping,yes,no,no,woodcutting axe chop tree work
+UAL2_Source,Universal Animation Library 2,Turn180_L_RM,no,yes,no,movement turn rotate left pivot rootmotion
+UAL2_Source,Universal Animation Library 2,Turn180_R_RM,no,yes,no,movement turn rotate right pivot rootmotion
+UAL2_Source,Universal Animation Library 2,Walk_Bwd,no,no,no,locomotion walk backward movement
+UAL2_Source,Universal Animation Library 2,Walk_Bwd_L,no,no,no,locomotion walk backward left movement
+UAL2_Source,Universal Animation Library 2,Walk_Bwd_R,no,no,no,locomotion walk backward right movement
+UAL2_Source,Universal Animation Library 2,Walk_Carry,yes,no,no,locomotion walk carry holding movement
+UAL2_Source,Universal Animation Library 2,Walk_Fwd,no,no,no,locomotion walk forward movement
+UAL2_Source,Universal Animation Library 2,Walk_Fwd_L,no,no,no,locomotion walk forward left movement
+UAL2_Source,Universal Animation Library 2,Walk_Fwd_R,no,no,no,locomotion walk forward right movement
+UAL2_Source,Universal Animation Library 2,Walk_L,no,no,no,locomotion walk strafe left movement
+UAL2_Source,Universal Animation Library 2,Walk_R,no,no,no,locomotion walk strafe right movement
+UAL2_Source,Universal Animation Library 2,WallRun_Jump_L,no,no,no,parkour wallrun jump left aerial
+UAL2_Source,Universal Animation Library 2,WallRun_Jump_R,no,no,no,parkour wallrun jump right aerial
+UAL2_Source,Universal Animation Library 2,WallRun_L,no,no,no,parkour wallrun left movement
+UAL2_Source,Universal Animation Library 2,WallRun_R,no,no,no,parkour wallrun right movement
+UAL2_Source,Universal Animation Library 2,Yes,yes,no,no,gesture yes agree nod affirmative
+UAL2_Source,Universal Animation Library 2,Zombie_Bite,no,no,no,zombie bite attack undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Idle,yes,no,no,zombie idle standing undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Run_Bwd,no,no,no,zombie run backward undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Run_Bwd_L,no,no,no,zombie run backward left undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Run_Bwd_R,no,no,no,zombie run backward right undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Run_Fwd,no,no,no,zombie run forward undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Run_Fwd_L,no,no,no,zombie run forward left undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Run_Fwd_R,no,no,no,zombie run forward right undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Run_L,no,no,no,zombie run strafe left undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Run_R,no,no,no,zombie run strafe right undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Scratch,yes,no,no,zombie scratch attack undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Spawn,no,no,no,zombie spawn emerge undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Walk_Bwd,no,no,no,zombie walk backward undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Walk_Bwd_L,no,no,no,zombie walk backward left undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Walk_Bwd_R,no,no,no,zombie walk backward right undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Walk_Fwd,yes,no,no,zombie walk forward undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Walk_Fwd_L,no,no,no,zombie walk forward left undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Walk_Fwd_R,no,no,no,zombie walk forward right undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Walk_L,no,no,no,zombie walk strafe left undead enemy
+UAL2_Source,Universal Animation Library 2,Zombie_Walk_R,no,no,no,zombie walk strafe right undead enemy
