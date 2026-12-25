@@ -80,6 +80,29 @@ def count(findings: List[Finding], level: str) -> int:
     return sum(1 for finding in findings if finding.level == level)
 
 
+# What kind of move a row is. The table has no column for this, so the tool goes by the
+# numbers a row uses and, for light and heavy, by the row's name.
+
+def is_shot(row: MoveRow) -> bool:
+    """A row is a shot when it has a shot speed, a range or damage."""
+    return row.get("ProjectileSpeed") > 0 or row.get("MaxRange") > 0 or row.get("Damage") > 0
+
+
+def is_dash(row: MoveRow) -> bool:
+    """A row is a dash when it has a dash distance or a dash duration."""
+    return row.get("DashDistance") > 0 or row.get("DashDuration") > 0
+
+
+def weight(row: MoveRow) -> Optional[str]:
+    """'light' or 'heavy' for rows whose names begin with those words, otherwise None."""
+    lowered = row.name.lower()
+    if lowered.startswith("light"):
+        return "light"
+    if lowered.startswith("heavy"):
+        return "heavy"
+    return None
+
+
 def to_float32(value: Fraction) -> float:
     """The value as the game stores it: a 32-bit float."""
     import struct

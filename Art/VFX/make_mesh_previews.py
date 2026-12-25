@@ -180,21 +180,29 @@ class Renderer:
             links.new(emission.outputs[0], mix.inputs[2])
             links.new(mix.outputs[0], out.inputs["Surface"])
 
-    def debug_material(self):
-        """The UV debug texture, unlit."""
+    def debug_material(self, repeats_v=1):
+        """The UV debug texture, unlit, repeated ``repeats_v`` times across V."""
         mat, nodes, links = self.material("Preview_Debug")
         uv = nodes.new("ShaderNodeUVMap")
         uv.uv_map = self.mm.UV_LAYER
+        mapping = nodes.new("ShaderNodeMapping")
+        mapping.inputs["Scale"].default_value = (1.0, float(repeats_v), 1.0)
+        links.new(uv.outputs["UV"], mapping.inputs["Vector"])
         tex = nodes.new("ShaderNodeTexImage")
         tex.image = self.image("T_VFX_DebugFlow_M")
-        tex.interpolation = "Closest"
-        links.new(uv.outputs["UV"], tex.inputs["Vector"])
+        tex.extension = "REPEAT"
+        links.new(mapping.outputs["Vector"], tex.inputs["Vector"])
         self._emission_output(nodes, links, tex.outputs["Color"], None)
         return mat
 
     def fx_material(self, texture, tile_u, tile_v, erosion, pan_u=0.0, color=(0.82, 0.82, 0.82),
-                    brightness=0.6, rim=0.9, edge_width=0.08):
-        """Stand-in for the master material: mask = noise x vertex alpha; cut where mask < erosion."""
+                    brightness=0.6, rim=0.9, edge_width=0.08, vertex_fade=1.0):
+        """Stand-in for the master material, with the same arithmetic as the recipe:
+
+            threshold = (erosion + (1 - vertex alpha) * vertex_fade) * 1.02
+            kept      = noise - threshold          (the pixel is drawn where kept >= 0)
+            rim       = (1 - clamp(kept / edge_width)) * clamp(threshold / edge_width)
+        """
         mat, nodes, links = self.material("Preview_FX")
         uv = nodes.new("ShaderNodeUVMap")
         uv.uv_map = self.mm.UV_LAYER
@@ -208,29 +216,39 @@ class Renderer:
         links.new(mapping.outputs["Vector"], tex.inputs["Vector"])
         vcol = nodes.new("ShaderNodeVertexColor")
         vcol.layer_name = self.mm.COLOR_LAYER
-        mask = nodes.new("ShaderNodeMath")
-        mask.operation = "MULTIPLY"
-        links.new(tex.outputs["Color"], mask.inputs[0])
-        links.new(vcol.outputs["Alpha"], mask.inputs[1])
+        threshold = nodes.new("ShaderNodeMath")
+        threshold.operation = "MULTIPLY_ADD"             # alpha * (-1.02 fade) + 1.02 (erosion + fade)
+        links.new(vcol.outputs["Alpha"], threshold.inputs[0])
+        threshold.inputs[1].default_value = -1.02 * vertex_fade
+        threshold.inputs[2].default_value = 1.02 * (erosion + vertex_fade)
         kept = nodes.new("ShaderNodeMath")
         kept.operation = "SUBTRACT"
-        links.new(mask.outputs[0], kept.inputs[0])
-        kept.inputs[1].default_value = erosion
+        links.new(tex.outputs["Color"], kept.inputs[0])
+        links.new(threshold.outputs[0], kept.inputs[1])
         keep = nodes.new("ShaderNodeMath")
         keep.operation = "GREATER_THAN"
         links.new(kept.outputs[0], keep.inputs[0])
-        keep.inputs[1].default_value = 0.004
-        # Bright rim at the erosion front: 1 - clamp(kept / edge_width)
-        ramp = nodes.new("ShaderNodeMath")
-        ramp.operation = "DIVIDE"
-        ramp.use_clamp = True
-        links.new(kept.outputs[0], ramp.inputs[0])
-        ramp.inputs[1].default_value = edge_width
+        keep.inputs[1].default_value = -1e-6
+        near_front = nodes.new("ShaderNodeMath")         # 1 - clamp(kept / edge_width), as (kept * -1/w) + 1
+        near_front.operation = "MULTIPLY_ADD"
+        near_front.use_clamp = True
+        links.new(kept.outputs[0], near_front.inputs[0])
+        near_front.inputs[1].default_value = -1.0 / edge_width
+        near_front.inputs[2].default_value = 1.0
+        eroding = nodes.new("ShaderNodeMath")            # clamp(threshold / edge_width)
+        eroding.operation = "DIVIDE"
+        eroding.use_clamp = True
+        links.new(threshold.outputs[0], eroding.inputs[0])
+        eroding.inputs[1].default_value = edge_width
+        rim_amount = nodes.new("ShaderNodeMath")
+        rim_amount.operation = "MULTIPLY"
+        links.new(near_front.outputs[0], rim_amount.inputs[0])
+        links.new(eroding.outputs[0], rim_amount.inputs[1])
         strength = nodes.new("ShaderNodeMath")
-        strength.operation = "MULTIPLY_ADD"              # (ramp * -rim) + (brightness + rim)
-        links.new(ramp.outputs[0], strength.inputs[0])
-        strength.inputs[1].default_value = -rim
-        strength.inputs[2].default_value = brightness + rim
+        strength.operation = "MULTIPLY_ADD"              # rim_amount * rim + brightness
+        links.new(rim_amount.outputs[0], strength.inputs[0])
+        strength.inputs[1].default_value = rim
+        strength.inputs[2].default_value = brightness
         self._emission_output(nodes, links, None, strength.outputs[0], keep.outputs[0], color=color)
         return mat
 
@@ -239,7 +257,9 @@ class Renderer:
         mat, nodes, links = self.material("Preview_Facets")
         vcol = nodes.new("ShaderNodeVertexColor")
         vcol.layer_name = self.mm.COLOR_LAYER
-        self._emission_output(nodes, links, vcol.outputs["Color"], None)
+        dim = nodes.new("ShaderNodeValue")
+        dim.outputs[0].default_value = 0.8               # keeps the lightest facets below pure white
+        self._emission_output(nodes, links, vcol.outputs["Color"], dim.outputs[0])
         return mat
 
     def flat_material(self, color, name="Preview_Flat"):
@@ -380,11 +400,21 @@ class Renderer:
         print(f"rendered {cell_id}")
 
     # -- the cells --------------------------------------------------------
-    def mesh_cell(self, name, sheet, material):
+    def mesh_cell(self, name, sheet):
         data = self.kit[name]
         lo, hi = data.bounds()
         self.new_scene(CELL)
-        mat = material()
+        repeats = 1
+        if sheet == "06":
+            # On meshes that wrap around an axis one copy of the debug texture would be
+            # stretched right round, so repeat it until its squares are roughly square.
+            if data.closed_v:
+                along, across = data.uv_scale()
+                repeats = max(1, int(round(across / along)))
+            mat = self.debug_material(repeats)
+        else:
+            look = ERODED_LOOK[name]
+            mat = self.fx_material(look[0], look[1], look[2], look[3], pan_u=look[4])
         self.add_mesh(name, mat)
         floor_z = min(0.0, float(lo[2]) / 100.0)
         self.add_floor(floor_z)
@@ -402,6 +432,7 @@ class Renderer:
             "flow": data.flow,
             "fade": data.fade,
             "purpose": data.purpose,
+            "debug_repeats_v": repeats,
             "pivot_px": self.project(cam, (0, 0, 0)),
             "bar_px": self.project(cam, bar_mid),
         }
@@ -437,8 +468,8 @@ class Renderer:
         # Cone turned round (yaw 180 degrees): tip ahead of the core, opening backwards around it.
         self.add_mesh("SM_VFX_Cone", shell, location=(0.26, 0, height), scale=(0.7, 0.5, 0.5), rotation=(0, 0, 180))
         self.add_floor(0.0)
-        bar_mid = self.add_scale_bar((-1.0, -0.55), 0.0)
-        cam = self.add_camera((-0.62, 0.0, 0.72), 3.0)
+        bar_mid = self.add_scale_bar((-1.0, -0.5), 0.0)
+        cam = self.add_camera((-0.55, -0.1, 0.72), 2.5)
         info = {
             "title": "Placeholder shot (flying forward, 120 cm above the ground)",
             "lines": ["Gameplay layer (white): SM_VFX_SphereCore scaled to the hit size, 30 cm across here.",
@@ -450,7 +481,8 @@ class Renderer:
 
     def assembly_impact(self, sheet):
         self.new_scene(CELL_ASSEMBLY)
-        ring = self.fx_material("T_VFX_NoiseSoft_M", 1, 3, 0.0, color=GAMEPLAY, brightness=1.0, rim=0.0)
+        # The straight ramp as the mask: erosion 0.7 keeps only the outer part of the band, a thin crisp rim.
+        ring = self.fx_material("T_VFX_GradLinear_M", 1, 1, 0.70, color=GAMEPLAY, brightness=1.0, rim=0.0)
         dome = self.fx_material("T_VFX_NoiseCells_M", 1, 3, 0.52, color=DECOR)
         burst = self.fx_material("T_VFX_NoiseSharp_M", 1, 1, 0.34, color=DECOR)
         facets = self.facet_material()
@@ -473,7 +505,8 @@ class Renderer:
         cam = self.add_camera((0.0, -0.05, 0.42), 3.5)
         info = {
             "title": "Placeholder impact (on the ground, part-way through its life)",
-            "lines": ["Gameplay layer (white): SM_VFX_Ring scaled to the damage radius, 120 cm here.",
+            "lines": ["Gameplay layer (white): SM_VFX_Ring scaled to the damage radius, 120 cm here, thinned to a "
+                      "rim with T_VFX_GradLinear_M as its mask.",
                       "Decoration (blue and grey): SM_VFX_Dome eroding with cell noise, five SM_VFX_BurstCross, "
                       "and the six debris pieces as mesh particles."],
             "bar_px": self.project(cam, bar_mid),
@@ -482,7 +515,7 @@ class Renderer:
 
     def assembly_windup(self, sheet):
         self.new_scene(CELL_ASSEMBLY)
-        rim = self.fx_material("T_VFX_NoiseSoft_M", 1, 3, 0.0, color=GAMEPLAY, brightness=1.0, rim=0.0)
+        rim = self.fx_material("T_VFX_GradLinear_M", 1, 1, 0.70, color=GAMEPLAY, brightness=1.0, rim=0.0)
         fill = self.fx_material("T_VFX_NoiseSoft_M", 1, 3, 0.0, color=GAMEPLAY, brightness=0.16, rim=0.0)
         helix = self.fx_material("T_VFX_NoiseStreak_M", 2, 1, 0.22, color=DECOR)
         tube = self.fx_material("T_VFX_NoiseStreak_M", 1, 3, 0.62, pan_u=0.2, color=DECOR)
@@ -496,8 +529,8 @@ class Renderer:
         cam = self.add_camera((0.0, -0.05, 0.86), 3.5)
         info = {
             "title": "Placeholder wind-up tell (around a 180 cm stand-in figure)",
-            "lines": ["Gameplay layer (white): SM_VFX_Disc and SM_VFX_Ring as a ground marker with the radius of the "
-                      "coming attack, 110 cm here.",
+            "lines": ["Gameplay layer (white and grey): a dim SM_VFX_Disc and a thin SM_VFX_Ring rim as a ground marker "
+                      "with the radius of the coming attack, 110 cm here.",
                       "Decoration (blue): SM_VFX_Helix climbing round the figure and a faint, heavily eroded SM_VFX_Tube."],
             "bar_px": self.project(cam, bar_mid),
         }
@@ -505,11 +538,9 @@ class Renderer:
 
     def run(self):
         os.makedirs(self.cells_dir, exist_ok=True)
-        for name in FLOW_MESHES:
-            self.mesh_cell(name, "06", self.debug_material)
-        for name in FLOW_MESHES:
-            look = ERODED_LOOK[name]
-            self.mesh_cell(name, "07", lambda look=look: self.fx_material(look[0], look[1], look[2], look[3], pan_u=look[4]))
+        for sheet in ("06", "07"):
+            for name in FLOW_MESHES:
+                self.mesh_cell(name, sheet)
         self.debris_cell("07")
         self.assembly_shot("08")
         self.assembly_impact("08")
@@ -588,6 +619,7 @@ def compose(cells_dir, out_dir, textures_dir):
                  "Arrows point the way U grows: the direction a panning texture travels. They get brighter towards U = 1.",
                  "White bar: U = 0, where the flow starts.",
                  "Solid line: V = 0. Dashed line: V = 1.",
+                 "On round meshes it is repeated around the axis so the arrows stay readable.",
                  ]
         ty = py + 16
         for line in lines:
@@ -595,16 +627,15 @@ def compose(cells_dir, out_dir, textures_dir):
                 sheet.draw.text((x + 184, ty), part, font=tp.F_NOTE, fill=tp.TEXT)
                 ty += 18
             ty += 5
-        ty = py + 186
+        ty = max(ty, py + 180) + 6
         sheet.draw.ellipse([x + 20, ty + 2, x + 32, ty + 14], fill=amber, outline=(20, 20, 20))
         sheet.draw.text((x + 44, ty), "Amber dot: the pivot, the point the mesh is placed by.", font=tp.F_NOTE, fill=tp.TEXT)
         ty += 26
         sheet.draw.line([x + 16, ty + 9, x + 36, ty + 9], fill=amber, width=4)
         sheet.draw.text((x + 44, ty), "Amber bar: 100 cm, lying on the floor, pointing forward.", font=tp.F_NOTE, fill=tp.TEXT)
         ty += 26
-        more = ["Floor squares are 50 cm. Every picture uses the same camera and the same scale, with no perspective.",
-                "Axes are Unreal's: X forward, Y right, Z up. Back faces are drawn darker.",
-                "Meshes are 100 cm across or long, so scale 1.0 in Unreal means one metre."]
+        more = ["Floor squares are 50 cm. Same camera and scale in every picture; no perspective.",
+                "Axes are Unreal's: X forward, Y right, Z up. Back faces are drawn darker."]
         for line in more:
             for part in tp.wrap_lines(sheet.draw, line, tp.F_NOTE, w - 32):
                 sheet.draw.text((x + 16, ty), part, font=tp.F_NOTE, fill=tp.TEXT)
@@ -617,7 +648,8 @@ def compose(cells_dir, out_dir, textures_dir):
         "Effects kit: meshes and their UV flow",
         "Eleven effect meshes, each wearing the UV debug texture. U runs along the flow (the way a texture will scroll), "
         "V runs across it or around the axis; both go from 0 to 1 once over the whole mesh.",
-        lambda c: [size_text(c), c["flow"]],
+        lambda c: [size_text(c), c["flow"]] + ([f"Debug texture repeated {c['debug_repeats_v']} times around."]
+                                               if c.get("debug_repeats_v", 1) > 1 else []),
         extra_cell=legend)]
 
     # ---- sheet 07: eroded look -------------------------------------------

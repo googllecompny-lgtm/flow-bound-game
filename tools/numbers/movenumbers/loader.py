@@ -355,22 +355,32 @@ def _last_call_argument(stripped: str, callee_pattern: str) -> Optional[str]:
     return arguments[-1] if arguments else None
 
 
-def load(root: Optional[Path] = None, csv_path: Optional[Path] = None) -> Inputs:
-    """Reads every input. Missing optional files are recorded, not raised."""
+def load(root: Optional[Path] = None, csv_path: Optional[Path] = None,
+         overrides: Optional[Dict[str, Path]] = None) -> Inputs:
+    """Reads every input. Missing optional files are recorded, not raised.
+
+    ``csv_path`` reads another copy of the table. ``overrides`` does the same for
+    any other input: it maps a key of ``paths.INPUT_FILES`` to the file to read instead.
+    """
     root = Path(root) if root is not None else paths.default_root()
     inputs = Inputs(root=root)
 
     for key, relative in paths.INPUT_FILES.items():
         inputs.files[key] = _read_file(root, key, relative)
+    replaced: Dict[str, Path] = dict(overrides or {})
     if csv_path is not None:
-        csv_path = Path(csv_path)
-        shown = str(csv_path)
+        replaced["csv"] = Path(csv_path)
+    for key, other in replaced.items():
+        if key not in paths.INPUT_FILES:
+            raise KeyError("unknown input '%s'" % key)
+        other = Path(other)
+        shown = str(other)
         try:
-            shown = csv_path.resolve().relative_to(root.resolve()).as_posix()
+            shown = other.resolve().relative_to(root.resolve()).as_posix()
         except ValueError:
             pass
-        inputs.files["csv"] = _read_file(csv_path.parent, "csv", csv_path.name)
-        inputs.files["csv"].relative = shown
+        inputs.files[key] = _read_file(other.parent, key, other.name)
+        inputs.files[key].relative = shown
 
     stripped = {key: cpptext.strip_comments(item.text) for key, item in inputs.files.items()
                 if item.exists and item.relative.endswith((".h", ".cpp"))}

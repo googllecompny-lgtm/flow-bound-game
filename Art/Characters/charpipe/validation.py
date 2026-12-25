@@ -442,7 +442,7 @@ def _check_meshes(report, scene, arm_obj, deform_names, options):
                             % (len(meshes), height_cm, scene.unit_settings.scale_length))
         if not rules.MIN_PLAUSIBLE_HEIGHT_CM <= height_cm <= rules.MAX_PLAUSIBLE_HEIGHT_CM:
             report.add(ERROR, "height",
-                       "The character would be %.4g cm tall in Unreal (plausible: %.0f to %.0f cm). The scene's "
+                       "The character would be %.1f cm tall in Unreal (plausible: %.0f to %.0f cm). The scene's "
                        "Unit Scale is %.4g; the size and the unit do not fit together."
                        % (height_cm, rules.MIN_PLAUSIBLE_HEIGHT_CM, rules.MAX_PLAUSIBLE_HEIGHT_CM,
                           scene.unit_settings.scale_length),

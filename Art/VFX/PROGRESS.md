@@ -12,9 +12,10 @@ Rewritten after every finished step, so the next person or agent can pick up if 
 
 - **Mesh builder and export.** `<python with bpy> Art/VFX/make_meshes.py` writes 17 FBX files to `Art/Export/VFX/`, `Art/Source/VFX/VFX_Kit.blend` and `reports/meshes.json`. All 17 files pass both read-back checks (raw FBX parse: centimetres, node scale 1, predicted Unreal size equals the authored size; import into an empty Blender scene: every corner's position, UV, colour and normal matches). Not checked inside Unreal Engine.
 
+- **Mesh previews.** `<python with bpy> Art/VFX/make_mesh_previews.py` renders 26 small pictures with Cycles on the CPU (about 2 minutes) and writes `vfx_06_meshes_uv_flow.jpg`, `vfx_07_meshes_eroded.jpg` and `vfx_08_placeholder_assembly.jpg`. All were looked at. The preview material uses the same arithmetic as the recipe that goes into the document: threshold = erosion + (1 - vertex alpha), pixel kept where noise >= threshold.
+
 ## Next, in this order
 
-3. Mesh renders with Cycles on CPU (`make_mesh_previews.py`): UV-flow sheet, eroded-material sheet, placeholder assembly sheet.
 4. `docs/art/vfx-kit.md` and `Art/VFX/README.md`.
 
 ## Known problems

@@ -117,7 +117,8 @@ def look_at(obj, target):
 def add_ortho_camera(scene, location, target, width_m, resolution):
     cam = bpy.data.cameras.new(scene.name + "_Cam")
     cam.type = 'ORTHO'
-    cam.ortho_scale = width_m
+    # Blender's orthographic scale is the size of the longer side of the picture.
+    cam.ortho_scale = width_m * max(1.0, resolution[1] / resolution[0])
     cam.clip_start, cam.clip_end = 0.1, 200.0
     obj = bpy.data.objects.new(cam.name, cam)
     obj.location = location
@@ -385,8 +386,200 @@ def image_turnaround(ctx):
     return scene
 
 
+def _ghost_material():
+    return flat_material("PV_Ghost", (0.55, 0.55, 0.55), emission=False, alpha=0.30)
+
+
+def _leader(scene, start, end, thickness=0.004):
+    """A thin horizontal or vertical guide line between two points of the front plane."""
+    (x0, z0), (x1, z1) = start, end
+    add_box(scene, "Leader", ((x0 + x1) / 2, -0.6, (z0 + z1) / 2),
+            (max(abs(x1 - x0), thickness), 0.002, max(abs(z1 - z0), thickness)), GUIDE_COLOUR)
+
+
+def image_skeleton(ctx):
+    arm_obj, mesh_obj, source = ctx["arm"], ctx["mesh"], ctx["source_scene"]
+    scene = new_studio_scene("PV_Skeleton", ctx["samples"])
+    add_sun(scene)
+    rest = posed_bone_matrices(source, arm_obj, None, 0)
+    views = [("FRONT (character faces the camera)", 0.0, 0.0), ("LEFT SIDE (character faces left)", -90.0, 2.75)]
+    for label, turn, x in views:
+        ghost = posed_copy(scene, source, arm_obj, mesh_obj, None, 0, "Ghost", (x, 0, 0), turn, _ghost_material())
+        ghost.visible_shadow = False
+        add_bone_shapes(scene, rest, placement((x, -0.5, 0), turn))
+        add_bone_axes(scene, rest, placement((x, -0.55, 0), turn))
+        add_label(scene, label, (x, 0, -0.16), size=0.085)
+
+    # Names: the centre bones and the character's left side (the right side mirrors it with _r).
+    heads = {name: matrix.translation for name, (matrix, _length) in rest.items()}
+    centre = [("head", 1.70), ("neck_01", 1.56), ("spine_03", 1.33), ("spine_02", 1.24), ("spine_01", 1.12),
+              ("pelvis", 1.01)]
+    for name, z in centre:      # heights chosen to stay clear of the arm
+        _leader(scene, (-0.42, z), (-0.03, z))
+        add_label(scene, name, (-0.45, 0, z), size=0.062, align='RIGHT')
+    arm = [("clavicle_l", 0.115, 1.86), ("upperarm_l", 0.34, 1.76), ("lowerarm_l", 0.61, 1.86), ("hand_l", 0.835, 1.76)]
+    for name, x, label_z in arm:
+        _leader(scene, (x, 1.47), (x, label_z - 0.05))
+        add_label(scene, name, (x, 0, label_z), size=0.062)
+    leg = [("thigh_l", 0.72), ("calf_l", 0.30), ("foot_l", 0.10), ("ball_l", 0.02)]
+    for name, z in leg:
+        x = heads[name].x
+        _leader(scene, (x + 0.07, z), (0.50, z))
+        add_label(scene, name, (0.53, 0, z), size=0.062, align='LEFT')
+    _leader(scene, (-0.42, 0.0), (-0.02, 0.0))
+    add_label(scene, "root (at the origin)", (-0.45, 0, 0.0), size=0.062, align='RIGHT', colour=ROOT_COLOUR)
+
+    left, right = -1.45, 4.05
+    add_height_ruler(scene, 3.50, 0.0, label_side=1)
+    add_label(scene, "TEST skeleton of the placeholder mannequin: 23 deform bones under one root.  Not the game's skeleton.",
+              ((left + right) / 2, 0, 2.17), size=0.08)
+    add_label(scene, "Bone axes at each joint:  red = X,  green = Y (along the bone),  blue = Z (to the front; up for feet and toes).  "
+                     "Names shown for the centre and the left side; the right side ends in _r.",
+              ((left + right) / 2, 0, 2.04), size=0.062)
+    width = right - left
+    resolution = (1600, 760)
+    height = width * resolution[1] / resolution[0]
+    top = 2.27
+    add_ortho_camera(scene, ((left + right) / 2, -20.0, top - height / 2), ((left + right) / 2, 0.0, top - height / 2),
+                     width, resolution)
+    return scene
+
+
+def image_limb_sweep(ctx):
+    import textwrap
+    arm_obj, mesh_obj, source = ctx["arm"], ctx["mesh"], ctx["source_scene"]
+    action = ctx["actions"][mannequin.CLIP_LIMB_SWEEP]
+    scene = new_studio_scene("PV_LimbSweep", ctx["samples"])
+    add_sun(scene)
+    columns, cell, row_height = 4, 1.95, 3.05
+    beats = list(zip(mannequin.sweep_frames(), mannequin.SWEEP_BEATS))
+    for index, ((label, _start, peak, _end), beat) in enumerate(beats):
+        column, row = index % columns, index // columns
+        x, z = column * cell, -row * row_height
+        posed_copy(scene, source, arm_obj, mesh_obj, action, peak, "Beat_" + label, (x, 0, z), -38.0)
+        add_level_line(scene, x - 0.8, x + 0.8, 0.9, z)
+        add_label(scene, "%d  %s  (frame %d)" % (index + 1, label, peak), (x, 0, z - 0.15), size=0.10)
+        add_label(scene, "\n".join(textwrap.wrap(beat[1], 36)), (x, 0, z - 0.40), size=0.075, colour=(0.15, 0.15, 0.15))
+    left, right = -cell / 2 - 0.05, (columns - 0.5) * cell + 0.05
+    top = 2.92
+    add_label(scene, "Limb-sweep test clip: the peak of each of its 12 beats, seen three-quarter from the front.",
+              ((left + right) / 2, 0, 2.74), size=0.10)
+    add_label(scene, "After import into Unreal every pose must look like this; a twisted or mirrored limb shows here first.",
+              ((left + right) / 2, 0, 2.58), size=0.085)
+    width = right - left
+    rows = (len(beats) + columns - 1) // columns
+    height = top + (rows - 1) * row_height + 0.72
+    resolution = (1600, int(round(1600 * height / width)))
+    add_ortho_camera(scene, ((left + right) / 2, -30.0, top - height / 2), ((left + right) / 2, 0.0, top - height / 2),
+                     width, resolution)
+    return scene
+
+
+def image_ready_idle(ctx):
+    arm_obj, mesh_obj, source = ctx["arm"], ctx["mesh"], ctx["source_scene"]
+    action = ctx["actions"][mannequin.CLIP_READY_IDLE]
+    scene = new_studio_scene("PV_ReadyIdle", ctx["samples"])
+    add_sun(scene)
+    views = [("FRONT", 0.0, 0.0), ("LEFT SIDE", -90.0, 1.35), ("THREE-QUARTER", -35.0, 2.75),
+             ("BACK THREE-QUARTER", -145.0, 4.20)]
+    for label, turn, x in views:
+        posed_copy(scene, source, arm_obj, mesh_obj, action, 0, "Idle_" + label, (x, 0, 0), turn)
+        add_label(scene, label, (x, 0, -0.14), size=0.09)
+    left, right = -1.50, 5.05
+    add_height_ruler(scene, -0.95, 0.0)
+    add_level_line(scene, -0.95, right, 0.6, 0.0)
+    add_level_line(scene, -0.95, right, 0.6, 1.80, thickness=0.003)
+    add_label(scene, "Ready-idle test clip, frame 0 of 60 (a 2-second loop with a slow breath).  A neutral, symmetric ready pose: "
+                     "a pipeline test, not production animation.",
+              ((left + right) / 2, 0, 2.02), size=0.075)
+    width = right - left
+    resolution = (1600, 590)
+    height = width * resolution[1] / resolution[0]
+    top = 2.14
+    add_ortho_camera(scene, ((left + right) / 2, -20.0, top - height / 2), ((left + right) / 2, 0.0, top - height / 2),
+                     width, resolution)
+    return scene
+
+
+def image_root_motion(ctx):
+    arm_obj, mesh_obj, source = ctx["arm"], ctx["mesh"], ctx["source_scene"]
+    action = ctx["actions"][mannequin.CLIP_ROOT_MOTION]
+    scene = new_studio_scene("PV_RootMotion", ctx["samples"])
+    add_sun(scene)
+    start, end = mannequin.ROOT_MOTION_FRAMES
+    # The clip moves the root along the character's front (-Y). Each copy is turned a quarter
+    # turn so that this direction runs to the right of the picture.
+    for frame in (start, (start + end) // 2, end):
+        posed_copy(scene, source, arm_obj, mesh_obj, action, frame, "Root_%02d" % frame, (0, 0, 0), 90.0)
+        bones = posed_bone_matrices(source, arm_obj, action, frame)
+        root_x = -bones[rules.ROOT_BONE][0].translation.y
+        add_box(scene, "RootMark", (root_x, -0.5, -0.045), (0.035, 0.01, 0.09), ROOT_COLOUR)
+        add_label(scene, "frame %d" % frame, (root_x, 0, 2.02), size=0.10)
+        add_label(scene, "root at %d cm" % round(root_x * 100), (root_x, 0, 1.90), size=0.085, colour=ROOT_COLOUR)
+    # Floor ruler: a tick every 10 cm, a number every 50 cm.
+    add_box(scene, "FloorBar", (1.5, -0.5, 0.0), (3.0, 0.004, 0.012), GUIDE_COLOUR)
+    for cm in range(0, 301, 10):
+        major = cm % 50 == 0
+        add_box(scene, "FloorTick", (cm / 100.0, -0.5, -0.05 if major else -0.025),
+                (0.008 if major else 0.005, 0.004, 0.10 if major else 0.05), GUIDE_COLOUR)
+        if major:
+            add_label(scene, "%d cm" % cm, (cm / 100.0, 0, -0.17), size=0.085)
+    left, right = -0.95, 3.95
+    add_label(scene, "Root-motion test clip: in 30 frames (1 second at 30 frames per second) the root bone travels exactly 300 cm "
+                     "straight ahead at constant speed.",
+              ((left + right) / 2, 0, 2.30), size=0.075)
+    add_label(scene, "Side view; the character faces right.  In Unreal the capsule must end 300 units from where it started.",
+              ((left + right) / 2, 0, 2.18), size=0.075)
+    width = right - left
+    resolution = (1600, 880)
+    height = width * resolution[1] / resolution[0]
+    top = 2.40
+    add_ortho_camera(scene, ((left + right) / 2, -20.0, top - height / 2), ((left + right) / 2, 0.0, top - height / 2),
+                     width, resolution)
+    return scene
+
+
+def image_distance_read(ctx):
+    arm_obj, mesh_obj, source = ctx["arm"], ctx["mesh"], ctx["source_scene"]
+    idle = ctx["actions"][mannequin.CLIP_READY_IDLE]
+    sweep = ctx["actions"][mannequin.CLIP_LIMB_SWEEP]
+    scene = new_studio_scene("PV_Distance", ctx["samples"], background=0.74)
+    add_sun(scene, direction_deg=(50.0, 0.0, 150.0), strength=2.8)
+    # Floor with a line every metre along the view and a number every 2 m.
+    floor = add_box(scene, "Floor", (0, -10, -0.01), (40, 60, 0.02), (0.62, 0.62, 0.62), emission=False)
+    floor.visible_shadow = True
+    for metre in range(0, 21):
+        add_box(scene, "MetreLine", (0, -metre, 0.002), (11.0, 0.02 if metre % 2 else 0.035, 0.004), (0.36, 0.36, 0.36))
+        if metre and metre % 2 == 0 and metre <= 12:
+            # Numbers lie on the floor, on the left of the picture, and grow with distance so they stay readable.
+            add_label(scene, "%d m" % metre, (2.3 + 0.16 * metre, -metre + 0.45, 0.02), size=0.30 + 0.05 * metre,
+                      rotation=(0.0, 0.0, math.pi), colour=(0.12, 0.12, 0.12))
+    # Near: the player's own character, seen from behind its right shoulder (its right is -X).
+    posed_copy(scene, source, arm_obj, mesh_obj, idle, 0, "Near", (0, 0, 0), 0.0)
+    # Far: 12 m ahead, one facing the camera in the ready pose, one side-on with its arms forward.
+    posed_copy(scene, source, arm_obj, mesh_obj, idle, 0, "FarReady", (1.3, -12, 0), 180.0)
+    peak_arms_forward = mannequin.sweep_frames()[0][2]
+    posed_copy(scene, source, arm_obj, mesh_obj, sweep, peak_arms_forward, "FarSide", (-1.5, -12, 0), 90.0)
+    posed_copy(scene, source, arm_obj, mesh_obj, None, 0, "MidTPose", (-3.1, -6, 0), 180.0)
+    text_rotation = (math.radians(90.0), 0.0, math.pi)
+    add_label(scene, "12 m, facing us", (1.3, -12, 2.2), size=0.26, rotation=text_rotation)
+    add_label(scene, "12 m, side-on", (-1.5, -12, 2.2), size=0.26, rotation=text_rotation)
+    add_label(scene, "6 m, T-pose", (-3.1, -6, 2.05), size=0.16, rotation=text_rotation)
+    add_label(scene, "How the placeholder mannequin reads at fighting distance.", (-0.4, -32, 12.6), size=1.25,
+              rotation=text_rotation)
+    add_label(scene, "View from behind the near one's right shoulder; floor lines are 1 m apart.", (-0.4, -32, 10.9),
+              size=1.05, rotation=text_rotation)
+    add_perspective_camera(scene, (-0.62, 2.35, 1.72), (-0.25, -12.0, 1.05), 22.0, (1600, 900))
+    return scene
+
+
 IMAGES = {
     "mannequin_turnaround": image_turnaround,
+    "mannequin_skeleton": image_skeleton,
+    "limb_sweep_strip": image_limb_sweep,
+    "ready_idle": image_ready_idle,
+    "root_motion": image_root_motion,
+    "distance_read": image_distance_read,
 }
 
 

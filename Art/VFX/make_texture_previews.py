@@ -314,11 +314,16 @@ def sheet_flipbook(tex_dir, out_dir, report):
     return sheet.save(os.path.join(out_dir, "vfx_04_flipbook.jpg"))
 
 
-def shade(mask, erosion, edge_width=0.08):
-    """What the master material shows: grey where kept, a brighter rim at the erosion front."""
-    kept = mask - erosion
-    rim = np.clip(1.0 - kept / edge_width, 0.0, 1.0)
-    value = np.where(kept > 0.0, 150.0 + 105.0 * rim, 12.0)
+def shade(noise, threshold, edge_width=0.08):
+    """What the master material shows, with the recipe's arithmetic.
+
+    kept = noise - threshold; drawn where kept >= 0 (grey), with a brighter rim
+    where kept is small and the threshold is above zero (the erosion front).
+    """
+    threshold = np.broadcast_to(np.asarray(threshold, dtype=np.float64) * 1.02, noise.shape)
+    kept = noise - threshold
+    rim = np.clip(1.0 - kept / edge_width, 0.0, 1.0) * np.clip(threshold / edge_width, 0.0, 1.0)
+    value = np.where(kept >= 0.0, 150.0 + 105.0 * rim, 12.0)
     return value.astype(np.uint8)
 
 
@@ -327,17 +332,17 @@ def sheet_erosion(tex_dir, out_dir):
     streak = load(tex_dir, "T_VFX_NoiseStreak_M").astype(np.float64) / 255.0
     side, gap, left = 290, 22, 30
     sheet = Sheet("Effects kit: what the erosion threshold does",
-                  "Effects are solid shapes that dissolve, not see-through fog. A material compares a mask with one number, "
-                  "the erosion threshold: pixels whose mask value is below it are cut away. Raising the number over the "
+                  "Effects are solid shapes that dissolve, not see-through fog. A material compares a noise texture with one "
+                  "number, the erosion threshold: pixels darker than the threshold are cut away. Raising the number over the "
                   "life of the effect eats the shape away. Dark = cut away, grey = kept, white rim = the erosion front.",
                   1400)
     y = sheet.top
     sheet.cell(left, y, grey_image(soft * 255).resize((side, side), Image.LANCZOS),
-               "The mask: T_VFX_NoiseSoft_M", ["Its grey levels are evenly spread, so the threshold removes area at a steady rate."])
+               "The noise: T_VFX_NoiseSoft_M", ["Its grey levels are evenly spread, so the threshold removes area at a steady rate."])
     for k, e in enumerate((0.2, 0.4, 0.6, 0.8)):
         pic = grey_image(shade(soft, e)).resize((side, side), Image.LANCZOS)
         sheet.cell(left + (k + 1) * (side + gap), y, pic, f"Erosion {e:.1f}",
-                   [f"Kept: {100.0 * float((soft > e).mean()):.0f} % of the area."])
+                   [f"Kept: {100.0 * float((soft >= e * 1.02).mean()):.0f} % of the area."])
     # Row 2: a strip with a fade towards one end, as the trail meshes have in their vertex colours.
     y2 = y + side + 30 + 12 + 3 * 18 + 26
     strip_w, strip_h = 754, 150
@@ -345,14 +350,16 @@ def sheet_erosion(tex_dir, out_dir):
     fade = np.clip((1.0 - u) / 0.7, 0.0, 1.0)            # the trail ribbon's fade: 1 for 30 %, then down to 0
     tile = np.tile(streak, (1, 2))[::2, :]                # two repeats along U, squeezed across V
     tile = tile[:204, :]
-    sheet.draw.text((left, y2), "The same idea along a trail: mask = T_VFX_NoiseStreak_M x the mesh's vertex-colour fade (1 at the head, 0 at the tail)",
+    sheet.draw.text((left, y2), "Soft ends: the mesh's vertex-colour fade raises the threshold. threshold = erosion + (1 - fade); fade is 1 at the head, 0 at the tail",
                     font=F_LABEL, fill=TEXT)
     y2 += 34
-    for k, e in enumerate((0.1, 0.3, 0.5, 0.7)):
-        pic = grey_image(shade(tile * fade[None, :], e)).resize((strip_w, strip_h), Image.LANCZOS)
+    for k, e in enumerate((0.0, 0.2, 0.4, 0.6)):
+        pic = grey_image(shade(tile, e + (1.0 - fade[None, :]))).resize((strip_w, strip_h), Image.LANCZOS)
         x = left + (k % 2) * (strip_w + 32)
-        yy = y2 + (k // 2) * (strip_h + 30 + 12 + 18 + 22)
-        sheet.cell(x, yy, pic, f"Erosion {e:.1f}", ["Head on the left, tail on the right. The tail goes first; streaks break it up."])
+        yy = y2 + (k // 2) * (strip_h + 30 + 12 + 2 * 18 + 22)
+        note = ("Nothing eroded yet: solid at the head, and the tail already breaks up into streaks instead of ending in a straight cut."
+                if k == 0 else "Head on the left, tail on the right. The tail goes first; streaks break it up.")
+        sheet.cell(x, yy, pic, f"Erosion {e:.1f}", [note])
     sheet.footer("Made by Art/VFX/make_texture_previews.py with the same arithmetic as the master-material recipe in docs/art/vfx-kit.md.")
     return sheet.save(os.path.join(out_dir, "vfx_05_erosion.jpg"))
 
