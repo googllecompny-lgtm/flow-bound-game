@@ -1,0 +1,28 @@
+# Unreal Engine: generated or machine-specific folders, at any depth
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+.vs/
+.vscode/
+.idea/
+
+# Project files that the engine regenerates
+*.sln
+*.suo
+*.xcworkspace
+*.xcodeproj
+*.VC.db
+*.VC.opendb
+*.opensdf
+*.sdf
+*.code-workspace
+
+# Blender backups
+*.blend1
+*.blend2
+
+# Operating system clutter
+.DS_Store
+Thumbs.db

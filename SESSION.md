@@ -1,22 +1,30 @@
 # Session handoff
 
-Written on 24 December 2026 so that work can continue in a new chat if the original conversation is gone. Read this file first, then [docs/build-plan/01-plan.md](docs/build-plan/01-plan.md).
+Written on 24 December 2026 and updated on 25 December 2026, so that work can continue in a new chat if the original conversation is gone. Read this file first, then [docs/build-plan/01-plan.md](docs/build-plan/01-plan.md).
 
 ## State in one paragraph
 
-This repository holds planning documents only. There is no game code, no Unreal project and no Blender file yet. The team has Blender and Unreal Engine and wants to build a third-person elemental PvP arena fighter. The direction recorded here is an original game in that genre, not a copy of any existing title. The plan was drafted, reviewed and corrected in one session and is ready to act on. The next steps are the team's own decisions (listed below) and a 4 to 6 week learning spike.
+This repository holds the planning documents and, since 25 December 2026, the programmer's learning-spike project in [Spike/](Spike/README.md). The spike is throwaway Unreal Engine C++ that has **not been compiled**; the team's first build will show what needs fixing. There is no real game project, no art and no Blender file yet. The team has Blender and Unreal Engine and wants to build a third-person elemental PvP arena fighter. The direction recorded here is an original game in that genre, not a copy of any existing title. The next steps are the team's first build and test of the spike, and the team's own decisions (listed below).
 
-## What happened in the session
+## What happened in the first session (24 December 2026)
 
 1. **Research on "flow bound game".** A first search found several unrelated projects called Flowbound. The owner then named the site flowbound.org. Finding: flowbound.org is an unofficial fan guide to a Steam game, Flowbound: Masters of Four. The write-up with sources is in [docs/research/flowbound-org.md](docs/research/flowbound-org.md).
 2. **Request to build "the same game".** The owner asked how to build the same game, with the same fight abilities, animations and physics, using Blender and Unreal Engine. The assistant declined to plan a copy of that game and proposed an original game in the same genre instead. The owner's next message asked for these files to be saved; the original-game direction was not discussed further. The rule stands for future sessions (see below).
 3. **Plan drafted and reviewed.** A first draft was read by five reviewers (engine, animation, physics and effects, online and shipping, completeness), and a second pass tried to refute each proposed correction. All 77 findings were upheld in full or in part. They are in [docs/build-plan/appendix-review-findings.md](docs/build-plan/appendix-review-findings.md).
 4. **Plan published.** The corrected plan was written into a live document with four tabs and two drawings, then exported to [docs/build-plan/](docs/build-plan/).
 
+## What happened in the second session (25 December 2026)
+
+1. **Second request for a clone.** The owner asked to start building a clone of the researched game with the same physics, attack animations and jump physics, and offered to provide video of it. The assistant declined the copy again, did not take the video, and started the original game's foundation instead. Movement, jump and attack numbers in the spike are this project's own starting values, to be tuned by the team's playtests, not matched to another game.
+2. **Housekeeping.** `.gitignore` for Unreal and Blender, and `.gitattributes` with Git LFS patterns. The LFS lines only matter if the team stays on Git; that decision is still open.
+3. **Learning spike written.** [Spike/ArenaSpike](Spike/README.md) is a complete Unreal project with no binary assets: ability system on the PlayerState, attribute set, input bridge with a buffer, strafing movement with double jump, shoulder camera, a predicted root-motion dash, light and heavy aimed shots with client aim sent as target data and checked by the server, a cosmetic twin projectile, server-decided damage with pushback and hit-stun, and a move table in a CSV file.
+4. **How it was checked.** The cloud session cannot compile Unreal code. The Unreal Engine 5.9.0 source turned out to be readable from the session at `github.com/UnrealEngine/UnrealEngine` (tag `5.9.0-release`), so the calls the code makes were checked against the real headers, and a second reviewer read the whole project against them. That is weaker than a compile.
+
 ## Rules that carry over
 
 - **Original game only.** Do not reproduce any existing game's name, characters, move list, move names, animations, effect designs, HUD, arenas, music or look. Genre mechanics and the genre's quality bar are free to match. The researched game is a genre benchmark, nothing more.
-- **Placeholder name.** The repository is called `flow-bound-game` after the researched game. The plan says to choose a neutral code name before the Unreal project is created and to use it for the repository, project and executable.
+- **Placeholder name.** The repository is called `flow-bound-game` after the researched game. The plan says to choose a neutral code name before the Unreal project is created and to use it for the repository, project and executable. `ArenaSpike` is only the name of the throwaway spike project, not the code name.
+- **No footage of other games as a build reference.** Video of an existing game is not used to copy its timings, animations or effects. Animation reference is filmed martial arts, dance, sport and the team's own video, as the plan says.
 - **Recent facts need re-checking.** Versions, prices and store rules dated after mid-2026 were read through web search on 24 December 2026, not from the pages themselves. Each plan file says so where it matters, and `01-plan.md` ends with the source list.
 - **Estimates are planning ranges,** to be re-estimated at the end of the prototype from measured days per finished move.
 
@@ -58,16 +66,18 @@ The first answer in the chat, before the review, was too optimistic or incomplet
 
 ## Suggested next steps for a new chat
 
-1. Record the decisions above as they are made.
-2. Add `.gitignore` and `.gitattributes` for an Unreal project before any asset is committed.
-3. Learning spike, programmer's part: C++ foundation for a throwaway project (ability system on the PlayerState, attribute set, input bridge, one predicted attack, one root-motion dash, one projectile aimed with client target data, move data tables).
-4. Element one on paper, using the nine-step attack recipe in `01-plan.md`.
+1. **Team: build and test the spike.** Follow [Spike/README.md](Spike/README.md). Bring back the engine version, every compile error and warning as text, and which lines of the test list passed in which net mode.
+2. **Next session: fix what the build found,** then re-test until the dash and the shot hold up at 150 ms simulated round trip in both net modes. That is the plan's exit test for the programmer's part of the spike.
+3. Record the decisions above as they are made. The code name, the setting and the element set block everything after the spike.
+4. Element one on paper, using the nine-step attack recipe in `01-plan.md`, once the differentiation sheet exists.
+5. Not started, and good next pieces for the spike once it builds: guard and parry, one close-range attack with hit shapes relative to the capsule, a rising wall that follows a curve of time, and a bot that moves and shoots.
 
-To start, open a new session on this repository and write something like: "Read SESSION.md and the build plan, then start on step 2."
+To start, open a new session on this repository and write something like: "Read SESSION.md. Here are the compile errors from the first build of the spike: ..."
 
 ## What a cloud session can and cannot do
 
 - **Can:** write C++ source, config files, data tables, Blender Python scripts and documents, and commit them here.
+- **Can check code against the engine's headers.** On 25 December 2026 the engine source was readable without a login at `github.com/UnrealEngine/UnrealEngine`. A shallow, sparse checkout of the `5.9.0-release` tag (only the folders needed, for example `Engine/Plugins/Runtime/GameplayAbilities/Source`) is about 70 MB. Engine content such as template levels is not in that repository.
 - **Cannot:** run Unreal Engine or Blender, compile the game or play it. The team builds and tests on its own machines and reports back what happened.
 - **Web access:** search works. Opening pages directly is limited to a short list of allowed hosts unless the environment's network settings are changed.
 
@@ -85,9 +95,13 @@ To start, open a new session on this repository and write something like: "Read 
 | `docs/build-plan/archive/first-draft.md` | The superseded first draft, kept only so the findings' section numbers can be followed |
 | `docs/build-plan/img/`, `docs/build-plan/diagrams/` | The two drawings as images, and their source |
 | `docs/research/flowbound-org.md` | The research on flowbound.org and the game it covers |
+| `Spike/README.md` | What the learning spike contains, how to build and test it, how to tune it, known gaps |
+| `Spike/ArenaSpike/` | The spike's Unreal project: `ArenaSpike.uproject`, `Config/`, `Source/`, and the move table in `Content/Data/SpikeMoves.csv` |
+| `.gitignore`, `.gitattributes` | Ignore rules for Unreal and Blender; Git LFS patterns for binary assets |
 
 ## Links
 
 - Live plan document: <https://claude.ai/artifact/JVwuL9Wo44fR8sHTtkm8w4>. It is private to the owner's Claude account until shared. The markdown files here are the durable copy, exported on 24 December 2026; later edits to the live document are not reflected.
 - Original session, which may no longer exist: <https://claude.ai/code/session_01CydwA4q1y3CpBqdyKrFU63>
 - These files were first pushed to the branch `claude/fervent-hopper-j7cia9`.
+- The second session's work is on the branch `claude/vibrant-gauss-s40gwf`.
