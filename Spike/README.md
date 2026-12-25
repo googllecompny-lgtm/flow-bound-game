@@ -2,7 +2,7 @@
 
 This folder holds a small Unreal Engine C++ project for the first phase of the [build plan](../docs/build-plan/01-plan.md), the learning spike. It is a throwaway project for learning and for testing network feel. It is not the game, and "ArenaSpike" is not the game's code name.
 
-**The code has not been compiled.** It was written in a cloud session that cannot run Unreal Engine, and checked by reading it against the Unreal Engine 5.9.0 source headers. Expect to fix some compile errors on the first build, and report what you find so the next session can correct the source here.
+**The code has never been built into a game or run.** It was written in a cloud session that cannot run Unreal Engine. On 25 December 2026 it passed Unreal's header tool and a compiler front end (clang 20, syntax and type checking only) against the Unreal Engine 5.9.0 source on Linux, for the game target. It was not linked, not checked with the Windows compiler and not checked for the editor target. Expect some errors on the first real build, and report what you find so the next session can correct the source here.
 
 ## What is in it
 

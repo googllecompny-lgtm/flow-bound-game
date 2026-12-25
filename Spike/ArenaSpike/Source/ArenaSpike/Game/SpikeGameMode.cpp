@@ -35,12 +35,12 @@ void ASpikeGameMode::SpawnPracticeDummy()
 	// Stand the dummy in front of the first player start, facing back at it.
 	FVector Location(DummyDistance, 0.f, 200.f);
 	FRotator Rotation(0.f, 180.f, 0.f);
-	for (TActorIterator<APlayerStart> It(World); It; ++It)
+	const TActorIterator<APlayerStart> FirstStart(World);
+	if (FirstStart)
 	{
-		const FRotator StartYaw(0.f, It->GetActorRotation().Yaw, 0.f);
-		Location = It->GetActorLocation() + StartYaw.Vector() * DummyDistance;
+		const FRotator StartYaw(0.f, FirstStart->GetActorRotation().Yaw, 0.f);
+		Location = FirstStart->GetActorLocation() + StartYaw.Vector() * DummyDistance;
 		Rotation = FRotator(0.f, StartYaw.Yaw + 180.f, 0.f);
-		break;
 	}
 
 	FActorSpawnParameters SpawnParameters;
