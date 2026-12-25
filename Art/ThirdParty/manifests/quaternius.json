@@ -1,0 +1,5 @@
+{
+  "source": "quaternius.com",
+  "notes": "Empty on purpose. Checked on 2026-12-25: no pack on quaternius.com is downloadable from quaternius.com itself. Of its 84 pack pages, 13 (all the recent ones, including both Universal Animation Libraries and the Universal Base Characters) send the download to itch.io and 71 to Google Drive folders. Neither host can be reached from a cloud session, so nothing was downloaded and there is no file to pin. The files a person should download are listed in Art/AnimLibrary/candidates/quaternius.json; pinning them with tools/assets/pin_candidates.py fills this manifest and docs/legal/ledger/quaternius.csv. See docs/art/cc0-animation-survey.md.",
+  "items": []
+}

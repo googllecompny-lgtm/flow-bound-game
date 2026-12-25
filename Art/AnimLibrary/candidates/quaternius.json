@@ -1,0 +1,55 @@
+{
+  "source": "quaternius.com",
+  "manifest": "quaternius",
+  "about": "Files a person has to download in a web browser, because their download pages are on itch.io, which a cloud session cannot reach. Nothing here has been downloaded or measured. Pin each file after downloading with tools/assets/pin_candidates.py --candidates Art/AnimLibrary/candidates --source quaternius --id <id> --file <the downloaded zip>.",
+  "candidates": [
+    {
+      "id": "universal-animation-library-standard",
+      "title": "Universal Animation Library (Standard, free)",
+      "author": "Quaternius",
+      "page": "https://quaternius.com/packs/universalanimationlibrary.html",
+      "licence": "CC0-1.0",
+      "licence_evidence": "Read on 2026-12-25 at https://quaternius.com/packs/universalanimationlibrary.html : the details panel says 'License CC0' with a link to https://creativecommons.org/publicdomain/zero/1.0/ and the feature list says 'Free to use in personal, educational and commercial projects. (CC0 License)'. The site's FAQ (https://quaternius.com/faq.html, same day) says the licence is 'also included as a .txt file in the download': compare that file after downloading.",
+      "restrictions": "none",
+      "dest": "quaternius/universal-animation-library-standard.zip",
+      "unpack": true,
+      "manual": true,
+      "why": "The free part of the first library: the mannequin, idle, walk, jog forward, sprint, jump start/loop/land, roll, two hit reactions, one death, spell-cast and aim poses. Needed to measure the skeleton and to test one clip through the pipeline.",
+      "used_for": "survey and pipeline test only; not in any build",
+      "kind": "animation",
+      "notes": "Download page: https://quaternius.itch.io/universal-animation-library (choose the free Standard files). Save the zip under the dest name. If itch.io offers several files, pin each one as its own item."
+    },
+    {
+      "id": "universal-animation-library-2-standard",
+      "title": "Universal Animation Library 2 (Standard, free)",
+      "author": "Quaternius",
+      "page": "https://quaternius.com/packs/universalanimationlibrary2.html",
+      "licence": "CC0-1.0",
+      "licence_evidence": "Read on 2026-12-25 at https://quaternius.com/packs/universalanimationlibrary2.html : the details panel says 'License CC0' with a link to https://creativecommons.org/publicdomain/zero/1.0/ and the feature list says 'Free to use in personal, educational and commercial projects. (CC0 License)'. The site's FAQ (https://quaternius.com/faq.html, same day) says the licence is 'also included as a .txt file in the download': compare that file after downloading.",
+      "restrictions": "none",
+      "dest": "quaternius/universal-animation-library-2-standard.zip",
+      "unpack": true,
+      "manual": true,
+      "why": "The free part of the second library: knockback, block, lay-to-idle (a get-up), slide, shield dash, a sword chain. Needed for the same measurements.",
+      "used_for": "survey and pipeline test only; not in any build",
+      "kind": "animation",
+      "notes": "Download page: https://quaternius.itch.io/universal-animation-library-2 (choose the free Standard files)."
+    },
+    {
+      "id": "universal-base-characters-standard",
+      "title": "Universal Base Characters (Standard, free)",
+      "author": "Quaternius",
+      "page": "https://quaternius.com/packs/universalbasecharacters.html",
+      "licence": "CC0-1.0",
+      "licence_evidence": "Read on 2026-12-25 at https://quaternius.com/packs/universalbasecharacters.html : the details panel says 'License CC0' with a link to https://creativecommons.org/publicdomain/zero/1.0/ and the feature list says 'Free to use in personal, educational and commercial projects. (CC0 License)'. The site's FAQ (https://quaternius.com/faq.html, same day) says the licence is 'also included as a .txt file in the download': compare that file after downloading.",
+      "restrictions": "none",
+      "dest": "quaternius/universal-base-characters-standard.zip",
+      "unpack": true,
+      "manual": true,
+      "why": "Optional. Two base bodies on the same rig, to check that the library's clips play on a second body before trusting the 'universal rig' claim.",
+      "used_for": "survey only; not in any build",
+      "kind": "character",
+      "notes": "Download page: https://quaternius.itch.io/universal-base-characters (choose the free Standard files)."
+    }
+  ]
+}

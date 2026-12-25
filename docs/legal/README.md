@@ -22,9 +22,11 @@ A few terms used below:
 
 | Source | Licence of the assets | May this project use them commercially? | May our tools download automatically? | State on 25 December 2026 |
 | --- | --- | --- | --- | --- |
-| ambientCG | CC0, stated on every page of the site | Yes, by the site's own statement | Yes: its robots.txt allows it, and the tool is slow and polite | 10 items pinned and in the ledger |
-| Poly Haven | CC0, stated on its licence page and per asset | Yes, by its licence page and its API terms | **Only with a User-Agent that names the project.** This project has no name yet, and sessions may not send one | Nothing downloaded. 8 candidates wait for the team |
+| ambientCG | CC0, stated on every page of the site | Yes, by the site's own statement | Yes by its robots.txt. **But the cloud machine's network blocks the host the files come from** | Nothing downloaded. 10 candidates wait for one host to be allowed, or for any team machine |
+| Poly Haven | CC0, stated on its licence page and per asset | Yes, by its licence page and its API terms | **Only with a User-Agent that names the project.** This project has no name yet, and sessions may not send one | Nothing downloaded. 8 candidates (18 files) wait for the team |
 | Kenney | Believed CC0, **not read in this session** | To be confirmed by the person who downloads | **No.** Its robots.txt turns automated programs away | Nothing downloaded. 4 candidates wait for a person with a browser |
+
+**So on 25 December 2026 the ledger has no rows from these three sources, and no third-party file is in use.** Each source is blocked for a different reason, none of them a licence problem. The shortlist is kept as "candidates" (`tools/assets/candidates/*.json`); a candidate becomes a manifest item and a ledger row when its file is downloaded and measured ("pinned").
 | Quaternius | See the animation survey (`Art/AnimLibrary/`), which is a separate piece of work | | | Not covered here |
 
 The tools enforce the third and fourth columns: `tools/assets/source_policy.json` lists, per download host, whether the tools may fetch on their own (`auto`), only with a project-naming User-Agent (`identify`), or never (`manual`). The manifest checker also refuses any item whose licence is not `CC0-1.0`.
@@ -43,7 +45,7 @@ The text of CC0 itself is at <https://creativecommons.org/publicdomain/zero/1.0/
 
    > "Are the assets really free for any purpose? Yes. All assets are released under the Creative Commons CC0 license, making them free to use without attribution - even in commercial circumstances. See the License page."
 
-   The same sentence was checked by program on the saved copy of each shortlisted item's own page, fetched on 25 December 2026. Each ledger row repeats it with the page it was read on.
+   The same sentence was checked by program on the saved copy of each shortlisted item's own page, fetched on 25 December 2026. Each candidate repeats it with the page it was read on, and carries it into its ledger row when it is pinned.
 
 2. <https://ambientcg.com/robots.txt>, read on 25 December 2026 (the server dates the file 4 April 2026). In full:
 
@@ -64,7 +66,8 @@ The text of CC0 itself is at <https://creativecommons.org/publicdomain/zero/1.0/
 
 - Use in a commercial game, changes, and shipping the textures inside the game are allowed by the quoted statement. No credit is required. A credit line is still good manners and is suggested in the shortlist document.
 - Automated download is not restricted by robots.txt outside `/hx/`, which the tools never touch. The fetch tool asks for one file at a time, pauses between files and backs off when a server is busy.
-- The pages do not name an author, so the ledger records the author as "ambientCG".
+- **Nothing could be downloaded on 25 December 2026.** Every download link forwards to a second host, `acg-download.struffelproductions.com`, and the cloud machine's network settings do not allow that host. This is a setting of the session's environment, not a rule of ambientCG. Once the host is allowed (or on any team machine), `python3 tools/assets/pin_candidates.py --source ambientcg` pins all ten candidates.
+- The pages do not name an author, so the candidates record the author as "ambientCG".
 - **For a person on the team:** open <https://ambientcg.com/license> in a browser once and add its key sentence here with the date.
 
 ## Poly Haven
@@ -142,7 +145,7 @@ The text of CC0 itself is at <https://creativecommons.org/publicdomain/zero/1.0/
 
 **What follows**
 
-- The first block asks AI assistants, this one by name, to stay off the whole site. The second asks every automated program to stay off the asset pages and the download addresses. Both were respected: **no page and no file was requested from kenney.nl**, and the tools mark the host `manual`, which means they never contact it.
+- The first block asks AI assistants, this one by name, to stay off the whole site. The second asks every automated program to stay off the asset pages and the download addresses. Both are respected: once robots.txt had been read, **no page and no file was requested from kenney.nl**, and the tools mark the host `manual`, which means they never contact it. (Twenty minutes earlier, a connection test by the session had fetched one pack page, "Prototype Textures". It shows that the page exists; it was not used for this record.)
 - Because the site could not be read, **Kenney's licence statement is not quoted here.** Kenney's packs are widely known to be CC0 and to carry a `License.txt` file inside each download, but that is general knowledge, not something this session read. It must be confirmed by the person who downloads.
 - **For a person on the team:** the four Kenney candidates are listed in `tools/assets/candidates/kenney.json` and in the shortlist document. Download each in a web browser, read the licence line on the pack's page and the `License.txt` inside the archive, and pin the file with `pin_candidates.py --file ... --evidence "..."`. The tool then records the size, the fingerprint and your quotation in the manifest and the ledger. The exact commands are in `docs/art/cc0-asset-shortlist.md`.
 - If the licence text turns out to be anything other than CC0, do not pin the pack; record it here instead.
@@ -158,6 +161,6 @@ The text of CC0 itself is at <https://creativecommons.org/publicdomain/zero/1.0/
 
 ## What was checked and what was not
 
-- Checked on 25 December 2026: the quotations above, against saved copies of the pages and files named; that every pinned ambientCG item's own page carries the CC0 sentence; that the ledger and the manifests agree (`make_ledger.py`).
-- Not checked: ambientCG's full licence page and API documentation; Poly Haven's website terms; anything on kenney.nl; the CC0 legal text; whether any shortlisted texture shows something protected by a right other than copyright (they were looked at, and nothing of the kind was seen in the previews).
+- Checked on 25 December 2026: the quotations above, against saved copies of the pages and files named; that every ambientCG candidate's own page carries the CC0 sentence; that the ledger and the manifests agree (`make_ledger.py`).
+- Not checked: ambientCG's full licence page and API documentation; Poly Haven's website terms; anything on kenney.nl; the CC0 legal text; whether any shortlisted texture shows something protected by a right other than copyright (no file could be downloaded, so none has been looked at at full size).
 - Not done: advice from a lawyer.

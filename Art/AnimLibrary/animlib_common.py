@@ -174,15 +174,24 @@ def collect_assets(inputs, unpack_root=None):
     Returns (assets, notes). `assets` is a list of dicts with the file path,
     the archive it came from (or ''), and a display name. Zip archives are
     unpacked next to themselves (folder named after the archive) unless
-    `unpack_root` is given.
+    `unpack_root` is given. An archive that already has its unpacked copy
+    beside it, in a folder with the archive's name without ".zip" (that is
+    where tools/assets/fetch_assets.py and pin_candidates.py put it), is not
+    unpacked a second time: the existing folder is read instead.
     """
     assets, notes, seen = [], [], set()
+    unpacked_by_tools = {}  # folder -> the archive it was unpacked from
 
     def add(path, archive=""):
         real = os.path.abspath(path)
         if real in seen or not real.lower().endswith(ASSET_EXTENSIONS):
             return
         seen.add(real)
+        if not archive:
+            for folder, zip_path in unpacked_by_tools.items():
+                if is_inside(real, folder):
+                    archive = zip_path
+                    break
         assets.append({"path": real, "archive": archive})
 
     def walk(folder, archive=""):
@@ -191,12 +200,18 @@ def collect_assets(inputs, unpack_root=None):
             for name in sorted(files):
                 full = os.path.join(base, name)
                 if name.lower().endswith(".zip"):
-                    unzip(full)
+                    unzip(full, inside_walk=True)
                 else:
                     add(full, archive)
 
-    def unzip(zip_path):
+    def unzip(zip_path, inside_walk=False):
         stem = os.path.splitext(os.path.basename(zip_path))[0]
+        sibling = os.path.join(os.path.dirname(os.path.abspath(zip_path)), stem)
+        if os.path.isdir(sibling):
+            unpacked_by_tools[sibling] = os.path.abspath(zip_path)
+            if not inside_walk:  # a walk reaches the sibling folder by itself
+                walk(sibling)
+            return
         base = unpack_root if unpack_root else os.path.dirname(os.path.abspath(zip_path))
         dest = os.path.join(base, stem + "_unpacked")
         try:

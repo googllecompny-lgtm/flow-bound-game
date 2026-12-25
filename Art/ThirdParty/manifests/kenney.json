@@ -1,0 +1,5 @@
+{
+  "source": "kenney.nl",
+  "notes": "State on 2026-12-25: nothing pinned yet. The shortlisted packs are in tools/assets/candidates/kenney.json. kenney.nl's robots.txt asks automated programs to stay away, so the tools never contact it: a person downloads each pack in a web browser and pins it with tools/assets/pin_candidates.py --source kenney (with --id, --file and --evidence; the exact command is in the shortlist document). See docs/legal/README.md and docs/art/cc0-asset-shortlist.md.",
+  "items": []
+}

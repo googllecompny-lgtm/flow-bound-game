@@ -234,6 +234,17 @@ def run(argv: Optional[List[str]] = None, log: Callable[[str], None] = print,
                 log("  already pinned: %s" % label)
                 continue
             evidence = (candidate.get("licence_evidence") or args.evidence or "").strip()
+            url = candidate.get("url")
+            state = candidate_state(candidate, pinned_ids, policy, user_agent)
+            by_hand = args.file is not None or state == "by hand"
+            if by_hand and args.file is None:
+                log("  NOT PINNED %s: this one is downloaded by hand. Get it in a web browser from %s, then run:"
+                    % (label, candidate["page"]))
+                log("      python3 tools/assets/pin_candidates.py --source %s --id %s --file <the downloaded file>%s"
+                    % (path.stem, candidate["id"],
+                       "" if len(evidence) >= 20 else " --evidence \"where and when you read the licence, with the sentence\""))
+                exit_code = 1
+                continue
             if len(evidence) < 20:
                 log("  NOT PINNED %s: no licence evidence. Read the licence on %s and pass --evidence "
                     "\"where and when you read it, with the sentence\"" % (label, candidate["page"]))
@@ -244,17 +255,6 @@ def run(argv: Optional[List[str]] = None, log: Callable[[str], None] = print,
                 target = assetlib.inside(args.cache, dest)
             except ValueError as error:
                 log("  NOT PINNED %s: %s" % (label, error))
-                exit_code = 1
-                continue
-            url = candidate.get("url")
-            state = candidate_state(candidate, pinned_ids, policy, user_agent)
-            by_hand = args.file is not None or state == "by hand"
-
-            if by_hand and args.file is None:
-                log("  NOT PINNED %s: this one is downloaded by hand. Get it in a web browser from %s, then run:"
-                    % (label, candidate["page"]))
-                log("      python3 tools/assets/pin_candidates.py --source %s --id %s --file <the downloaded file>"
-                    % (path.stem, candidate["id"]))
                 exit_code = 1
                 continue
             if state == "needs the project's User-Agent" and args.file is None:

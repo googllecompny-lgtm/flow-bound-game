@@ -590,16 +590,29 @@ class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
     def __init__(self, policy: Policy, user_agent: str) -> None:
         self._policy = policy
         self._user_agent = user_agent
+        self.last_target = None  # type: Optional[str]
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[no-untyped-def]
         try:
             check_download_allowed(newurl, self._policy, self._user_agent)
         except PolicyError as error:
             raise DownloadError("redirect refused: %s" % error, transient=False)
+        self.last_target = newurl
         return urllib.request.HTTPRedirectHandler.redirect_request(self, req, fp, code, msg, headers, newurl)
 
 
 TRANSIENT_STATUS = (408, 425, 429, 500, 502, 503, 504)
+
+# What Python reports when a proxy between this machine and the internet refuses to connect
+# to a host (an office firewall, or a cloud session's list of allowed hosts). Trying again
+# cannot help, so this is not treated as a passing fault.
+_PROXY_REFUSAL_RE = re.compile(r"Tunnel connection failed: (401|403|407)\b")
+
+
+def proxy_refusal(error: BaseException) -> Optional[str]:
+    """The status a proxy refused a connection with, or None if the error is something else."""
+    match = _PROXY_REFUSAL_RE.search(str(error))
+    return match.group(1) if match else None
 
 
 def _retry_after_seconds(headers: Any, ceiling: float) -> Optional[float]:
@@ -613,7 +626,8 @@ def _download_once(url: str, part_path: Path, expected_bytes: Optional[int], max
                    user_agent: str, policy: Policy, timeout: float) -> Tuple[int, str, str]:
     """One attempt. Returns (size, sha256, final URL). Raises DownloadError."""
     host = urllib.parse.urlsplit(url).hostname
-    handlers = [_CheckedRedirects(policy, user_agent)]  # type: List[Any]
+    redirects = _CheckedRedirects(policy, user_agent)
+    handlers = [redirects]  # type: List[Any]
     if is_loopback(host):
         handlers.append(urllib.request.ProxyHandler({}))  # never send local test traffic to a proxy
     opener = urllib.request.build_opener(*handlers)
@@ -634,6 +648,14 @@ def _download_once(url: str, part_path: Path, expected_bytes: Optional[int], max
     except DownloadError:
         raise
     except (urllib.error.URLError, socket.timeout, ConnectionError, http.client.HTTPException, OSError) as error:
+        status = proxy_refusal(error)
+        if status is not None:
+            blocked = urllib.parse.urlsplit(redirects.last_target or url).hostname
+            raise DownloadError(
+                "this machine's network does not allow connections to %s%s (its proxy answered %s). Allow that "
+                "host in the network settings, or run this on a machine that can reach it"
+                % (blocked, " (the listed address forwards there)" if redirects.last_target else "", status),
+                transient=False)
         raise DownloadError("could not connect: %s" % error, transient=True)
     try:
         final_url = response.geturl()

@@ -337,6 +337,29 @@ class DownloadFunction(unittest.TestCase):
         self.assertTrue(caught.exception.transient)
         self.assertEqual(pauses.calls, [2.0])
 
+    def test_refusal_by_a_network_proxy_is_not_retried_and_names_the_host(self):
+        import urllib.error
+        from unittest import mock
+
+        class Refusing(object):
+            def __init__(self, handlers):
+                self.redirects = [h for h in handlers if isinstance(h, assetlib._CheckedRedirects)][0]
+
+            def open(self, request, timeout=None):
+                self.redirects.last_target = "https://files.example.invalid/store/a.bin"
+                raise urllib.error.URLError(OSError("Tunnel connection failed: 403 Forbidden"))
+
+        pauses = Sleeps()
+        with mock.patch.object(assetlib.urllib.request, "build_opener", lambda *handlers: Refusing(handlers)):
+            with self.assertRaises(assetlib.DownloadError) as caught:
+                assetlib.download("https://example.org/get?file=a.bin", self.root / "a.bin", log=Lines(), sleep=pauses)
+        self.assertFalse(caught.exception.transient)
+        self.assertEqual(pauses.calls, [], "asking again cannot help, so there is no second attempt")
+        self.assertIn("files.example.invalid", str(caught.exception))
+        self.assertIn("after 1 attempt", str(caught.exception))
+        self.assertIsNone(assetlib.proxy_refusal(OSError("Connection refused")))
+        self.assertEqual(assetlib.proxy_refusal(OSError("Tunnel connection failed: 407 Proxy Authentication Required")), "407")
+
 
 if __name__ == "__main__":
     unittest.main()

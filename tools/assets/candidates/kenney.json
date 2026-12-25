@@ -1,0 +1,62 @@
+{
+  "source": "kenney.nl",
+  "notes": "First neutral shortlist, 25 December 2026, written from general knowledge of Kenney's packs. Page addresses, contents and the licence must be confirmed by the person who downloads. See docs/legal/README.md.",
+  "candidates": [
+    {
+      "id": "prototype-textures",
+      "title": "Kenney Prototype Textures",
+      "author": "Kenney (kenney.nl)",
+      "page": "https://kenney.nl/assets/prototype-textures",
+      "licence": "CC0-1.0",
+      "restrictions": "none",
+      "dest": "Art/ThirdParty/_cache/kenney/kenney_prototype-textures.zip",
+      "unpack": true,
+      "manual": true,
+      "kind": "textures (flat)",
+      "why": "Grid and checker textures in several plain colours: the standard way to make grey-box geometry readable and to judge scale.",
+      "notes": "Not opened by a cloud session: kenney.nl asks automated programs to stay away. A person downloads it in a browser, reads the licence on the page and the License.txt in the archive, and pins it with --file and --evidence."
+    },
+    {
+      "id": "interface-sounds",
+      "title": "Kenney Interface Sounds",
+      "author": "Kenney (kenney.nl)",
+      "page": "https://kenney.nl/assets/interface-sounds",
+      "licence": "CC0-1.0",
+      "restrictions": "none",
+      "dest": "Art/ThirdParty/_cache/kenney/kenney_interface-sounds.zip",
+      "unpack": true,
+      "manual": true,
+      "kind": "sounds (interface)",
+      "why": "Clicks, confirms and error blips for menus and the training room, so the first playable build is not silent.",
+      "notes": "Not opened by a cloud session: kenney.nl asks automated programs to stay away. A person downloads it in a browser, reads the licence on the page and the License.txt in the archive, and pins it with --file and --evidence."
+    },
+    {
+      "id": "impact-sounds",
+      "title": "Kenney Impact Sounds",
+      "author": "Kenney (kenney.nl)",
+      "page": "https://kenney.nl/assets/impact-sounds",
+      "licence": "CC0-1.0",
+      "restrictions": "none",
+      "dest": "Art/ThirdParty/_cache/kenney/kenney_impact-sounds.zip",
+      "unpack": true,
+      "manual": true,
+      "kind": "sounds (impacts)",
+      "why": "Neutral hits and footsteps on several materials: placeholder hit feedback until real sound design exists.",
+      "notes": "Not opened by a cloud session: kenney.nl asks automated programs to stay away. A person downloads it in a browser, reads the licence on the page and the License.txt in the archive, and pins it with --file and --evidence."
+    },
+    {
+      "id": "ui-audio",
+      "title": "Kenney UI Audio",
+      "author": "Kenney (kenney.nl)",
+      "page": "https://kenney.nl/assets/ui-audio",
+      "licence": "CC0-1.0",
+      "restrictions": "none",
+      "dest": "Art/ThirdParty/_cache/kenney/kenney_ui-audio.zip",
+      "unpack": true,
+      "manual": true,
+      "kind": "sounds (interface)",
+      "why": "A second, smaller set of interface sounds, to choose between the two by ear.",
+      "notes": "Not opened by a cloud session: kenney.nl asks automated programs to stay away. A person downloads it in a browser, reads the licence on the page and the License.txt in the archive, and pins it with --file and --evidence."
+    }
+  ]
+}
