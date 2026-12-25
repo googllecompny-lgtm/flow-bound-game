@@ -1,10 +1,19 @@
 # Handoff notes: state of the work and how to pick it up
 
-Last updated: 25 December 2026, 14:09 UTC.
+Last updated: 25 December 2026, 14:34 UTC.
 
-**Nothing is running.** The owner stopped all work on 25 December 2026 at about 14:10 UTC to continue on another account. Two companion files: [HOW-TO-WORK.md](HOW-TO-WORK.md) is the working method step by step, including how to keep these notes; [PROMPTS.md](PROMPTS.md) holds ready-made prompts to paste.
+**Work is running on a Windows PC that has Unreal Engine 5.9.** See "In flight right now" below. Two companion files: [HOW-TO-WORK.md](HOW-TO-WORK.md) is the working method step by step, including how to keep these notes; [PROMPTS.md](PROMPTS.md) holds ready-made prompts to paste.
 
 The owner's account can run out of usage in the middle of a step, so this file is kept current, and the working tree is committed and pushed automatically about every ten minutes while a session works (`tools/handoff/auto_checkpoint.sh`). The branch can therefore contain half-finished files. This file says which, and what to do next.
+
+## In flight right now
+
+Started on 25 December 2026 from `docs/handoff/workflows/finish-remaining-work.js`:
+
+- **Practice bot** (prompt 4): writes under `Spike/`; its trail is `Spike/PROGRESS.md`. Two independent logic reviews and a fixing step follow (prompt 6).
+- **Pass over all art tracks** (prompt 5), with a first scripted import into the real engine: writes `docs/art/`, `docs/legal/ai-assistance-log.md`, `tools/README.md`, `tools/build_art.sh`, `tools/unreal/import_art.py`. A checking step follows.
+
+Already done today: the spike's first real build (Windows, Microsoft's compiler, editor target) succeeded with no errors and no warnings, through `tools/unreal/unreal.ps1`.
 
 ## Start here in a new account
 
