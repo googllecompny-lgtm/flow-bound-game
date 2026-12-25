@@ -1,0 +1,4 @@
+---,StartupTime,RecoveryTime,EnergyCost,Damage,ProjectileSpeed,ProjectileRadius,ProjectileGravityScale,MaxRange,MuzzleForward,MuzzleRight,MuzzleUp,PushbackDistance,PushbackDuration,HitStunTime,DashDistance,DashDuration
+LightShot,0.13,0.24,6,7,5200,10,0,6000,60,22,38,45,0.12,0.14,0,0
+HeavyShot,0.48,0.42,22,19,3400,22,0.25,5000,60,22,38,190,0.22,0.32,0,0
+Dash,0,0,25,0,0,0,0,0,0,0,0,0,0,0,520,0.2
