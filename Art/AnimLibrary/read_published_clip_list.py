@@ -21,8 +21,6 @@ How to run, from any folder (plain Python 3.8+, standard library only):
 Options:
     --pck PATH   use a data file that is already on disk
     --out PATH   where the CSV goes (default: published_clips.csv here)
-    --keep DIR   keep the downloaded data file in DIR instead of deleting it
-                 (DIR must be outside the repository)
 
 Re-running overwrites the CSV. The output is sorted, so the same data file
 always gives the same CSV. Names only prove what the author lists; lengths,
@@ -165,19 +163,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--pck", default=None)
     parser.add_argument("--out", default=os.path.join(HERE, "published_clips.csv"))
-    parser.add_argument("--keep", default=None)
     argv = sys.argv[1:]
     if "--" in argv:
         argv = argv[argv.index("--") + 1:]
     args = parser.parse_args(argv)
 
-    if args.keep and _inside_repo(args.keep):
-        parser.error("--keep must be a folder outside the repository")
     temp = None
     pck = args.pck
     if pck is None:
-        folder = args.keep or tempfile.mkdtemp(prefix="animviewer_")
-        temp = None if args.keep else folder
+        folder = tempfile.mkdtemp(prefix="animviewer_")
+        temp = folder
         os.makedirs(folder, exist_ok=True)
         pck = download(os.path.join(folder, "index.pck"))
     try:
