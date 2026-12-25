@@ -1,6 +1,6 @@
 # Handoff notes: state of the work and how to pick it up
 
-Last updated: 25 December 2026, 13:23 UTC.
+Last updated: 25 December 2026, 13:25 UTC.
 
 The owner's account can run out of usage in the middle of a step, so this file is kept current, and the working tree is committed and pushed automatically about every ten minutes while a session works (`tools/handoff/auto_checkpoint.sh`). The branch can therefore contain half-finished files. This file says which, and what to do next.
 
@@ -35,10 +35,11 @@ Generated files (`Art/Export/`, `Art/Source/`) and third-party downloads (`Art/T
 
 ## In flight right now
 
-Updated 25 December 2026, 13:23 UTC. If this section is still here and nothing below it has changed, the session was cut off during this step.
+Updated 25 December 2026, 13:25 UTC. If this section is still here and nothing below it has changed, the session was cut off during this step.
 
 - **Wave 2 of finishing the art tracks:** two agents, one for the free asset shortlist with its licence ledger (`assets`) and one for the free animation survey (`animlib`). Script: `docs/handoff/workflows/finish-art-tracks.js` with `{"tracks": ["assets", "animlib"]}`. Progress notes: `tools/assets/PROGRESS.md` and `Art/AnimLibrary/PROGRESS.md`.
 - **The numbers tool** is being finished by one agent (brief: the `NUMBERS_BRIEF` text in `docs/handoff/workflows/engineering-foundations-*.js`). Its progress note is `tools/numbers/PROGRESS.md`.
+- **Gameplay batch 1** in the spike, one agent after the other: first the arena built from `Art/Arena/layouts/Arena_Greybox_01.json` (replicated pieces, layout spawns, a switch to turn it off), then a practice bot that moves and shoots. Script: `docs/handoff/workflows/gameplay-batch-1.js`. Progress note: `Spike/PROGRESS.md`. If the note says a step is unfinished, run `tools/compile-check/check.sh` first to see whether the module still passes.
 - Not started: one pass over all art tracks together (technical art guide, one-command rebuild, the generative-tool log; brief in the consolidation step of `graphics-foundations-*.js`), then gameplay.
 
 ## What the logic review found, and what was done

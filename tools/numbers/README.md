@@ -38,19 +38,32 @@ python3 tools/numbers/moves.py report --stdout
 cd tools/numbers && python3 -m pytest tests -q
 ```
 
-A third command, which prints the movement numbers as JSON for other tools, is not written yet. `PROGRESS.md` in this folder says where the work stands.
+**Print the movement numbers as JSON**, for other tools: body size, walking, jumping and the dash, each input with the file and line it was read from, and what follows from them with the formulas.
+
+```bash
+python3 tools/numbers/moves.py metrics
+```
+
+**Compare the arena's copy of the spike's numbers** with the spike as it is today. The arena tools work from `Art/Arena/movement_metrics.json`, which was copied from the spike by hand. This lists every number in that file next to the value read from the spike; the exit code is 1 when one differs. The tool never changes that file.
+
+```bash
+python3 tools/numbers/moves.py metrics --compare
+```
 
 ### Options
 
 | Option | Commands | What it does |
 | --- | --- | --- |
-| `--csv FILE` | both | Reads this copy of the table instead of the project's. Use it to try a change in a scratch copy. |
-| `--header FILE` | both | Reads the row struct from this copy of `SpikeMoveData.h`. |
-| `--root DIR` | both | Reads another checkout of the repository. |
+| `--csv FILE` | all | Reads this copy of the table instead of the project's. Use it to try a change in a scratch copy. |
+| `--header FILE` | all | Reads the row struct from this copy of `SpikeMoveData.h`. |
+| `--root DIR` | all | Reads another checkout of the repository. |
 | `--strict` | `validate` | Exit code 1 when there are warnings, not only errors. |
 | `--output FILE` | `report` | Writes the report here instead of `docs/design/numbers-report.md`. |
 | `--stdout` | `report` | Prints the report and writes no file. |
 | `--date TEXT` | `report` | Prints this date in the report instead of today's. |
+| `--compare [FILE]` | `metrics` | Compares instead of printing JSON. Without a file name it reads `Art/Arena/movement_metrics.json`. |
+
+Exit codes of every command: 0 when all is well, 1 when the table has errors (or, for `metrics --compare`, a number differs), 2 when the command line is wrong or the file to compare with cannot be read.
 
 ## What the check looks at
 
@@ -76,7 +89,7 @@ A third command, which prints the movement numbers as JSON for other tools, is n
 | Cost above a full bar | An energy cost larger than the largest energy: the move could never be used. |
 | First header cell | The first header cell is not `---`. Unreal ignores that cell, so the table still loads; `---` is what Unreal's own export writes. |
 | Built-in copy differs | `AddBuiltInDefaults` in `SpikeMoveData.cpp` holds a copy of the table for the case that the file is missing. The two are meant to be equal. A difference does not change a normal play test, so it is a warning for a programmer to settle. |
-| Number not found in the code | A constant the tool reads from the C++ is no longer where it was. The tool then uses the value it knew on 25 December 2026 and says so. |
+| Number not found in the code | A constant the tool reads from the C++ is no longer where it was, or a file it reads is gone. The tool then uses the value it knew on 25 December 2026 and says so. It also warns when the energy regeneration is no longer written as rate x period, which its energy numbers rely on. |
 
 **Notes** are for information: a column name spelled differently from the code (Unreal ignores case and spaces), a row that no ability reads, a field whose type is not a number.
 
@@ -113,9 +126,10 @@ The table has no column that says what kind of move a row is. The tool treats a 
 
 Checked on 25 December 2026:
 
-- The tests pass: 213 of them. They work on a frozen copy of the inputs in `tests/sample.py`, so they keep passing when the team tunes the real table. The derived numbers are tested against arithmetic done by hand, which is written out in `tests/test_derive.py`.
+- The tests pass: 228 of them. They work on a frozen copy of the inputs in `tests/sample.py`, so they keep passing when the team tunes the real table. The derived numbers are tested against arithmetic done by hand, which is written out in `tests/test_derive.py`.
 - `tests/test_real_project.py` is the exception: it reads the real project and fails when the C++ changes shape or the real table has an error.
-- Both commands above were run on the real table. It has no errors and one warning, the dash rule of thumb.
+- Every command above was run on the real table. It has no errors and one warning, the dash rule of thumb.
+- `metrics --compare` found no difference: all 32 numbers of `Art/Arena/movement_metrics.json` that this tool also reads are the same as in the spike. The five it does not read (three camera numbers and two engine defaults) were looked up by hand and agree. The arena tool's own jump, dash and shot formulas (`Art/Arena/arena_metrics.py`) were run next to this tool's on 18 numbers, with no difference.
 - A scratch copy of the table was broken in six ways (missing column, extra column, text in a number cell, duplicate row name, negative time, wrong first header cell). Each was reported with its line.
 
 Not checked:
@@ -147,6 +161,7 @@ Not checked:
 | `movenumbers/checks.py` | Runs all checks |
 | `movenumbers/derive.py` | The derived numbers and the wording of each formula |
 | `movenumbers/report.py` | Builds the report |
+| `movenumbers/metrics.py` | The movement numbers as JSON, and the comparison with the arena's copy |
 | `movenumbers/model.py`, `movenumbers/fmt.py` | Shared types and number formatting |
 | `tests/` | The tests; `sample.py` is the frozen copy of the inputs |
 | `PROGRESS.md` | Where the work on this tool stands |

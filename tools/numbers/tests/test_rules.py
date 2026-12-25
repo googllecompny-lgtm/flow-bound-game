@@ -192,3 +192,10 @@ def test_number_that_can_no_longer_be_read_is_reported(check_project):
 def test_missing_optional_file_is_reported(check_project):
     found = find(check_project(character=None), "input-missing")
     assert len(found) == 1 and "SpikeCharacter.cpp" in found[0].message
+
+
+def test_regeneration_that_is_no_longer_rate_times_period_is_reported(check_project):
+    effects = sample.EFFECTS.replace("FScalableFloat(EnergyRegenPerSecond * EnergyRegenPeriod)", "FScalableFloat(1.5f)")
+    found = find(check_project(effects=effects), "regen-formula")
+    assert len(found) == 1 and found[0].level == WARNING and "energy numbers may be wrong" in found[0].message
+    assert find(check_project(), "regen-formula") == []

@@ -6,7 +6,7 @@ import argparse
 import datetime
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, Optional, Sequence
 
 from . import checks, fmt, metrics, paths, report
 from .model import ERROR, NOTE, WARNING
@@ -147,7 +147,7 @@ def build_parser() -> argparse.ArgumentParser:
     validate = commands.add_parser(
         "validate", help="check the move table; the exit code is 1 when it has errors",
         description="Checks the move table against the row struct in the code, the built-in copy of the "
-                    "table and a set of sanity rules. Exit code 0: no errors. 1: errors. 2: could not run.")
+                    "table and a set of sanity rules. Exit code 0: no errors. 1: errors. 2: wrong command line.")
     _add_input_options(validate)
     validate.add_argument("--strict", action="store_true", help="also fail (exit code 1) when there are warnings")
     validate.set_defaults(run=cmd_validate)

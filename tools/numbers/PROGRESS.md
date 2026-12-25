@@ -2,7 +2,7 @@
 
 Rewritten after every step, because a session can be cut off at any moment. Read this first, then the brief (the constant `NUMBERS_BRIEF` in `docs/handoff/workflows/engineering-foundations-wf_75395441-2ad.js`).
 
-Last updated: 25 December 2026, after step 4 of 5.
+Last updated: 25 December 2026, after step 5 of 5. The brief is finished.
 
 ## Finished and checked
 
@@ -10,7 +10,7 @@ Last updated: 25 December 2026, after step 4 of 5.
 
 - Command: `python3 tools/numbers/moves.py validate` (options `--csv FILE`, `--header FILE`, `--root DIR`, `--strict`). Exit code 0 with no errors, 1 with errors (or with warnings under `--strict`), 2 for a wrong command line.
 - On the real table today: 0 errors, 1 warning (the dash rule of thumb), 0 notes.
-- Tests: `cd tools/numbers && python3 -m pytest tests -q` gives 126 passed. They work on a frozen copy of the inputs (`tests/sample.py`); only `tests/test_real_project.py` reads the real files.
+- Tests: `cd tools/numbers && python3 -m pytest tests -q` (126 passed at the end of this step, 228 now). They work on a frozen copy of the inputs (`tests/sample.py`); only `tests/test_real_project.py` reads the real files.
 - Six ways of breaking a scratch copy of the table were tried by hand through the command (missing column, extra column, text in a number cell, duplicate row name, negative time, wrong first header cell). Each is reported with its line, row and column.
 
 Files of step 1:
@@ -18,7 +18,7 @@ Files of step 1:
 | File | What it does |
 | --- | --- |
 | `moves.py` | Launcher; works from any folder |
-| `movenumbers/cli.py`, `__main__.py` | The command line (only `validate` so far) |
+| `movenumbers/cli.py`, `__main__.py` | The command line |
 | `movenumbers/checks.py` | Runs every check and collects the findings |
 | `movenumbers/schema.py` | Columns against the struct, values, row names, the built-in copy of the table |
 | `movenumbers/rules.py` | Sanity warnings, each with its reason; the dash threshold and why |
@@ -46,9 +46,21 @@ The reader modules of the first agent (`paths.py`, `cpptext.py`, `csvtext.py`, `
 - `README.md` holds the commands, the options, every error and warning the check can give, the dash rule of thumb with its reason, what was checked and what was not, and what to change when the code changes.
 - Every command and option in it was run as written on 25 December 2026.
 
-## Next, in this order
+**Step 5, the movement numbers as JSON and the comparison with the arena's file. Done.**
 
-5. `metrics` command (movement numbers as JSON) and the comparison with `Art/Arena/movement_metrics.json` (which exists; do not edit it). `Art/Arena/sync_metrics.py` appeared while this was being written; read it before deciding what to compare. Afterwards: add the command to `README.md` (which now says it is "not written yet") and to `tests/test_cli.py`.
+- Commands: `python3 tools/numbers/moves.py metrics` prints the JSON. `python3 tools/numbers/moves.py metrics --compare` lists every number of `Art/Arena/movement_metrics.json` next to the spike's value; exit code 1 when one differs, 2 when the file cannot be read. The arena's file is only read, never changed.
+- `movenumbers/metrics.py` holds both; `tests/test_metrics.py` tests them. All tests together: 228 passed.
+- Result on 25 December 2026: 32 numbers compared, 32 the same, none different. Five numbers in the arena's file are not read by this tool. They were looked up by hand: the three camera numbers (arm length 330, shoulder 55 right and 62 up) are in `SpikeCharacter.cpp` and `SpikeCharacter.h` as the arena has them; the engine's field of view of 90 and walkable floor angle of 44.765 degrees (the engine sets a floor Z of 0.71) match the Unreal Engine 5.9.0 source.
+- The arena tool's own formulas (`Art/Arena/arena_metrics.py`) were run next to this tool's on 18 derived numbers (jump height and times, flat jumps, dash speed, flight times, the heavy shot's drop and landing distance). Largest difference: 1e-13.
+- `README.md` documents the two commands; both were run as written.
+
+## Next
+
+Nothing is left of the brief. What a later session could do, none of it started:
+
+- An independent check of the tool, as the workflow script planned (`verifyNumbersPrompt` in `docs/handoff/workflows/engineering-foundations-wf_75395441-2ad.js`): recompute eight numbers of the report by hand, break the table in six ways, read the report as a designer would.
+- Re-run `python3 tools/numbers/moves.py report` whenever the table or the spike's constants change. The report lists a fingerprint for each input, so a stale report can be recognised.
+- When gameplay is added to the spike (guard, a close-range attack, a rising wall), new columns appear in `FSpikeMoveRow`. The schema check follows by itself; sanity rules and derived numbers for the new columns have to be written (`rules.py`, `derive.py`, `report.py`).
 
 ## Decisions already taken (so they are not argued again)
 
@@ -64,5 +76,8 @@ The reader modules of the first agent (`paths.py`, `cpptext.py`, `csvtext.py`, `
 
 ## Known problems
 
-- None in the finished parts.
-- Not done yet: step 5 above. There is no `metrics` command yet, and `README.md` says so.
+- None found in what was tested. Limits that are by design are listed in `README.md` under "Not checked" and in section 12 of the report.
+- Things the tool found in the spike while reading it, reported to the main session and not changed here (the spike is outside this tool's paths):
+  - The comment beside `BrakingDecelerationWalking` in `SpikeCharacter.cpp` says the character "stops in about 0.18 s". That leaves out the engine's braking friction (`GroundFriction` 9 x `BrakingFrictionFactor` 2). With it the stop takes about 0.08 s over about 19 cm.
+  - A heavy hit from beyond 22.6 m guarantees a following light hit: the light shot is faster, so it arrives while the target is still stunned. Section 10 of the report explains it.
+  - The dash (2600 cm/s) is above the tool's rule of thumb for network play.

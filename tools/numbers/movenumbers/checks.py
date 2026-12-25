@@ -61,6 +61,13 @@ def _input_findings(inputs: Inputs) -> List[Finding]:
             "%s: %s. The tool used %s%s, the value it knew on 25 December 2026. Check the code and update "
             "the pattern in tools/numbers/movenumbers/loader.py."
             % (fact.label, fact.detail, fmt.exact(fact.value), " " + fact.unit if fact.unit else "")))
+    if inputs.regen_formula_matches is False:
+        findings.append(Finding(
+            WARNING, "regen-formula",
+            "%s no longer adds EnergyRegenPerSecond x EnergyRegenPeriod at each step of the regeneration "
+            "effect, which is what this tool assumes. Its energy numbers may be wrong until "
+            "tools/numbers/movenumbers/loader.py is brought in line with the code."
+            % inputs.files["effects"].relative.rsplit("/", 1)[-1]))
     if inputs.plan.not_found and inputs.files["plan"].exists:
         findings.append(Finding(
             NOTE, "plan-sentence-missing",
