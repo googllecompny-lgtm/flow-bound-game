@@ -80,7 +80,7 @@ struct ARENASPIKE_API FSpikeArenaBox
  * Unreal's axes, so the numbers go into the world unchanged.
  *
  * Everything here is plain data and plain functions: no world, no actors, no assets. That is on
- * purpose, so the automation tests can run it with nothing loaded (Tests/SpikeArenaLayoutTests.cpp).
+ * purpose, so the automation tests can run it with nothing loaded (Arena/SpikeArenaLayoutTests.cpp).
  */
 struct ARENASPIKE_API FSpikeArenaLayout
 {

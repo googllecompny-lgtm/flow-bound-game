@@ -8,7 +8,8 @@ archives. It is a library, not a command: the tools beside it import it.
     validate_manifests.py   check the manifests without touching the network
     pin_candidates.py       turn a proposed item into a pinned manifest item
     make_ledger.py          build the asset licence ledger from the CSV files
-    make_contact_sheets.py  lay out preview sheets from the cached files
+    render_surface_previews.py  Blender script: render cached surfaces and skies as tiles
+    make_contact_sheets.py  lay out preview sheets from the tiles and the cached files
 
 Standard library only, Python 3.8 or newer. No absolute paths: every default location
 is worked out from where this file sits in the repository.

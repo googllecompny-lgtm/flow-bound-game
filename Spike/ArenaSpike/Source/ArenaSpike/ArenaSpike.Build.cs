@@ -16,7 +16,8 @@ public class ArenaSpike : ModuleRules
 			"GameplayAbilities",
 			"GameplayTags",
 			"GameplayTasks",
-			"AIModule"
+			"AIModule",
+			"Json" // reads the arena layout file (Arena/SpikeArenaLayout.cpp). An engine module, not a plugin.
 		});
 
 		// Lets every file include headers by their path from the module root,

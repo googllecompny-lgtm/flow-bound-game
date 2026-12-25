@@ -12,11 +12,12 @@ Last updated: 25 December 2026 (second agent on this track). Rewrite this note a
 3. **Published clip list.** `read_published_clip_list.py` writes `published_clips.csv`: 126 names for the first library (44 tagged free), 134 for the second (42 tagged free). Names and tags only; no animation was read.
 4. **Inventory and contact-sheet tools proven on the self-test fixture.** `selftest.py` (new): 15 of 15 checks pass. One bug fixed in `animlib_common.collect_assets`: an archive that the asset tools had already unpacked was unpacked and counted a second time. `render_contact_sheet.py` renders correctly (looked at the image); `contact_sheet_clips.csv` (new) lists the 24 library clips to show, most important first.
 5. **Coverage table.** `coverage_shared_set.csv` (32 needed clips, judged from names and tags), checked and drawn by `make_coverage_chart.py` into `coverage_totals.csv` and `docs/art/previews/animlib/animlib_coverage_chart.png`. Full libraries: 17 good, 12 usable placeholder, 3 none. Free downloads only: 7 good, 12 usable placeholder, 13 none.
+6. **Survey document** `docs/art/cc0-animation-survey.md` and **README** in this folder, with the exact commands. Paths named in both were checked to exist. The `--ue-source` option was tried against the Unreal Engine 5.9.0 source on the test figure.
+7. `inventory_library.py` no longer writes header-only CSV files when it finds no library file.
 
-## Next, in this order
+## Next
 
-6. `docs/art/cc0-animation-survey.md` (the assessment and recommendation).
-7. `README.md` in this folder (exact commands).
+Everything that can be done without the library files is done. The next step belongs to a person: download the two free "Standard" zips from itch.io and follow sections 2 to 4 of `README.md` (register the zips, run the inventory, render the contact sheets, correct the coverage ratings by eye), then the "one-hour proof" in the survey document.
 
 ## Known problems
 

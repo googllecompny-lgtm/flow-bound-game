@@ -501,6 +501,11 @@ def run(inputs, out_dir, prefix="inventory", unpack_dir=None, ue_source=None, ma
     if ue_source:
         templates = common.load_unreal_templates(ue_source)
         print(f"Unreal skeleton templates read from the engine source: {', '.join(sorted(templates)) or 'none found'}")
+    if not assets:
+        # Write nothing: header-only CSV files would look like an inventory that found nothing.
+        print("No .glb, .gltf, .fbx or .blend file was found, so no CSV file was written.")
+        print("Nothing has been downloaded yet; see README.md in this folder for what a person has to fetch first.")
+        return {"files": [], "skeletons": [], "bones": [], "clips": [], "meshes": []}
     paths = [a["path"] for a in assets]
     label_root = os.path.commonpath(paths) if len(paths) > 1 else (os.path.dirname(paths[0]) if paths else os.getcwd())
     if os.path.isfile(label_root):
@@ -527,9 +532,6 @@ def run(inputs, out_dir, prefix="inventory", unpack_dir=None, ue_source=None, ma
           f"{len(tables['clips'])} clips, {len(tables['meshes'])} meshes")
     for key in ("files", "skeletons", "bones", "clips", "meshes"):
         print("wrote", common.rel_to_repo(written[key]))
-    if not assets:
-        print("No .glb, .gltf, .fbx or .blend file was found. Nothing has been downloaded yet;")
-        print("see README.md in this folder for what a person has to fetch first.")
     return tables
 
 
