@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Bot/SpikeBotSkill.h"
 #include "GameFramework/GameModeBase.h"
 #include "SpikeGameMode.generated.h"
 
@@ -9,7 +10,7 @@ struct FSpikeArenaLayout;
 
 /**
  * Game mode for the spike. It wires up the classes, builds the arena from its data file, hands out
- * start points and places one practice dummy. There are no rounds, element select or win condition yet.
+ * start points and places the opponent. There are no rounds, element select or win condition yet.
  *
  * A game mode exists on the server only (a listen-server host counts as the server). Everything
  * here therefore runs on the server, and what clients need reaches them by replication.
@@ -34,13 +35,32 @@ public:
 	bool IsArenaBuilt() const { return bArenaBuilt; }
 
 protected:
-	/** Places one stationary character to shoot at, so a single player can test hits. */
-	UPROPERTY(EditDefaultsOnly, Category = "Spike")
-	bool bSpawnPracticeDummy = true;
+	/**
+	 * What a player who is alone gets to fight: nobody, a dummy that stands still, or a bot that
+	 * fights back. Three ways to choose, the later ones win:
+	 *  - here;
+	 *  - in Config/DefaultGame.ini under [/Script/ArenaSpike.SpikeGameMode];
+	 *  - for one match, with ?Opponent=None, ?Opponent=Dummy or ?Opponent=Bot in the options the
+	 *    host starts it with.
+	 */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Spike|Opponent")
+	ESpikeOpponent Opponent = ESpikeOpponent::Dummy;
 
-	/** Without the arena: how far in front of the first player start the dummy stands. */
+	/** How good the bot is. For one match: ?BotLevel=Easy, Normal or Hard. The numbers are in Content/Data/SpikeBotLevels.csv. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Spike|Opponent")
+	ESpikeBotLevel BotLevel = ESpikeBotLevel::Normal;
+
+	/**
+	 * How many dummies or bots. For one match: ?OpponentCount=2. There are no teams, so two bots
+	 * also fight each other. With ?SpectatorOnly=1 (an engine option: the host only watches) that is
+	 * a match that plays itself, which is the quickest test of everything a hit does to a bot.
+	 */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Spike|Opponent", meta = (ClampMin = "1", ClampMax = "4"))
+	int32 OpponentCount = 1;
+
+	/** Without the arena: how far in front of the first player start the opponent stands. */
 	UPROPERTY(EditDefaultsOnly, Category = "Spike")
-	float DummyDistance = 900.f;
+	float OpponentDistance = 900.f;
 
 	/**
 	 * The switch for the arena. False gives the old behaviour: the bare level, its own Player Start,
@@ -82,7 +102,11 @@ protected:
 	float ArenaStartLift = 2.f;
 
 private:
-	void SpawnPracticeDummy();
+	/** Takes ?Opponent=, ?BotLevel= and ?OpponentCount= out of the options the match is started with. */
+	void ReadOpponentOptions(const FString& Options);
+
+	/** Places one dummy or bot, on the side no player is on. */
+	void SpawnOpponent();
 
 	/** Spawns the pieces and the start points. */
 	void BuildArena(const FSpikeArenaLayout& Layout);

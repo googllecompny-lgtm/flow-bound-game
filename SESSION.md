@@ -4,7 +4,7 @@ Written on 24 December 2026 and updated on 25 December 2026, so that work can co
 
 ## Where we are right now
 
-**Nothing is running: the owner stopped all work on 25 December 2026 to continue on another account.** Then read [docs/handoff/HOW-TO-WORK.md](docs/handoff/HOW-TO-WORK.md), the working method step by step, and [docs/handoff/PROMPTS.md](docs/handoff/PROMPTS.md), the prompts to paste.
+**Nothing is running: the owner stopped the third working period on 25 December 2026 at about 15:00 UTC.** What is done and what remains is at the top of [docs/handoff/README.md](docs/handoff/README.md). Then read [docs/handoff/HOW-TO-WORK.md](docs/handoff/HOW-TO-WORK.md), the working method step by step, and [docs/handoff/PROMPTS.md](docs/handoff/PROMPTS.md), the prompts to paste.
 
 **Read [docs/handoff/README.md](docs/handoff/README.md) next.** It is the live status: what each piece is, what was checked, what is half-finished, how to set the tools up in a new account, and the ordered list of what to do next. It is updated at every step, and the working tree is pushed automatically about every ten minutes, because the owner's account can run out of usage without warning.
 
@@ -12,7 +12,7 @@ Standing instruction from the owner (25 December 2026): keep working, and make s
 
 ## State in one paragraph
 
-This repository holds the planning documents, the programmer's learning-spike project in [Spike/](Spike/README.md), and unfinished art tools, design drafts and engineering tools started by agents on 25 December 2026. The spike is throwaway Unreal Engine C++ that passes a compiler front end against the engine source but has **never been linked or run**; the team's first build will show what needs fixing. There is no real game project, no art and no Blender file yet. The team has Blender and Unreal Engine and wants to build a third-person elemental PvP arena fighter. The direction recorded here is an original game in that genre, not a copy of any existing title. The next steps are the team's first build and test of the spike, and the team's own decisions (listed below).
+This repository holds the planning documents, the programmer's learning-spike project in [Spike/](Spike/README.md), and unfinished art tools, design drafts and engineering tools started by agents on 25 December 2026. The spike is throwaway Unreal Engine C++. It was built and its automation tests passed on a Windows PC on 25 December 2026; **no person has played it yet**. There is no real game project, no art and no Blender file yet. The team has Blender and Unreal Engine and wants to build a third-person elemental PvP arena fighter. The direction recorded here is an original game in that genre, not a copy of any existing title. The next steps are the team's first build and test of the spike, and the team's own decisions (listed below).
 
 ## What happened in the first session (24 December 2026)
 
@@ -38,6 +38,15 @@ This repository holds the planning documents, the programmer's learning-spike pr
 6. **The owner then asked to continue,** and to keep the repository ready to hand to another account.
 7. **Finished in the second run of the day:** the compile check as a packaged tool; the logic review of the C++ with seven findings fixed; the arena, effects kit and placeholder character art tracks; the free asset tools and the free animation survey (no third-party file could be downloaded from a session); the three identity options with a recommendation; the numbers tool; and the arena built inside the spike from the layout file.
 8. **The owner stopped all work again at about 14:10 UTC** and asked for the method and the prompts to be written down for the next account. The practice bot was not started, and the pass over all art tracks had produced only an unrun script.
+
+## What happened in the third working period (25 December 2026, about 14:20 to 15:02 UTC)
+
+1. **The work moved to a Windows PC** that has Unreal Engine 5.9.0, Visual Studio and Blender 5.3.1. That lifted the main limit of the cloud sessions.
+2. **First real build and first real test run of the spike.** No errors, no warnings, 4 of 4 automation tests passed. `tools/unreal/unreal.ps1` does both with one command.
+3. **The art rebuild script was run for the first time** and works with a normal Blender program.
+4. **The practice bot was written.** It builds, its tests pass (9 of 9 with the older ones), and it won one short match on Hard against a host who stood still. Easy, Normal, a target that fights back and a separate client were not tried.
+5. **An import script for Unreal was written but not run.** The technical art guide and the owner's index of the art were not started.
+6. **The owner stopped the work** and asked for everything to be pushed with notes. The planned independent reviews did not take place.
 
 ## Rules that carry over
 

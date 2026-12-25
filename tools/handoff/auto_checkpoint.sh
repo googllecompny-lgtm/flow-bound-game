@@ -33,8 +33,7 @@ while true; do
 	git commit -q \
 		-m "Auto-checkpoint $(date -u +%H:%M) UTC: ${COUNT} files, work in progress" \
 		-m "Made by tools/handoff/auto_checkpoint.sh. Files may be half-finished. docs/handoff/README.md says what was being worked on." \
-		-m "Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01CydwA4LS1GGhSyojdx7CF1" || continue
+		-m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" || continue
 
 	for attempt in 1 2 3 4; do
 		git push -q origin "$BRANCH" && break

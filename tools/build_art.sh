@@ -13,7 +13,7 @@
 # The preview pictures are stored in Git and are overwritten in place.
 #
 # WHAT YOU NEED
-#   Blender 5.2 LTS, in one of two forms:
+#   Blender 5.2 LTS or 5.3, in one of two forms:
 #
 #   1. Blender as a Python module (the form every script here was written and run with).
 #      Set it up once; it takes under a minute:
@@ -26,9 +26,9 @@
 #
 #   2. A normal Blender program. When BL_PY is not set and a program called "blender" is on
 #      the PATH (or the variable BLENDER holds its full path), every Blender script is run as
-#          blender --background --python-exit-code 1 --python script.py -- arguments
-#      NOT TRIED WITH A REAL BLENDER PROGRAM: the machine this was written on has only the
-#      module. The command lines were tried with a stand-in program; see docs/art/README.md.
+#          blender --background --factory-startup --python-exit-code 1 --python script.py -- arguments
+#      Tried from clean on 25 December 2026 on Windows 11 in Git Bash with Blender 5.3.1:
+#          BLENDER="C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" tools/build_art.sh
 #      In this form the plain-Python steps need a python3 with numpy and Pillow, and the
 #      arena previews are only re-rendered if Blender's own Python has Pillow (without it
 #      they would lose their labels, so they are left as they are).
@@ -37,6 +37,10 @@
 #   Pillow. Default: BL_PY when that is set, otherwise python3.
 #
 #   On Windows, run this from Git Bash, or run the commands that --dry-run prints by hand.
+#
+#   Preview pictures from another machine or Blender version differ a little even when nothing
+#   changed: other fonts on the labelled sheets, other rounding in the renders. Look before
+#   storing a new one in Git.
 #
 # USE (from anywhere; the script finds the repository root itself)
 #   tools/build_art.sh                   build everything: about 15 minutes on two processor threads
@@ -69,8 +73,8 @@
 #     those commands here.
 #   - It does not run Art/AnimLibrary/read_published_clip_list.py, which reads a list from
 #     the web. Its result, published_clips.csv, is stored in Git.
-#   - It does not touch Unreal Engine. Importing the files is the team's step; each track's
-#     document has the checklist.
+#   - It does not touch Unreal Engine. tools/unreal/import_art.py is meant to import the files
+#     and measure what arrived (not run yet); each track's document has the checklist of what is left to look at.
 #
 # The commands are the ones in each track's README: Art/Arena, Art/VFX, Art/Characters,
 # Art/AnimLibrary and tools/assets. If a README and this script ever disagree, the README
@@ -178,7 +182,7 @@ Set BL_PY to a Python that has Blender's bpy module. To make one (under a minute
     python3 -m venv --system-site-packages ~/bl
     ~/bl/bin/pip install bpy==5.2.6 Pillow
     BL_PY=~/bl/bin/python tools/build_art.sh
-Or put a Blender 5.2 LTS program called "blender" on the PATH, or set BLENDER to its full path.
+Or put a Blender 5.2 or 5.3 program called "blender" on the PATH, or set BLENDER to its full path.
 EOF
     exit 2
 fi
@@ -200,13 +204,13 @@ if [ "$CHECK" = 0 ]; then
         BL_DESC="Blender $BL_DESC as a Python module ($BL_PY)"
     else
         BL_DESC="$("$BLENDER_BIN" --version 2>/dev/null | head -n 1) ($BLENDER_BIN)"
-        if ! "$BLENDER_BIN" --background --python-exit-code 1 --python-expr "import PIL" >/dev/null 2>&1; then
+        if ! "$BLENDER_BIN" --background --factory-startup --python-exit-code 1 --python-expr "import PIL" >/dev/null 2>&1; then
             BLENDER_HAS_PILLOW=0
         fi
     fi
     case "$BL_DESC" in
-        *"5.2."*) ;;
-        *) echo "build_art: note: the scripts were written and run with Blender 5.2.6; this is $BL_DESC." ;;
+        *"5.2."*|*"5.3."*) ;;
+        *) echo "build_art: note: the scripts were run with Blender 5.2.6 and 5.3.1; this is $BL_DESC." ;;
     esac
 fi
 
@@ -291,7 +295,9 @@ bl() {  # bl "what it does" script.py [arguments...]             a step that run
     if [ "$MODE" = module ]; then
         run_step "$label" "$BL_PY" "$script" -- "$@"
     else
-        run_step "$label" "$BLENDER_BIN" --background --python-exit-code 1 --python "$script" -- "$@"
+        # --factory-startup: ignore this person's own settings, start-up file and add-ons, so that
+        # every machine builds the same thing.
+        run_step "$label" "$BLENDER_BIN" --background --factory-startup --python-exit-code 1 --python "$script" -- "$@"
     fi
 }
 
@@ -604,7 +610,8 @@ if [ "${#TIMES[@]}" -gt 0 ]; then
     for line in "${TIMES[@]}"; do echo "  $line"; done
 fi
 if command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    CHANGED="$(git status --short -- Art docs/art docs/legal 2>/dev/null || true)"
+    # Compared by content: on Windows, git status also lists files whose line endings alone differ.
+    CHANGED="$( { git diff --name-only -- Art docs/art docs/legal; git ls-files --others --exclude-standard -- Art docs/art docs/legal; } 2>/dev/null || true)"
     echo
     if [ -n "$CHANGED" ]; then
         echo "Files stored in Git that differ from the last commit (under Art/, docs/art/, docs/legal/):"
@@ -615,4 +622,4 @@ if command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/n
 fi
 echo
 echo "Next: tools/build_art.sh --check runs the consistency checks. Importing into Unreal Engine is"
-echo "the team's step; docs/art/README.md lists each track's checklist."
+echo "a separate step: tools/unreal/import_art.py is written for it but has not been run yet."
