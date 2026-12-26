@@ -190,6 +190,10 @@ void SLarchHud::Tick(const FGeometry& Geometry, const double CurrentTime, const 
 	{
 		return;
 	}
+	if (const ALarchGameState* State = World->GetGameState<ALarchGameState>())
+	{
+		Clock = State->Phase == ELarchPhase::Fighting ? FMath::CeilToInt32(State->GetSecondsLeft()) : State->Phase == ELarchPhase::Countdown ? 99 : Clock;
+	}
 	const ALarchCharacter* Mine = Cast<ALarchCharacter>(Owner->GetPawn());
 	for (uint8 Side = 0; Side < 2; ++Side)
 	{
@@ -294,12 +298,11 @@ int32 SLarchHud::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 	}
 	else
 	{
-		const int32 Seconds = State->Phase == ELarchPhase::Fighting ? FMath::CeilToInt32(State->GetSecondsLeft()) : 99;
-		Front.Text(FString::FromInt(Seconds), Middle, Top - 14.f, 40, State->Phase == ELarchPhase::Fighting && Seconds <= 10 ? FLinearColor(1.f, 0.35f, 0.2f) : Paper, 0.5f, TEXT("Bold"), 0);
+		Front.Text(FString::FromInt(Clock), Middle, Top - 14.f, 40, Clock <= 10 ? FLinearColor(1.f, 0.35f, 0.2f) : Paper, 0.5f, TEXT("Bold"), 0);
 	}
 
 	// --- What the player has: dash charges, the triangle's charge, what the shape button would do -------------
-	if (Mine && !Mine->IsKnockedOut())
+	if (Mine && !Mine->IsKnockedOut() && (State->Phase == ELarchPhase::Fighting || State->Phase == ELarchPhase::Countdown || State->Phase == ELarchPhase::WaitingForPlayers))
 	{
 		const uint8 Side = Mine->GetSide();
 		const FLinearColor Glow = LarchSides::Glow(Side);

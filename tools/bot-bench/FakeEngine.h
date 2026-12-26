@@ -44,6 +44,8 @@ public:
 	}
 	FString Replace(const char*, const char*) const { return *this; }
 	FString TrimStartAndEnd() const { return *this; }
+	FString Left(int32 N) const { return FString(S.substr(0, N).c_str()); }
+	static FString FromInt(int32 N) { return FString(std::to_string(N).c_str()); }
 	template <typename... T> static FString Printf(const char* Format, T... Args)
 	{
 		const int N = snprintf(nullptr, 0, Format, Args...);
@@ -124,6 +126,8 @@ struct FRotator
 		const double P = Pitch * M_PI / 180.0, Y = Yaw * M_PI / 180.0;
 		return { std::cos(P) * std::cos(Y), std::cos(P) * std::sin(Y), std::sin(P) };
 	}
+	/** Yaw only. */
+	FVector UnrotateVector(const FVector& V) const { return V.RotateAngleAxis(-Yaw, FVector::UpVector); }
 	/** Yaw and pitch only; nothing here rolls. */
 	FVector RotateVector(const FVector& V) const
 	{
@@ -164,7 +168,13 @@ struct FMath
 	template <typename T> static T Min3(T A, T B, T C) { return std::min(A, std::min(B, C)); }
 	template <typename T> static T Max3(T A, T B, T C) { return std::max(A, std::max(B, C)); }
 	template <typename A> static A Lerp(const A& From, const A& To, double Alpha) { return From + (To - From) * Alpha; }
-	static double Sin(double X) { return std::sin(X); }
+	static float Sin(double X) { return float(std::sin(X)); }
+	static float Cos(double X) { return float(std::cos(X)); }
+	static double Atan2(double Y, double X) { return std::atan2(Y, X); }
+	static float DegreesToRadians(double X) { return float(X * M_PI / 180.0); }
+	static int32 CeilToInt32(double X) { return int32(std::ceil(X)); }
+	static int32 RoundToInt32(double X) { return int32(std::floor(X + 0.5)); }
+	static float FInterpConstantTo(float C, float T, float Dt, float Speed) { return C + Clamp(T - C, -Speed * Dt, Speed * Dt); }
 	static FVector VInterpTo(const FVector& C, const FVector& T, float Dt, float Speed) { return C + (T - C) * Clamp(Dt * Speed, 0.f, 1.f); }
 	static FVector ClosestPointOnSegment(const FVector& P, const FVector& A, const FVector& B)
 	{
@@ -219,6 +229,8 @@ public:
 	const T& operator[](int32 I) const { return V[I]; }
 	auto begin() const { return V.begin(); }
 	auto end() const { return V.end(); }
+	auto begin() { return V.begin(); }
+	auto end() { return V.end(); }
 };
 template <typename T> class TWeakObjectPtr
 {

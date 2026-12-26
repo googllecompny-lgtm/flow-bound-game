@@ -47,7 +47,7 @@ namespace LarchTags
 	constexpr FGameplayTag State_Attacking = FGameplayTag::State_Attacking, State_Dashing = FGameplayTag::State_Dashing, State_Stunned = FGameplayTag::State_Stunned,
 		State_Rooted = FGameplayTag::State_Rooted, State_Guarding = FGameplayTag::State_Guarding, State_Frozen = FGameplayTag::State_Frozen, State_KnockedOut = FGameplayTag::State_KnockedOut, State_Committed = FGameplayTag::State_Committed;
 }
-enum class FGameplayAttribute { Health, DashCharges, Charge };
+enum class FGameplayAttribute { Health, MaxHealth, DashCharges, Charge };
 struct FOnAttributeChangeData { float NewValue, OldValue; };
 struct FDelegateHandle { int Id = 0; void Reset() { Id = 0; } };
 template <typename Arg> class TBenchDelegate
@@ -101,7 +101,7 @@ public:
 	TBenchDelegate<const FOnAttributeChangeData&> HealthChanged;
 
 	double Now() const;
-	float GetNumericAttribute(FGameplayAttribute A) const { return A == FGameplayAttribute::Health ? Health : A == FGameplayAttribute::DashCharges ? DashCharges : Charge; }
+	float GetNumericAttribute(FGameplayAttribute A) const { return A == FGameplayAttribute::Health ? Health : A == FGameplayAttribute::MaxHealth ? 100.f : A == FGameplayAttribute::DashCharges ? DashCharges : Charge; }
 	auto& GetGameplayAttributeValueChangeDelegate(FGameplayAttribute) { return HealthChanged; }
 	bool HasMatchingGameplayTag(FGameplayTag Tag) const;
 	bool IsRooted() const;

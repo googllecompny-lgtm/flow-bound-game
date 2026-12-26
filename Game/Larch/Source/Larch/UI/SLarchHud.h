@@ -27,4 +27,6 @@ private:
 	float TrailingHealth[2] = { 1.f, 1.f };
 	float LastHealth[2] = { 1.f, 1.f };
 	float HurtFlash = 0.f;
+	/** What the clock shows. It stands still when the round is over. */
+	int32 Clock = 99;
 };
