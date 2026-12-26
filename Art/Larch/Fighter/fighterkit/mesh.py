@@ -7,6 +7,10 @@ counter-clockwise seen from outside.
 import numpy as np
 
 
+PANEL = 1000          # Mesh.mat holds: panel * PANEL + part number. A panel is one flat piece of the sewing pattern.
+RIM = 90              # panel number of the turned edges
+
+
 class Mesh:
     def __init__(self, verts, faces, uv=None, mat=None, weights=None, data=None):
         self.v = np.asarray(verts, dtype=np.float64).reshape(-1, 3)
@@ -239,23 +243,21 @@ class Mesh:
 
     def rim(self, thickness, turn=0.0, loops=None, rows=1):
         """Gives open edges a real thickness: the edge goes inwards by `thickness` and then runs back `turn` metres
-        along the inside. The new faces continue the uvs of the edge."""
+        along the inside. The new faces get strips of uvs of their own (panel RIM)."""
         normal = self.normals()
         all_loops = self.boundary_loops() if loops is None else loops
-        # uv of each border corner, and the inward direction at each border vertex
-        edge_uv = {}
-        if self.uv is not None:
-            size = (self.f >= 0).sum(axis=1)
-            for face, n in zip(range(len(self.f)), size):
-                for k in range(n):
-                    edge_uv[(self.f[face, k], self.f[face, (k + 1) % n])] = (face, k, (k + 1) % n)
-        inward = np.zeros_like(self.v)
+        owner = {}
+        size = (self.f >= 0).sum(axis=1)
+        for face, n in zip(range(len(self.f)), size):
+            for k in range(n):
+                owner[(int(self.f[face, k]), int(self.f[face, (k + 1) % n]))] = face
         unique, degree = self.neighbours()
         inside = np.zeros_like(self.v)
         np.add.at(inside, unique[:, 0], self.v[unique[:, 1]])
         np.add.at(inside, unique[:, 1], self.v[unique[:, 0]])
         inward = inside / degree[:, None] - self.v
-        verts, faces, uvs, mats = [self.v], [self.f], [self.uv], [self.mat]
+        verts, faces, mats = [self.v], [self.f], [self.mat]
+        uvs = [self.uv] if self.uv is not None else None
         weights = [self.w] if self.w is not None else None
         data = {k: [d] for k, d in self.data.items()}
         base = len(self.v)
@@ -267,18 +269,21 @@ class Mesh:
             n = normal[loop]
             into = np.cross(n, along)                            # surface on the left of the walking direction
             into /= np.maximum(np.linalg.norm(into, axis=1, keepdims=True), 1e-9)
-            flip = np.einsum("ij,ij->i", into, inward[loop]).sum() < 0
-            if flip:
+            if np.einsum("ij,ij->i", into, inward[loop]).sum() < 0:
                 into = -into
+            for _ in range(3):
+                into = (np.roll(into, 1, 0) + 2 * into + np.roll(into, -1, 0)) / 4
             rings = [self.v[loop] - n * thickness * 0.5 - into * thickness * 0.35, self.v[loop] - n * thickness]
-            lengths = [thickness * 0.6, thickness * 1.2]
-            if turn > 0:
-                for r in range(rows):
-                    rings.append(self.v[loop] - n * thickness * (1.0 + 0.15 * (r + 1)) + into * turn * (r + 1) / rows)
-                    lengths.append(thickness * 1.2 + turn * (r + 1) / rows)
-            previous = loop
-            face0 = None
-            for ring, length in zip(rings, lengths):
+            across = [thickness * 0.6, thickness * 1.2]
+            for r in range(rows if turn > 0 else 0):
+                rings.append(self.v[loop] - n * thickness * (1.0 + 0.15 * (r + 1)) + into * turn * (r + 1) / rows)
+                across.append(thickness * 1.2 + turn * (r + 1) / rows)
+            step = np.linalg.norm(np.roll(self.v[loop], -1, 0) - self.v[loop], axis=1)
+            u0 = np.concatenate([[0], np.cumsum(step)])
+            face_of = np.array([owner.get((int(loop[i]), int(loop[(i + 1) % count])), 0) for i in range(count)])
+            mat = self.mat[face_of] % PANEL + RIM * PANEL
+            previous, start = loop, 0.0
+            for ring, reach in zip(rings, across):
                 current = base + np.arange(count)
                 base += count
                 verts.append(ring)
@@ -286,28 +291,14 @@ class Mesh:
                     weights.append(self.w[loop])
                 for k in data:
                     data[k].append(self.data[k][loop])
-                quads = np.stack([np.roll(previous, -1), previous, current, np.roll(current, -1)], axis=1)
-                faces.append(quads)
-                edge_faces = [edge_uv.get((loop[i], loop[(i + 1) % count])) for i in range(count)] if self.uv is not None else []
-                rows_mat = np.array([self.mat[e[0]] if e else 0 for e in edge_faces]) if self.uv is not None else np.zeros(count, int)
-                mats.append(rows_mat)
-                if self.uv is not None:
-                    block = np.zeros((count, 4, 2))
-                    for i, e in enumerate(edge_faces):
-                        if e is None:
-                            continue
-                        a, b = self.uv[e[0], e[1]], self.uv[e[0], e[2]]
-                        size_e = max(np.linalg.norm(b - a), 1e-9)
-                        c = self.uv[e[0]][self.f[e[0]] >= 0].mean(axis=0)
-                        out = np.array([(b - a)[1], -(b - a)[0]]) / size_e
-                        if np.dot(out, c - a) > 0:
-                            out = -out
-                        start = 0.0 if previous is loop else last_length
-                        block[i] = [b + out * start, a + out * start, a + out * length, b + out * length]
-                    uvs.append(block)
-                previous = current
-                last_length = length
-        return Mesh(np.concatenate(verts), np.concatenate(faces), None if self.uv is None else np.concatenate(uvs),
+                faces.append(np.stack([np.roll(previous, -1), previous, current, np.roll(current, -1)], axis=1))
+                mats.append(mat)
+                if uvs is not None:
+                    a, b = u0[:-1], u0[1:]
+                    uvs.append(np.stack([np.stack([b, 0 * b - start], 1), np.stack([a, 0 * a - start], 1),
+                                         np.stack([a, 0 * a - reach], 1), np.stack([b, 0 * b - reach], 1)], axis=1))
+                previous, start = current, reach
+        return Mesh(np.concatenate(verts), np.concatenate(faces), None if uvs is None else np.concatenate(uvs),
                     np.concatenate(mats), None if weights is None else np.concatenate(weights),
                     {k: np.concatenate(d) for k, d in data.items()})
 

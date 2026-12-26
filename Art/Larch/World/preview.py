@@ -16,7 +16,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 EXPORT = os.path.join(REPO, "Art", "Export", "Larch", "World")
-SHOTS = os.path.join(REPO, "docs", "art", "previews", "larch")
+SHOTS = os.environ.get("LARCH_SHOTS") or os.path.join(REPO, "docs", "art", "previews", "larch")      # the variable is for trying things out
+SHRINK = float(os.environ.get("LARCH_SHRINK", "1"))
 GLOW = {"orange": "#FFB05C", "blue": "#62B0FF"}
 
 
@@ -301,7 +302,7 @@ def shoot(sc, path, size, samples=64, limit_kb=None, exposure=0.0, quality=90):
     sc.cycles.samples = samples
     sc.view_settings.exposure = exposure
     r = sc.render
-    r.resolution_x, r.resolution_y = size
+    r.resolution_x, r.resolution_y = (int(q * SHRINK) for q in size)
     r.resolution_percentage = 100
     r.image_settings.file_format = "JPEG"
     r.image_settings.quality = quality

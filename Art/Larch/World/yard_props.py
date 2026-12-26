@@ -226,6 +226,28 @@ def drop(geo, part, at, bury=0.02):
     geo.merge(part, None, np.array([at[0], at[1], at[2] - p[:, 2].min() - bury]))
 
 
+def settle(geo, part, at, bury=0.012, cell=0.025):
+    """Lowers a part at (x, y) until it touches what is already there. at: x, y and the lowest floor allowed."""
+    p = part.points() + [at[0], at[1], 0]
+    q = geo.points()
+    lo = p[:, :2].min(0) - cell
+
+    def key(a):
+        k = np.floor((a[:, :2] - lo) / cell).astype(np.int64)
+        return k[:, 0] * 4096 + k[:, 1], (k >= 0).all(1) & (k < 4096).all(1)
+    kq, ok = key(q)
+    top = {}
+    order = np.argsort(q[:, 2])
+    for i in order[ok[order]]:
+        top[kq[i]] = q[i, 2]                                 # the highest point of every small square wins
+    kp, _ = key(p)
+    under = {}
+    for i in np.argsort(-p[:, 2]):
+        under[kp[i]] = p[i, 2]
+    need = max([top.get(k, at[2]) - z for k, z in under.items()] + [at[2] - p[:, 2].min()])
+    geo.merge(part, None, (at[0], at[1], need - bury))
+
+
 def husk(size, seed):
     geo = mk.Geo()
     for k in range(pieces.VALVES):
@@ -292,8 +314,8 @@ def crate(kind):
             rope(geo, [c + [0, -0.11, 0.02], c + [sx * 0.03, -0.10, 0.0], c + [sx * 0.05, -0.05, -0.055], c + [sx * 0.05, 0.05, -0.058], c + [sx * 0.03, 0.10, 0.0], c + [0, 0.11, 0.02]], 0.010, sides=12)
         geo.hull_box((-L / 2, -W / 2, 0), (L / 2, W / 2, H + 0.03))
     else:
-        for i, (x, y, s) in enumerate(((-0.21, 0.06, 0.38), (0.20, -0.08, 0.40), (0.02, 0.12, 0.33), (-0.05, -0.13, 0.34), (0.24, 0.14, 0.27), (-0.28, -0.14, 0.25))):
-            drop(geo, lump(s, 760 + i), (x, y, 0.09 + 0.09 * (i % 3)), 0)
+        for i, (x, y, s) in enumerate(((-0.17, 0.05, 0.36), (0.17, -0.05, 0.37), (0.02, 0.10, 0.30), (-0.05, -0.10, 0.31), (0.20, 0.10, 0.25), (-0.22, -0.10, 0.24))):
+            settle(geo, lump(s, 760 + i), (x, y, 0.035), 0.012)
         geo.hull_box((-L / 2, -W / 2, 0), (L / 2, W / 2, H + 0.05))
     return geo
 
@@ -339,7 +361,7 @@ def basket(kind):
         rope(geo, p, 0.010, sides=12)
     if kind == "A":
         for i, (x, y, h) in enumerate(((0.09, 0.05, 0.16), (-0.10, 0.06, 0.17), (0.01, -0.12, 0.15), (0.02, 0.02, 0.30))):
-            drop(geo, husk(0.27, 830 + i), (x, y, h), 0)
+            settle(geo, husk(0.27, 830 + i), (x, y, 0.05), 0.02)
     else:
         drop(geo, husk(0.27, 836), (0.05, 0.02, 0.03), 0)
     n = 10
@@ -453,8 +475,9 @@ def sledge():
         beam(geo, (-1.24 + r.uniform(-.04, .04), y, 0.242), (1.10 + r.uniform(-.05, .05), y, 0.242), 0.150 - r.uniform(0, 0.014), 0.028, seed + 40 + i, step=0.045, bevel=0.004)
     load = mk.Geo()
     spots = [((-0.62, 0.05, 0.255), 0.78, 911), ((0.12, -0.10, 0.255), 0.70, 912), ((0.68, 0.14, 0.255), 0.52, 913), ((-0.22, 0.24, 0.62), 0.46, 914)]
-    for at, size, sd in spots:
+    for at, size, sd in spots[:3]:
         drop(load, lump(size, sd), at, 0.02)
+    settle(load, lump(spots[3][1], spots[3][2]), (-0.27, 0.05, 0.255), 0.03)
     geo.merge(load)
     top = load.points()
     # Ropes thrown over the load: each follows the highest point below it, pulled a little straight.

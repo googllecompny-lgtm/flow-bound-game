@@ -5,6 +5,7 @@ import numpy as np
 from .drape import drape
 from .figure import shaped, table
 from .mesh import Mesh, grid, join, tube
+from .unwrap import flatten
 from .parts import (Surface, blur_ring, box, buckle, girdle, hull_radii, mirror, noise, on_girdle, part, put, rigid, rivet, single,
                     spline, strap)
 
@@ -28,6 +29,8 @@ def trousers(fig, outfit, colour, top=WAIST_Z, bottom=0.255, log=print):
     surface = fig.tights_surface
     m.v, _ = surface.push_out(m.v, 0.004)
     z = m.v[:, 2]
+    c = m.centres()
+    m.uv = flatten(m, np.where(c[:, 0] > 0, 0, 1) + np.where(c[:, 1] > -0.03, 2, 0), z, "trousers")
     _gap, normal, where, _ = surface.signed(m.v)
     target = m.v.copy()
     pin = shaped(z, 1.00, 1.05)
@@ -121,6 +124,8 @@ def boot(fig, outfit, height=0.300, look="dark"):
     m.v += n * (0.0016 * shaped(z, 0.10, 0.2) * noise(m.v * [1, 1, 0.5], 0.035, 5))[:, None]
     m.v[:, 2] = np.maximum(m.v[:, 2], 0.0235)
     m.mat[:] = leather
+    c = m.centres()
+    m.uv = flatten(m, np.where((c - ankle) @ side > 0.004, 0, 1), m.v[:, 2] - 0.6 * ((m.v - ankle) @ forward), "boot")
     upper = m
     # the outline of the sole
     count = 60

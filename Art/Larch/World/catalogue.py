@@ -16,7 +16,7 @@ def tint(target, texture_mean):
 
 
 CANVAS_MEAN = (0.348, 0.280, 0.174)        # measured on T_Canvas_D
-WOOD_MEAN = (0.269, 0.231, 0.176)          # measured on T_Wood_D
+WOOD_MEAN = (0.185, 0.155, 0.116)          # measured on T_Wood_D
 
 
 def surface(name, base, tiling, master="Surface", normal=1.0, rough=1.0, colour=None, extra=None, scalars=None):

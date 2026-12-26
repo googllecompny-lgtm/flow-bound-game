@@ -66,9 +66,39 @@ class Figure:
         columns = [i for i, n in enumerate(self.rig.names) if n.startswith(("upperarm", "lowerarm", "hand"))]
         return weights[:, columns].sum(axis=1)
 
+    def panels(self, mesh, arm=None, centre_y=-0.028):
+        """Pattern pieces for something cut round the trunk and arms: left front, right front, back, two per sleeve.
+        Returns (panel number per face, grain per vertex)."""
+        c = mesh.centres()
+        n = mesh.face_normals()
+        label = np.where(c[:, 1] > centre_y, 2, np.where(c[:, 0] > 0, 0, 1))
+        grain = mesh.v[:, 2].copy()
+        if arm is not None:
+            on_arm = arm[mesh.f].mean(axis=1) > 0.5
+            for s, sign in (("l", 1), ("r", -1)):
+                a, y, x, front, length = self.limb_frame("arm_" + s)
+                up = np.array([0, 0, 1.0]) - y * y[2]
+                pick = on_arm & (np.sign(c[:, 0]) == sign)
+                label[pick] = np.where(n[pick] @ up > -0.05, 3, 4) + (0 if s == "l" else 2)
+                mine = (arm > 0.5) & (np.sign(mesh.v[:, 0]) == sign)
+                along, _ = self.along("arm_" + s, mesh.v)
+                low, _ = self.along("forearm_" + s, mesh.v)
+                grain[mine] = 1.4 - np.where(along[mine] < 0.95, along[mine], 1.0 + np.maximum(low[mine], 0)) * 0.27
+        return label, grain
+
     def padded(self, layers, reach=0.09, extra=0.002):
         """The tights surface swollen until it holds the given garments: a closed, smooth body for the next layer."""
         m = self.tights.copy()
+        # cloth spans the seat and the groin, it does not follow them
+        for _ in range(2):
+            z, x, y = m.v[:, 2].copy(), np.abs(m.v[:, 0]), m.v[:, 1].copy()
+            for sign in (1, -1):
+                for i in np.nonzero((z > 0.86) & (z < 1.10) & (x < 0.10) & (y * sign > 0.0))[0]:
+                    near = (np.abs(z - z[i]) < 0.018) & (y * sign > 0) & (x < 0.16)
+                    level = (y[near] * sign).max() - 0.9 * x[i] ** 2
+                    fade = shaped(z[i], 0.86, 0.90)
+                    m.v[i, 1] = sign * max(y[i] * sign, y[i] * sign * (1 - fade) + level * fade)
+        m.smooth(3, 0.4, mask=shaped(m.v[:, 2], 0.84, 0.90) * (1 - shaped(m.v[:, 2], 1.08, 1.12)) * (np.abs(m.v[:, 0]) < 0.12))
         n = m.normals()
         far = np.zeros(len(m.v))
         for layer in layers:
@@ -82,15 +112,6 @@ class Figure:
             np.maximum.at(top, edges[:, 1], far[edges[:, 0]] * 0.92)
             far = top
         m.v = m.v + n * (far + extra)[:, None]
-        # cloth spans the seat, it does not follow it
-        z, x, y = m.v[:, 2], np.abs(m.v[:, 0]), m.v[:, 1]
-        for low, high in ((0.80, 1.06),):
-            seat = (z > low) & (z < high) & (x < 0.11) & (y > 0.0)
-            for i in np.nonzero(seat)[0]:
-                near = (np.abs(z - z[i]) < 0.022) & (y > 0) & (x < 0.17)
-                level = y[near].max() - 0.8 * x[i] ** 2
-                fade = shaped(z[i], low, low + 0.05)
-                m.v[i, 1] = max(y[i], y[i] * (1 - fade) + level * fade)
         m.smooth(2, 0.35)
         return m
 

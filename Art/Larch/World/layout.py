@@ -43,6 +43,9 @@ def kerb_run(p, a, b, r, whole=False):
     rest = length - twos * 2.0
     kinds = ["A", "B", "A", "B", "C", "A", "B", "D", "B", "A", "C", "B", "A"]
     lens = [2.0] * twos + ([rest] if rest > 0.75 else [])
+    for i in range(len(lens)):                              # here and there two short stones instead of a long one
+        if lens[i] == 2.0 and r.random() < 0.14:
+            lens[i:i + 1] = [1.0, 1.0]
     r.shuffle(lens)
     slack = (length - sum(lens)) / max(1, len(lens))
     at = 0.0

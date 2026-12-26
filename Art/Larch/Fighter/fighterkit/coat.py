@@ -6,6 +6,7 @@ from .drape import drape
 from .figure import shaped, table
 from .mesh import Mesh
 from .near import Surface
+from .unwrap import flatten
 
 BELT_Z = 1.075
 HEM_Z = 0.430
@@ -129,6 +130,8 @@ def build(fig, under, log=print):
     surface = Surface(under)
     m.v, _ = surface.push_out(m.v, 0.012)
 
+    panels, grain = fig.panels(m, m.data["sleeve"])
+    m.uv = flatten(m, panels, grain, "coat")
     # What holds the coat: the neck, the cuffs under the guards, and the belt that pulls it in.
     z = m.v[:, 2]
     neck = np.array([0.0, -0.030])

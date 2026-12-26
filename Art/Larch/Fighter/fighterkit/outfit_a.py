@@ -6,6 +6,7 @@ from . import coat as coats, legs
 from .drape import drape, simulate
 from .figure import shaped, table
 from .mesh import Mesh, grid, join, tube
+from .unwrap import flatten
 from .parts import (Surface, blur_ring, box, buckle, girdle, hull_radii, mirror, noise, on_girdle, part, put, rigid, rivet, single,
                     spline, strap, torus)
 
@@ -66,6 +67,7 @@ def shirt(fig):
                      ((c[:, 2] > 1.45) & (c[:, 2] < 1.60) & (np.abs(c[:, 0]) < 0.12)))
     m.offset(0.009)
     m = m.subdivide(1)
+    m.uv = flatten(m, np.where(m.centres()[:, 1] > -0.02, 1, 0), m.v[:, 2], "shirt")
     border = np.zeros(len(m.v))
     for loop in m.boundary_loops():
         border[loop] = 1
@@ -420,19 +422,18 @@ def glove(fig):
     leather = part("glove", "Gear", "leather", outfit="A", colour=(0.085, 0.056, 0.036))
     patch = part("glove palm", "Gear", "suede", outfit="A", colour=(0.055, 0.040, 0.030))
     m, along = hand_skin(fig, "r", 0.86)
-    m = m.subdivide(1)
-    m.offset(0.0022)
     palm_dir = fig.rig.rest[fig.rig.index["hand_r"], :3, 2]
     wrist = fig.rig.head("hand_r")
     fingers = fig.rig.rest[fig.rig.index["hand_r"], :3, 1]
+    m.uv = flatten(m, np.where(m.face_normals() @ palm_dir > 0.0, 1, 0), (m.v - wrist) @ fingers, "glove")
+    m = m.subdivide(1)
+    m.offset(0.0022)
     c, n = m.centres(), m.face_normals()
     reach = (c - wrist) @ fingers
     palm = m.keep_faces((n @ palm_dir > 0.35) & (reach > 0.012) & (reach < 0.125))
     m.mat[:] = leather
-    m.uv = None
     palm.relax_border(8)
     palm.offset(0.0016)
-    palm.uv = None
     palm.mat[:] = patch
     return [m, palm]
 
@@ -582,7 +583,7 @@ def scarf(fig, below):
         hits, ok, _ = surface.ray(o + d * 0.30, -d, 0.30)
         r = np.where(ok, ((hits - o) * d).sum(1), 0.07)
         r = np.maximum(blur_ring(hull_radii(a, r), 2), 0.074)
-        r = np.minimum(r, 0.135 + 0.02 * (1 - t))
+        r = np.minimum(r, 0.112 + 0.012 * (1 - t))
         slack = 0.010 + 0.016 * np.sin(np.pi * min(1.0, (1 - t) * 1.25)) + 0.010 * (1 - t)
         pts.append(o + d * (r + slack)[:, None])
     m = grid(np.stack(pts), closed_u=True, mat=cloth)
@@ -605,9 +606,10 @@ def scarf(fig, below):
     v = simulate("scarf1", m, colliders, pin=pin, target=target, frames=40, settle=8, rest=rest, mass=0.2, tension=12, compression=12, shear=4,
                  bending=0.10, thickness=0.004, distance=0.003, quality=5, self_distance=0.005)
     m.v = v
+    m.smooth(1, 0.5)
     m = m.subdivide(1)
     m.v, _ = surface.push_out(m.v, 0.004)
-    m = m.rim(0.0035, 0.014)
+    m = m.rim(0.0030, 0.010)
     w = fig.skin_surface.sample(fig.skin.w, m.v)
     rig = fig.rig
     out = np.zeros_like(w)

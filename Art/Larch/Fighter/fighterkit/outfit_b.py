@@ -7,6 +7,7 @@ from . import legs
 from .drape import drape, simulate
 from .figure import shaped, table
 from .mesh import Mesh, grid, join, tube
+from .unwrap import flatten
 from .outfit_a import FRONT, UP, SASH_BAND, belt, chain_weights, hand_skin, no_thighs
 from .parts import (Surface, blur_ring, box, buckle, girdle, hull_radii, mirror, noise, on_girdle, part, put, rigid, rivet, single, spline,
                     strap, torus)
@@ -59,11 +60,13 @@ def quilted(fig, under):
     m = Mesh(np.concatenate(verts), np.concatenate(faces), data={"skirt": skirt})
     from .coat import normals_ok, slit
     normals_ok(m)
-    m = slit(m, lambda p: (np.abs(p[:, 0]) < 1e-3) & (p[:, 1] < -0.02) & (p[:, 2] < 0.98))
+    m = slit(m, lambda p: (np.abs(p[:, 0]) < 1e-3) & (p[:, 1] < -0.02) & (p[:, 2] < 0.925))
     m = slit(m, lambda p: (np.abs(p[:, 0]) < 1e-3) & (p[:, 1] > 0.02) & (p[:, 2] < 0.93))
     m = m.subdivide(1)
     s = Surface(under)
     m.v, _ = s.push_out(m.v, 0.008)
+    panels, grain = fig.panels(m)
+    m.uv = flatten(m, panels, grain, "quilt")
     pin = shaped(m.v[:, 2], 1.02, 1.06)
     v = simulate("quilt1", m, [(under.v, under.f)], pin=pin, target=m.v.copy(), frames=30, settle=2, grow=0.03, mass=0.5, tension=25,
                  compression=25, shear=12, bending=2.0, thickness=0.004, distance=0.003, quality=4, self_collision=False)
@@ -117,6 +120,8 @@ def jerkin(fig, under):
     m = m.subdivide(1)
     s = Surface(under)
     m.v, _ = s.push_out(m.v, 0.009)
+    panels, grain = fig.panels(m)
+    m.uv = flatten(m, panels, grain, "jerkin")
     z = m.v[:, 2]
     gap, normal, where, _ = s.signed(m.v)
     waist = 1 - shaped(np.abs(z - 1.078), 0.018, 0.034)
@@ -125,7 +130,20 @@ def jerkin(fig, under):
     m = drape("jerkin", m, [(under.v, under.f)], pin, target, frames=34, settle=12, grow=0.04, mass=0.8, tension=40, compression=40,
               shear=25, bending=6.0, thickness=0.005, distance=0.003, quality=4, self_collision=False, fine=10)
     m.mat[:] = leather
-    out = [m]
+    # leather does not crumple at a cut edge: even out the armholes
+    holes = np.zeros(len(m.v))
+    for loop in m.boundary_loops():
+        if m.v[loop][:, 2].mean() > 1.05:
+            holes[loop] = 1
+    edges, degree = m.neighbours()
+    for _ in range(9):
+        spread = holes.copy()
+        np.maximum.at(spread, edges[:, 0], holes[edges[:, 1]] * 0.93)
+        np.maximum.at(spread, edges[:, 1], holes[edges[:, 0]] * 0.93)
+        holes = spread
+    m.relax_border(8, loops=[l for l in m.boundary_loops() if m.v[l][:, 2].mean() > 1.05])
+    m.smooth(8, 0.5, mask=shaped(holes, 0.45, 0.85))
+    m.v, _ = s.push_out(m.v, 0.006)
     w = no_thighs(fig, fig.body_weights(m.v))
     m.w = w
     return m
@@ -138,7 +156,7 @@ def jerkin_details(fig, m):
     iron = part("iron", "Gear", "iron", outfit="B", colour=(0.20, 0.19, 0.18))
     surface = Surface(m)
     c = m.centres()
-    over = m.keep_faces((c[:, 0] > -0.125) & (c[:, 0] < 0.035 + 0.03 * (c[:, 2] - 1.1)) & (c[:, 1] < -0.03) & (c[:, 2] > 0.955) & (c[:, 2] < 1.455))
+    over = m.keep_faces((c[:, 0] > -0.125) & (c[:, 0] < 0.035 + 0.03 * (c[:, 2] - 1.1)) & (c[:, 1] < -0.03) & (c[:, 2] > 1.065) & (c[:, 2] < 1.455))
     over.relax_border(16)
     over.v, _ = surface.push_out(over.v, 0.0)
     over.offset(0.0045)
@@ -290,7 +308,9 @@ def cape(fig, under):
     target[top] = gather[top]
     target[top], _ = surface.push_out(target[top], 0.009)
     pin = np.where(row == 0, 1.0, np.where(row == 1, 0.8, 0.0))
-    v2 = simulate("cape1", m, [(under.v, under.f)], pin=pin, target=target, frames=46, settle=14, mass=0.25, tension=15, compression=15, shear=6,
+    stop = box((0.16, 0.16, 0.42), 0.2, 1)               # fills the gap between the legs, so the cloth is not caught there
+    stop.v += [0.0, 0.010, 0.72]
+    v2 = simulate("cape1", m, [(under.v, under.f), (stop.v, stop.f)], pin=pin, target=target, frames=46, settle=14, mass=0.25, tension=15, compression=15, shear=6,
                   bending=0.15, thickness=0.006, distance=0.003, quality=5, self_distance=0.005, grow=0.03)
     m.v = v2
     m = m.subdivide(1)
@@ -312,7 +332,7 @@ def waistcloth(fig, surfaces):
     centre = np.array([0.0, -0.040, 1.078])
     heights = np.linspace(-0.055, 0.055, 11)
     angles, radii, frame = girdle(surfaces, centre, UP, FRONT, heights, count)
-    r = np.array([blur_ring(row, 2) for row in radii]) + 0.003
+    r = np.array([blur_ring(row, 2) for row in radii]) + 0.0055
     a = angles[None]
     k = np.linspace(-1, 1, len(heights))[:, None]
     folds = 0
@@ -429,6 +449,37 @@ def knee_guard(fig, over):
     return m
 
 
+def press_knees(fig, trousers):
+    """The cups and their straps hold the trousers flat against the knee."""
+    knee = fig.rig.head("calf_l")
+    axis = np.array([0.06, 0.0, 1.0]) / np.linalg.norm([0.06, 0.0, 1.0])
+    hs = np.linspace(-0.12, 0.13, 12)
+    angles, radii, frame = girdle([fig.tights_surface], knee, axis, FRONT, hs, 48, far=0.14)
+    radii = np.array([blur_ring(r, 2) for r in radii])
+    centre, axis, x, y = frame
+    for sign in (1, -1):
+        p = trousers.v * [sign, 1, 1]
+        d = p - centre
+        h = d @ axis
+        a, r = np.arctan2(d @ y, d @ x), np.hypot(d @ x, d @ y)
+        here = (np.abs(h) < 0.13) & (r < 0.16) & (trousers.v[:, 0] * sign > 0)
+        ih = np.clip((h - hs[0]) / (hs[1] - hs[0]), 0, len(hs) - 1.001)
+        ia = (a % (2 * np.pi)) / (2 * np.pi) * 48
+        i0, j0 = ih.astype(int), ia.astype(int) % 48
+        fi, fj = ih - i0, ia - np.floor(ia)
+        base = ((radii[i0, j0] * (1 - fj) + radii[i0, (j0 + 1) % 48] * fj) * (1 - fi)
+                + (radii[i0 + 1, j0] * (1 - fj) + radii[i0 + 1, (j0 + 1) % 48] * fj) * fi)
+        limit = base + 0.0125
+        front = 1 - shaped(np.abs(a), np.radians(82), np.radians(118))
+        cup = (1 - shaped(np.abs(h - 0.003), 0.088, 0.118)) * front
+        band = np.maximum(1 - shaped(np.abs(h + 0.052), 0.010, 0.026), 1 - shaped(np.abs(h - 0.058), 0.010, 0.026))
+        press = np.maximum(cup, band) * here
+        new = np.where(r > limit, r + (limit - r) * press, r)
+        q = centre + axis * h[:, None] + (d - axis * h[:, None]) * (new / np.maximum(r, 1e-6))[:, None]
+        trousers.v = np.where(here[:, None], q * [sign, 1, 1], trousers.v)
+    trousers.v, _ = fig.tights_surface.push_out(trousers.v, 0.0030)
+
+
 def half_mask(fig):
     """Coarse woven cloth over nose and mouth, stiff with dust, tied behind the head."""
     cloth = part("mask", "Cloth", "woven", outfit="B", colour=MASK)
@@ -455,13 +506,13 @@ def half_mask(fig):
     # stiff cloth: it spans the hollows of the face and tucks in under the chin
     for i in range(rows):
         full = hull_radii(np.concatenate([a, [np.pi - 0.3, np.pi + 0.3]]), np.concatenate([r[i], [0.04, 0.04]]))[:cols]
-        r[i] = 0.75 * full + 0.25 * r[i]
+        r[i] = np.maximum(0.90 * full + 0.10 * r[i], r[i])
     hull = r.copy()
     for _ in range(30):
         mean = hull.copy()
         mean[1:-1] = (hull[:-2] + hull[2:]) / 2
         hull = np.maximum(r, mean)
-    r = np.maximum(r, hull * 0.75 + r * 0.25)
+    r = np.maximum(r, hull * 0.92 + r * 0.08)
     for _ in range(4):
         r[1:-1] = (r[:-2] + 2 * r[1:-1] + r[2:]) / 4
         r[:, 1:-1] = (r[:, :-2] + 2 * r[:, 1:-1] + r[:, 2:]) / 4
@@ -499,6 +550,7 @@ def build(fig, log=print):
     trousers = legs.trousers(fig, "B", TROUSERS, log=log)
     out["trousers"] = trousers
     strap_part = part("straps", "Gear", "leather", outfit="B", colour=(0.070, 0.048, 0.034))
+    press_knees(fig, trousers)
     left = join([legs.binding(fig, strap_part, legs.BINDS[1]), legs.boot(fig, "B"), knee_guard(fig, trousers)])
     out["legs"] = join([left, mirror(left, fig.rig)])
     quilt, collar = quilted(fig, fig.padded([trousers]))
