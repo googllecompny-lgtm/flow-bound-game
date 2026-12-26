@@ -1,28 +1,32 @@
 # Handoff notes: state of the work and how to pick it up
 
-Last updated: 26 December 2026, 09:05 UTC.
+Last updated: 26 December 2026, 10:05 UTC.
 
-**Going on at a PC with Unreal: read [START-HERE.md](../../START-HERE.md) (for the owner) and [WINDOWS-FIRST-RUN.md](WINDOWS-FIRST-RUN.md) (the work list for the session there).**
+**Nothing is running.** The owner stopped the cloud session at 10:01 UTC to go on at a PC with Unreal.
 
-## In flight: the real game, Larch
+**What to do next:** [WINDOWS-FIRST-RUN.md](WINDOWS-FIRST-RUN.md) is the work list for the session on that PC, first the start of the game, then the rest of the work in order. [START-HERE.md](../../START-HERE.md) is the page for the owner: what to install, how to get the code, which prompt to paste.
 
-On 26 December 2026 the owner asked to start building the real PC game with 4K graphics. It is being built in a cloud session on the branch `claude/beautiful-pascal-2jm5li`. The brief is [docs/game/GAME.md](../game/GAME.md), the project is [Game/Larch](../../Game/Larch/README.md). **The identity (option A, "three pieces") and the code name Larch were taken as working choices for the owner, who has not confirmed them.**
+## The real game, Larch: state of each part
 
-| Part | State |
-| --- | --- |
-| C++, `Game/Larch/Source` | Complete first version. Passes `tools/compile-check/check.sh --game`. Reviewed against the engine source by a second reader; what it found is fixed. Seven of its eight automation tests pass in `tools/larch/rules-check`; bots play full rounds in `tools/larch/duel-bench`. **Never built or run in Unreal** |
-| World art, `Art/Larch/World` | Being made by an agent of this session. Textures and piece meshes exist; yard, props, `yard.json`, manifest and previews to come |
-| Fighter art, `Art/Larch/Fighter` | Being made by an agent of this session. Body, skeleton, 42 first clips exist; outfits, textures, previews to come. Its [PROGRESS.md](../../Art/Larch/Fighter/PROGRESS.md) has the details |
-| Sounds, `Art/Larch/Sound` | Done, 17 sounds made by script |
-| `tools/larch/` | `larch.ps1` (all jobs on Windows), `import_larch.py`, `rules-check`. The import has never run in Unreal; its Unreal names were checked against the 5.9.0 source |
+On 26 December 2026 the owner asked for the real PC game with 4K graphics. The brief is [docs/game/GAME.md](../game/GAME.md), the project is [Game/Larch](../../Game/Larch/README.md). **The identity (option A, "three pieces") and the code name Larch are working choices the owner has not confirmed.** All of it is on the branch `claude/beautiful-pascal-2jm5li`.
 
-If this was cut off: finish the two art tracks by the contract in [docs/game/ASSET-CONTRACT.md](../game/ASSET-CONTRACT.md), then go to the Windows PC.
+| Part | State | Checked how |
+| --- | --- | --- |
+| C++, `Game/Larch/Source` | Complete first version: eight moves, two elements, rounds, bot, menus, interface, settings, animation, network | Compile check against the 5.9.0 source: 38 files, no errors. Read by a second reviewer against the engine source, findings fixed. Seven of eight automation tests pass in `tools/larch/rules-check`. Bots play full rounds in `tools/larch/duel-bench`. The interface was drawn and looked at with `tools/larch/hud-preview`. **Never built or run in Unreal** |
+| World, `Art/Larch/World` | As good as finished: 41 textures, 55 meshes, 499 placements | Its own check and the import's lists passed at 09:56 UTC; one line changed since. Looked at in renders |
+| Fighters, `Art/Larch/Fighter` | Both outfits, textures and 42 clips exist | A build of all clips ended at 09:56 UTC. **Small changes after that were never built through**; a build from nothing never finished. See its [PROGRESS.md](../../Art/Larch/Fighter/PROGRESS.md) |
+| Sounds, `Art/Larch/Sound` | 17 sounds | Measured, never heard by anybody |
+| `tools/larch/` | `larch.ps1`, `build_art.py`, `import_larch.py`, the benches | `larch.ps1` tried in PowerShell on Linux with a stand-in engine, the import against a pretend `unreal` module. **Never run on Windows** |
 
 Two companion files: [HOW-TO-WORK.md](HOW-TO-WORK.md) is the working method step by step, including how to keep these notes; [PROMPTS.md](PROMPTS.md) holds ready-made prompts to paste.
 
 The owner's account can run out of usage in the middle of a step, so this file is kept current, and the working tree is committed and pushed automatically about every ten minutes while a session works (`tools/handoff/auto_checkpoint.sh`). The branch can therefore contain half-finished files. This file says which, and what to do next.
 
-## Done and remaining, in short
+## Older: the learning spike and its tools
+
+Everything below is about the work before Larch. It is only needed if the spike is used again; **it is not the next step.**
+
+### Done and remaining on the spike
 
 **Done on 26 December 2026** (cloud session, Linux, no Unreal Engine)
 
@@ -35,7 +39,7 @@ The owner's account can run out of usage in the middle of a step, so this file i
 
 **Changed since the last real build, so it must be built again:** `Bot/SpikeBotController`, `Game/SpikeGameMode.cpp`, `Abilities/SpikeAttributeSet.cpp`. They pass the compile check (28 files, no errors, no warnings).
 
-**Remaining, in order**
+**Remaining on the spike, if it is still wanted**
 
 1. **On the Windows PC: build, test, and try the bot** (prompt 4). About ten commands. The list is "Bot checks" in `Spike/README.md`.
 2. **On the Windows PC: run the import script** for the first time (prompt 5).
@@ -87,7 +91,7 @@ Several groups of agents worked on 25 December and were stopped part-way. All of
 
 The scripts contain paths from the old machine (`/tmp/claude-0/s/998268310437/scratchpad/...` for scratch space and for the Blender interpreter). Change them before running. A stopped run cannot be resumed by its run number from another account, so agents must be told that files already exist and that they should continue from them, not start again.
 
-## What to do next
+## What was to do next before Larch
 
 The ordered list is "Remaining, in order" at the top of this file. The prompt for each item is named there in brackets; the prompts are in [PROMPTS.md](PROMPTS.md).
 

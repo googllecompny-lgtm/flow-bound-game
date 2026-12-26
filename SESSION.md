@@ -63,7 +63,8 @@ This repository holds the planning documents, the programmer's learning-spike pr
 3. **The game's code was written:** eight moves, two elements, rounds, a bot, menus, HUD, settings up to 4K, sky and light, animation, two players over a network. About 11,000 lines of C++, no Blueprints.
 4. **The art was made by two agents** with Blender and Python scripts: the yard and its surroundings with 4K materials, and two fighters with their animations.
 5. **How it was checked without Unreal:** the compile check against the 5.9.0 source; an independent review of the behaviour against the same source, whose findings were fixed; seven of the game's own tests; and a bench in which bots play full matches with the game's real rules, which led to several changes ([tools/larch/duel-bench](tools/larch/duel-bench/README.md)).
-6. **Not done, because it needs Unreal on Windows:** building, importing, starting, and judging the picture.
+6. **Stopped by the owner at 10:01 UTC** to go on at a PC with Unreal. The two art agents were ended shortly before they were done; what is left is in their `PROGRESS.md` files and in [docs/handoff/WINDOWS-FIRST-RUN.md](docs/handoff/WINDOWS-FIRST-RUN.md).
+7. **Not done, because it needs Unreal on Windows:** building, importing, starting, and judging the picture.
 
 ## Rules that carry over
 
