@@ -107,6 +107,7 @@ def hero(out, samples=0, size=(1920, 1080), name="world_hero.jpg", kb=KB):
     at = (-2.6, 6.9, 0.0)
     figure(at, 200)
     held(kit, at, 200, ["SM_Piece_Burr"] * 3, "orange", spin=15)
+    pv.warm(sc)
     pv.camera(sc, (3.5, 14.35, 0.58), (-13.0, 1.6, 1.75), 30, focus=9.6, stop=8)
     pv.shoot(sc, os.path.join(pv.SHOTS, name), size, samples or 72, kb, exposure=0.0)
 
@@ -123,6 +124,7 @@ def play(out, samples=0):
     figure((b["X"] / 100, 0, 0), 180, "FigureB")
     held(kit, (b["X"] / 100, 0, 0), 180, ["SM_Piece_Coal"] * 3, "blue")
     chest = 1.30
+    pv.warm(sc)
     eye = (a["X"] / 100 - 3.30, -0.55, chest + 0.62)
     pv.camera(sc, eye, (eye[0] + 10, eye[1] + 0.05, eye[2] - 0.62), 21.5)
     pv.shoot(sc, os.path.join(pv.SHOTS, "world_play.jpg"), (1920, 1080), samples or 72, KB)
@@ -143,17 +145,17 @@ def ground(kit, size=30.0, mat="MI_Clay", z=0.0):
 def pieces(out, samples=0):
     sc = pv.fresh()
     kit = pv.Kit(out)
-    pv.sky(sc, 5.0, 118, 0.1, dust=2.5)
+    pv.sky(sc, 6.0, 122, 0.1, dust=2.5)
     ground(kit, 60)
-    row = [("SM_Piece_Burr", -0.93, 0.0, 0.24, "orange", 8), ("SM_Piece_BurrOpen", -0.30, 0.03, 0.150, "orange", 0),
-           ("SM_Piece_CoalLit", 0.35, 0.0, 0.115, "blue", 0), ("SM_Piece_Coal", 0.86, 0.05, 0.24, "blue", -14)]
+    row = [("SM_Piece_Burr", -0.86, -0.02, 0.24, "orange", 8), ("SM_Piece_BurrOpen", -0.27, 0.05, 0.150, "orange", 0),
+           ("SM_Piece_CoalLit", 0.36, 0.0, 0.112, "blue", 0), ("SM_Piece_Coal", 0.86, 0.02, 0.24, "blue", -14)]
     for n, x, yy, z, glow, lean in row:
         m = np.eye(4)
         m[:3, :3] = mk.rot([0, 0, 1], {"SM_Piece_Coal": 200, "SM_Piece_CoalLit": -28}.get(n, 24)) @ mk.rot([1, 0, 0], lean)
         m[:3, 3] = [x, yy, z]
-        kit.put(n, m, glow, 7.0)
-    pv.camera(sc, (0.0, -2.35, 0.92), (0.0, 0.02, 0.13), 41, focus=2.45, stop=11)
-    pv.shoot(sc, os.path.join(pv.SHOTS, "world_pieces.jpg"), (1920, 900), samples or 96, KB, exposure=0.9)
+        kit.put(n, m, glow, 2.6)
+    pv.camera(sc, (0.0, -2.42, 1.12), (0.0, 0.03, 0.135), 47, focus=2.6, stop=11)
+    pv.shoot(sc, os.path.join(pv.SHOTS, "world_pieces.jpg"), (1920, 900), samples or 96, KB, exposure=0.75)
 
 
 def label(text, at, size=0.1, turn=(0, 0, 0)):

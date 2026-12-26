@@ -134,7 +134,7 @@ class Painter:
         self.height[pick] += (h * depth).astype(np.float32)
         return h.astype(np.float32), tone.astype(np.float32)
 
-    def cloth(self, pick, look, pitch=0.0021, depth=0.00034, twill=False, slub=0.22, base_rough=0.88, waxed=False, seed=0):
+    def cloth(self, pick, look, pitch=0.0021, depth=0.00034, twill=False, slub=0.12, base_rough=0.88, waxed=False, seed=0):
         colour = np.array(look["colour"], np.float32)
         h, tone = self.weave(pick, pitch, depth, twill, slub, seed)
         big, mid = self.big[pick], self.mid[pick]
@@ -150,8 +150,8 @@ class Painter:
             crack2 = np.abs(self.field(70, 22, 2)[pick])
             line = np.maximum((1 - smooth(crack, 0.0, 0.045)) * 0.8, (1 - smooth(crack2, 0.0, 0.05)) * 0.5)
             line *= smooth(np.abs(self.fold[pick]), 0.0002, 0.0022) * 0.75 + 0.18
-            rub = np.clip(ridge * (0.65 + 0.35 * mid) + 0.35 * smooth(big, 0.15, 0.7), 0, 1)
-            pale = colour[None] * np.array([2.35, 2.25, 2.05], np.float32)
+            rub = np.clip(ridge * (0.70 + 0.45 * mid + 0.25 * fuzz) + 0.16 * smooth(big, 0.2, 0.8), 0, 1)
+            pale = colour[None] * np.array([2.25, 2.15, 2.0], np.float32) + np.array([0.020, 0.016, 0.012], np.float32)
             c = c + (pale - c) * np.clip(line * 0.55 + rub * 0.55, 0, 0.9)[:, None]
             rough = 0.60 + 0.22 * rub + 0.12 * line - 0.09 * smooth(-big, 0.1, 0.7) + 0.05 * fuzz
             self.height[pick] -= (line * 0.00022).astype(np.float32)
@@ -183,7 +183,7 @@ class Painter:
                              1 - smooth(np.abs(self.field(300, 52, 1, (1.0, 0.07))[pick]), 0, 0.02))
         scratch *= smooth(self.field(260, 53)[pick], 0.05, 0.6) * scuffs
         worn = np.clip(worn + scratch * 0.35, 0, 1)
-        pale = colour[None] * 2.0 + np.array([0.085, 0.055, 0.034], np.float32)
+        pale = colour[None] * 2.0 + np.array([0.050, 0.032, 0.020], np.float32)
         c = c + (pale - c) * (worn * 0.62)[:, None]
         self.colour[pick] = c
         self.rough[pick] = base_rough + 0.20 * worn + 0.10 * crease - 0.06 * pebble + 0.06 * big + 0.04 * fine
@@ -256,19 +256,19 @@ class Painter:
                 self.cloth(pick, look, 0.0023, 0.00036, waxed=look.get("waxed", False))
                 stitch_edge = (0.0065, 0.0105)
             elif kind == "linen":
-                self.cloth(pick, look, 0.0019, 0.00030, slub=0.34, base_rough=0.92, seed=3)
+                self.cloth(pick, look, 0.0019, 0.00030, slub=0.20, base_rough=0.92, seed=3)
                 stitch_edge = (0.0060,)
             elif kind == "gauze":
-                self.cloth(pick, look, 0.0025, 0.00055, slub=0.42, base_rough=0.95, seed=5)
+                self.cloth(pick, look, 0.0025, 0.00055, slub=0.20, base_rough=0.95, seed=5)
             elif kind == "tape":
-                self.cloth(pick, look, 0.0021, 0.00045, slub=0.35, base_rough=0.93, seed=7)
+                self.cloth(pick, look, 0.0021, 0.00045, slub=0.20, base_rough=0.93, seed=7)
                 grime = smooth(self.big[pick] + 0.7 * self.mid[pick], -0.1, 0.9)
                 self.colour[pick] *= (1 - 0.45 * grime)[:, None] * np.array([1, 0.96, 0.90], np.float32)
             elif kind == "sash":
                 self.cloth(pick, look, 0.0021, 0.00036, twill=True, slub=0.16, base_rough=0.86, seed=9)
                 stitch_edge = (0.0060,)
             elif kind == "woven":
-                self.cloth(pick, look, 0.0046, 0.00110, slub=0.45, base_rough=0.90, seed=13)
+                self.cloth(pick, look, 0.0046, 0.00110, slub=0.28, base_rough=0.90, seed=13)
             elif kind == "quilt":
                 self.cloth(pick, look, 0.0020, 0.00030, slub=0.25, base_rough=0.90, seed=15)
                 self.quilting(pick)
@@ -333,8 +333,8 @@ class Painter:
         ground = 1 - smooth(self.z + 0.05 * self.big, 0.02, 0.52)
         low = 1 - smooth(self.z + 0.02 * self.mid, 0.0, 0.10)
         sheltered = smooth(1 - self.ao, 0.25, 0.75)
-        amount = (0.10 + 0.46 * ground ** 1.3 + 0.34 * low + 0.20 * sheltered * (0.5 + 0.5 * up) + 0.13 * up ** 2
-                  + 0.16 * smooth(-self.fold, 0.0006, 0.0045))
+        amount = (0.045 + 0.44 * ground ** 1.4 + 0.34 * low + 0.14 * sheltered * (0.5 + 0.5 * up) + 0.10 * up ** 2
+                  + 0.13 * smooth(-self.fold, 0.0006, 0.0045))
         amount *= np.clip(0.62 + 0.55 * self.big + 0.35 * self.mid + 0.42 * fine, 0.05, 1.6)
         low_places = np.clip(1.25 - self.cavity, 0.25, 1)
         amount = np.clip(amount * self.dusty * (0.65 + 0.7 * low_places), 0, 0.82)
@@ -448,8 +448,8 @@ def paint_skin(fig, skin, size, base):
     c *= (1 + 0.22 * palms)[:, None]
     # small spots from a life outdoors
     first, _border, value = painter.grain(46, 9)
-    spot = (1 - smooth(first, 0.05, 0.16)) * (value > 0.80) * smooth(f1 + 0.4 * f2, -0.1, 0.8)
-    c *= (1 - 0.30 * spot)[:, None]
+    spot = (1 - smooth(first, 0.02, 0.10)) * (value > 0.90) * smooth(f1 + 0.4 * f2, -0.1, 0.8)
+    c *= (1 - 0.16 * spot)[:, None]
     # pores and lines
     pore_first, pore_border, pore_value = painter.grain(11, 14)
     pores = 1 - smooth(pore_first, 0.10, 0.42)

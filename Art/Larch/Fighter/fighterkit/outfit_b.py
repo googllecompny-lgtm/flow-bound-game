@@ -5,6 +5,7 @@ import numpy as np
 
 from . import legs
 from .drape import drape, simulate
+from .reduce import reduce
 from .figure import shaped, table
 from .mesh import Mesh, grid, join, tube
 from .unwrap import flatten
@@ -12,11 +13,11 @@ from .outfit_a import FRONT, UP, SASH_BAND, belt, chain_weights, hand_skin, no_t
 from .parts import (Surface, blur_ring, box, buckle, girdle, hull_radii, mirror, noise, on_girdle, part, put, rigid, rivet, single, spline,
                     strap, torus)
 
-LEATHER = (0.052, 0.033, 0.023)
-QUILT = (0.088, 0.082, 0.074)
-TROUSERS = (0.043, 0.046, 0.052)
-TAPE = (0.300, 0.262, 0.208)
-MASK = (0.120, 0.098, 0.076)
+LEATHER = (0.034, 0.0205, 0.0140)
+QUILT = (0.060, 0.056, 0.052)
+TROUSERS = (0.024, 0.0245, 0.027)
+TAPE = (0.290, 0.245, 0.185)
+MASK = (0.062, 0.051, 0.041)
 
 
 def torso(fig, low, high, neck_radius, arm_limit, low_z, room):
@@ -155,8 +156,8 @@ def jerkin(fig, under):
 
 def jerkin_details(fig, m):
     """The overlapping front edge with its straps, and a panel over each shoulder."""
-    panel = part("jerkin panels", "Gear", "leather", outfit="B", colour=(0.040, 0.027, 0.020))
-    strap_part = part("straps", "Gear", "leather", outfit="B", colour=(0.070, 0.048, 0.034))
+    panel = part("jerkin panels", "Gear", "leather", outfit="B", colour=(0.024, 0.015, 0.011))
+    strap_part = part("straps", "Gear", "leather", outfit="B", colour=(0.046, 0.030, 0.021))
     iron = part("iron", "Gear", "iron", outfit="B", colour=(0.20, 0.19, 0.18))
     surface = Surface(m)
     c = m.centres()
@@ -189,9 +190,9 @@ def jerkin_details(fig, m):
 
 def shoulder_guard(fig, under):
     """Three padded plates over the left shoulder, held by a strap across the chest."""
-    pad = part("shoulder guard", "Gear", "padded", outfit="B", colour=(0.058, 0.040, 0.030))
-    edge = part("guard edge", "Gear", "leather", outfit="B", colour=(0.036, 0.027, 0.022))
-    strap_part = part("straps", "Gear", "leather", outfit="B", colour=(0.070, 0.048, 0.034))
+    pad = part("shoulder guard", "Gear", "padded", outfit="B", colour=(0.028, 0.0185, 0.0135))
+    edge = part("guard edge", "Gear", "leather", outfit="B", colour=(0.018, 0.013, 0.011))
+    strap_part = part("straps", "Gear", "leather", outfit="B", colour=(0.046, 0.030, 0.021))
     iron = part("iron", "Gear", "iron", outfit="B", colour=(0.20, 0.19, 0.18))
     surfaces = [Surface(u) for u in under] + [fig.tights_surface]
     shoulder, y, x, front, length = fig.limb_frame("arm_l")
@@ -255,7 +256,7 @@ def shoulder_guard(fig, under):
 
 def chest_strap(fig, trunk):
     """The strap that holds the shoulder guard: over the left shoulder, under the right arm."""
-    strap_part = part("straps", "Gear", "leather", outfit="B", colour=(0.070, 0.048, 0.034))
+    strap_part = part("straps", "Gear", "leather", outfit="B", colour=(0.046, 0.030, 0.021))
     iron = part("iron", "Gear", "iron", outfit="B", colour=(0.20, 0.19, 0.18))
     axis = np.array([-0.62, 0.0, 0.55])
     axis /= np.linalg.norm(axis)
@@ -396,9 +397,9 @@ def taped(fig):
 
 def knee_guard(fig, over):
     """A stiff padded cup on the left knee with two straps."""
-    pad = part("knee guard", "Gear", "padded", outfit="B", colour=(0.055, 0.040, 0.031))
-    plate_part = part("knee plate", "Gear", "leather", outfit="B", colour=(0.038, 0.028, 0.023))
-    strap_part = part("straps", "Gear", "leather", outfit="B", colour=(0.070, 0.048, 0.034))
+    pad = part("knee guard", "Gear", "padded", outfit="B", colour=(0.028, 0.020, 0.0155))
+    plate_part = part("knee plate", "Gear", "leather", outfit="B", colour=(0.019, 0.014, 0.0115))
+    strap_part = part("straps", "Gear", "leather", outfit="B", colour=(0.046, 0.030, 0.021))
     iron = part("iron", "Gear", "iron", outfit="B", colour=(0.20, 0.19, 0.18))
     knee = fig.rig.head("calf_l")
     axis = np.array([0.06, 0.0, 1.0])
@@ -487,7 +488,7 @@ def press_knees(fig, trousers):
 def half_mask(fig):
     """Coarse woven cloth over nose and mouth, stiff with dust, tied behind the head."""
     cloth = part("mask", "Cloth", "woven", outfit="B", colour=MASK)
-    cord = part("mask edge", "Gear", "leather", outfit="B", colour=(0.045, 0.034, 0.028))
+    cord = part("mask edge", "Gear", "leather", outfit="B", colour=(0.022, 0.016, 0.0135))
     centre = np.array([0.0, -0.062, 0.0])
     cols, rows = 41, 21
     spread = np.radians(88)
@@ -553,7 +554,7 @@ def build(fig, log=print):
     out = {}
     trousers = legs.trousers(fig, "B", TROUSERS, log=log)
     out["trousers"] = trousers
-    strap_part = part("straps", "Gear", "leather", outfit="B", colour=(0.070, 0.048, 0.034))
+    strap_part = part("straps", "Gear", "leather", outfit="B", colour=(0.046, 0.030, 0.021))
     press_knees(fig, trousers)
     left = join([legs.binding(fig, strap_part, legs.BINDS[1]), legs.boot(fig, "B"), knee_guard(fig, trousers)])
     out["legs"] = join([left, mirror(left, fig.rig)])
@@ -573,6 +574,9 @@ def build(fig, log=print):
     t = taped(fig)
     out["tape"] = join([t, mirror(t, fig.rig)])
     out["mask"] = half_mask(fig)
-    out["quilt"] = quilt.rim(0.0060, 0.014)
-    out["jerkin"] = out["jerkin"].rim(0.0048, 0.018)
+    for m in (quilt, out["jerkin"], trousers):
+        m.mark_edges()
+    out["quilt"] = reduce(quilt, 0.35).rim(0.0060, 0.014)
+    out["jerkin"] = reduce(out["jerkin"], 0.60).rim(0.0048, 0.018)
+    out["trousers"] = reduce(trousers, 0.55)
     return out

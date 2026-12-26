@@ -4,17 +4,18 @@ import numpy as np
 
 from . import coat as coats, legs
 from .drape import drape, simulate
+from .reduce import reduce
 from .figure import shaped, table
 from .mesh import Mesh, grid, join, tube
 from .unwrap import flatten
 from .parts import (Surface, blur_ring, box, buckle, girdle, hull_radii, mirror, noise, on_girdle, part, put, rigid, rivet, single,
                     spline, strap, torus)
 
-COAT = (0.070, 0.058, 0.044)          # oil-dark waxed canvas
-SHIRT = (0.150, 0.128, 0.100)
-TROUSERS = (0.060, 0.056, 0.053)
-SCARF = (0.215, 0.180, 0.140)
-WRAP = (0.105, 0.094, 0.082)
+COAT = (0.033, 0.0265, 0.0205)          # oil-dark waxed canvas
+SHIRT = (0.118, 0.103, 0.084)
+TROUSERS = (0.026, 0.026, 0.028)
+SCARF = (0.235, 0.190, 0.140)
+WRAP = (0.047, 0.044, 0.043)
 SASH_BAND = [0]          # number of faces of the band round the waist, set when the sash is made
 UP = np.array([0.0, 0.0, 1.0])
 FRONT = np.array([0.0, -1.0, 0.0])
@@ -72,7 +73,7 @@ def shirt(fig):
     for loop in m.boundary_loops():
         border[loop] = 1
     m = drape("shirt", m, [(fig.tights.v, fig.tights.f)], border, m.v.copy(), frames=26, settle=4, grow=0.09, mass=0.2, tension=15,
-              compression=15, shear=6, bending=0.12, thickness=0.004, distance=0.002, quality=4, self_distance=0.003)
+              compression=15, shear=6, bending=0.12, thickness=0.004, distance=0.002, quality=4, self_distance=0.003, fine=0)
     m.v, _ = fig.tights_surface.push_out(m.v, 0.0035)
     m.mat[:] = base_part
     c = m.centres()
@@ -232,7 +233,7 @@ def sash(fig, surfaces):
     body = grid(on_girdle(frame, np.broadcast_to(a, folds.shape), zed, r + folds + 0.003), closed_u=True, mat=cloth)
     if (body.face_normals() * (body.centres() - centre)).sum(1).mean() < 0:
         body.f, body.uv = body.f[:, ::-1], body.uv[:, ::-1]
-    body = body.subdivide(1).rim(0.004, 0.014)
+    body = body.rim(0.004, 0.014)
     body.w = no_thighs(fig, fig.body_weights(body.v))
     SASH_BAND[0] = len(body.f)
     # the knot, over the left hip towards the front
@@ -304,10 +305,10 @@ def no_thighs(fig, w):
 
 
 def belt(fig, surfaces, outfit="A", height=0.058, z=1.078, pouches=True):
-    leather = part("belt", "Gear", "leather", outfit=outfit, colour=(0.062, 0.041, 0.028))
-    tab_part = part("straps", "Gear", "leather", outfit=outfit, colour=(0.070, 0.048, 0.034))
+    leather = part("belt", "Gear", "leather", outfit=outfit, colour=(0.036, 0.022, 0.015))
+    tab_part = part("straps", "Gear", "leather", outfit=outfit, colour=(0.046, 0.030, 0.021))
     iron = part("iron", "Gear", "iron", outfit=outfit, colour=(0.20, 0.19, 0.18))
-    bag_part = part("pouches", "Gear", "leather", outfit=outfit, colour=(0.050, 0.037, 0.028))
+    bag_part = part("pouches", "Gear", "leather", outfit=outfit, colour=(0.030, 0.021, 0.016))
     count = 80
     centre = np.array([0.0, -0.040, z])
     angles, radii, frame = girdle(surfaces, centre, UP, FRONT, [-height * 0.4, 0, height * 0.4], count)
@@ -369,9 +370,9 @@ def belt(fig, surfaces, outfit="A", height=0.058, z=1.078, pouches=True):
 
 def guard(fig, outfit="A", start=0.34, end=0.955, ribs=11):
     """A heavy padded forearm guard over the left sleeve: quilted channels, rolled edges, three straps."""
-    pad = part("guards", "Gear", "padded", outfit=outfit, colour=(0.066, 0.050, 0.038))
-    edge = part("guard edge", "Gear", "leather", outfit=outfit, colour=(0.040, 0.030, 0.024))
-    strap_part = part("straps", "Gear", "leather", outfit=outfit, colour=(0.070, 0.048, 0.034))
+    pad = part("guards", "Gear", "padded", outfit=outfit, colour=(0.032, 0.0235, 0.0185))
+    edge = part("guard edge", "Gear", "leather", outfit=outfit, colour=(0.020, 0.015, 0.0125))
+    strap_part = part("straps", "Gear", "leather", outfit=outfit, colour=(0.046, 0.030, 0.021))
     iron = part("iron", "Gear", "iron", outfit=outfit, colour=(0.20, 0.19, 0.18))
     elbow, y, x, front, length = fig.limb_frame("forearm_l")
     ts = np.linspace(start, end, 15)
@@ -419,14 +420,13 @@ def guard(fig, outfit="A", start=0.34, end=0.955, ribs=11):
 
 def glove(fig):
     """The throwing glove on the right hand: thick leather, a palm patch, a knuckle strap."""
-    leather = part("glove", "Gear", "leather", outfit="A", colour=(0.085, 0.056, 0.036))
-    patch = part("glove palm", "Gear", "suede", outfit="A", colour=(0.055, 0.040, 0.030))
+    leather = part("glove", "Gear", "leather", outfit="A", colour=(0.056, 0.034, 0.021))
+    patch = part("glove palm", "Gear", "suede", outfit="A", colour=(0.034, 0.024, 0.018))
     m, along = hand_skin(fig, "r", 0.86)
     palm_dir = fig.rig.rest[fig.rig.index["hand_r"], :3, 2]
     wrist = fig.rig.head("hand_r")
     fingers = fig.rig.rest[fig.rig.index["hand_r"], :3, 1]
     m.uv = flatten(m, np.where(m.face_normals() @ palm_dir > 0.0, 1, 0), (m.v - wrist) @ fingers, "glove")
-    m = m.subdivide(1)
     m.offset(0.0022)
     c, n = m.centres(), m.face_normals()
     reach = (c - wrist) @ fingers
@@ -504,8 +504,8 @@ def goggles(fig, wrap):
     """Dust goggles pushed up on the forehead."""
     iron = part("goggle frame", "Gear", "iron", outfit="A", colour=(0.16, 0.13, 0.10))
     glass = part("goggle glass", "Gear", "glass", outfit="A", colour=(0.020, 0.022, 0.022))
-    pad = part("goggle pads", "Gear", "leather", outfit="A", colour=(0.055, 0.038, 0.028))
-    band_part = part("goggle strap", "Gear", "leather", outfit="A", colour=(0.048, 0.038, 0.031))
+    pad = part("goggle pads", "Gear", "leather", outfit="A", colour=(0.030, 0.020, 0.015))
+    band_part = part("goggle strap", "Gear", "leather", outfit="A", colour=(0.026, 0.020, 0.017))
     surface = Surface(wrap)
     out = []
     middle = np.array([0.0, -0.050, 1.752])
@@ -682,7 +682,7 @@ def build(fig, log=print):
     out = {}
     trousers = legs.trousers(fig, "A", TROUSERS, log=log)
     out["trousers"] = trousers
-    strap_part = part("straps", "Gear", "leather", outfit="A", colour=(0.070, 0.048, 0.034))
+    strap_part = part("straps", "Gear", "leather", outfit="A", colour=(0.046, 0.030, 0.021))
     left = [legs.binding(fig, strap_part, z) for z in legs.BINDS] + [legs.boot(fig, "A")]
     left = join(left)
     out["legs"] = join([left, mirror(left, fig.rig)])
@@ -705,5 +705,9 @@ def build(fig, log=print):
         m.w = m.w
         out["glove%d" % i] = m
     # one coat with thickness at its open edges
-    out["coat"] = out["coat"].rim(0.0042, 0.022, rows=2)
+    whole = out["coat"]
+    whole.mark_edges()
+    out["coat"] = reduce(whole, 0.56).rim(0.0042, 0.022, rows=2)
+    trousers.mark_edges()
+    out["trousers"] = reduce(trousers, 0.55)
     return out

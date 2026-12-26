@@ -179,7 +179,7 @@ def plates():
     tris = np.concatenate([b for _, b in out_f])
     geo.add(v, quads, v[:, :2], "MI_Clay", 42)
     geo.share(tris, v[tris][:, :, :2], "MI_Clay", 42)
-    geo.hull_box((-22, -17, -0.5), (22, 17, 0.0))
+    geo.hull_box((-33, -28, -0.5), (33, 28, 0.0))
     return geo
 
 

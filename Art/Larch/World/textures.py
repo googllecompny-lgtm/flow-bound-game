@@ -62,9 +62,9 @@ def clay(w, n):
     wander = tk.spectral(n, 31, 1.8, 3, 60)
     wander2 = tk.spectral(n, 32, 1.8, 6, 120)
     wander3 = tk.spectral(n, 33, 1.6, 10, 200)
-    wa = F(0.0062) * (F(1) + F(0.42) * wander).clip(0.35, 2.2)
-    wb = F(0.0034) * clamp(F(0.75) + F(0.6) * wander2 + (vb[..., 2] - F(0.4)), 0, 2.0)
-    wc = F(0.0013) * clamp(wander3 * F(0.9) - F(0.25) + (vb[..., 3] - F(0.5)) * F(1.6), 0, 1.7)
+    wa = F(0.0078) * (F(1) + F(0.42) * wander).clip(0.35, 2.2)
+    wb = F(0.0044) * clamp(F(0.75) + F(0.6) * wander2 + (vb[..., 2] - F(0.4)), 0, 2.0)
+    wc = F(0.0016) * clamp(wander3 * F(0.9) - F(0.25) + (vb[..., 3] - F(0.5)) * F(1.6), 0, 1.7)
 
     fibre = tk.spectral(n, 34, 1.2, 250)
     ragged = fibre * F(0.00042) + tk.spectral(n, 54, 1.5, 60, 500) * F(0.0007)
@@ -138,6 +138,7 @@ def clay(w, n):
     stone = tk.ramp(gv, [(0, "#6b5d50"), (0.5, "#96897a"), (0.85, "#b7ab9b"), (1, "#7e5f4c")])
     col = tk.lay(col, stone, smooth(0.05, 0.3, grit) * F(0.85))
 
+    col = tk.tint(col, F(1) - F(0.10) * smooth(0.0005, 0.004, tk.cavity(h, 0.02 / px)))
     col = tk.match_mean(col, CLAY)
     rough = F(0.90) + F(0.05) * film + F(0.05) * buried - F(0.13) * core * (F(1) - film) + tk.spectral(n, 51, 1.4, 20) * F(0.018)
     rough = clamp(rough, 0.68, 0.99)

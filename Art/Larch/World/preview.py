@@ -282,6 +282,12 @@ def sky(sc, elevation=11.0, towards=60.0, strength=0.1, dust=2.2, sun=1.0, disc=
     return s
 
 
+def warm(sc, kelvin=7400):
+    """White balance of the camera: higher is warmer, like a film made for shade."""
+    sc.view_settings.use_white_balance = True
+    sc.view_settings.white_balance_temperature = kelvin
+
+
 def camera(sc, at, look, lens=35, name="Cam", focus=None, stop=None):
     from mathutils import Vector
     c = bpy.data.cameras.new(name)
@@ -305,6 +311,10 @@ def shoot(sc, path, size, samples=64, limit_kb=None, exposure=0.0, quality=90):
     r = sc.render
     r.resolution_x, r.resolution_y = (int(q * SHRINK) for q in size)
     r.resolution_percentage = 100
+    crop = os.environ.get("LARCH_CROP")                      # x0,y0,x1,y1 as parts of the picture: a full-size look at one corner
+    if crop:
+        r.use_border = r.use_crop_to_border = True
+        r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = (float(c) for c in crop.split(","))
     r.image_settings.file_format = "JPEG"
     r.image_settings.quality = quality
     r.filepath = path

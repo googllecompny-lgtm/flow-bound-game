@@ -57,7 +57,7 @@ def burr_textures(w, n):
     edge = smooth(0.72, 1.0, np.abs(x)) * F(0.55) + smooth(0.16, 0.0, t) * F(0.7)
     rub = clamp(edge * tk.gauss01(cloud * F(1.4) + fib_v * F(0.5)) + smooth(0.75, 1.0, rib) * smooth(0.0, 1.8, cloud) * F(0.5))
     # Light leaks up between the ribs from below, more on some scales.
-    leak = smooth(0.52, 1.0, t + wob * F(0.05) + (F(1) - rib) * F(0.16) - F(0.10))
+    leak = smooth(0.66, 1.05, t + wob * F(0.05) + (F(1) - rib) * F(0.16) - F(0.10))
     glow_s = leak * leak * (F(0.30) + F(0.70) * (F(1) - rib))
 
     # Spines: base left, polished tip right.
@@ -102,7 +102,7 @@ def burr_textures(w, n):
     rough = clamp(rough + dusty * F(0.15), 0.3, 0.97)
     ao = clamp((F(1) - smooth(0.62, 1.0, t) * F(0.55)) * bs + bp * (F(0.65) + F(0.35) * smooth(0.0, 0.2, ts)) + bc * F(0.62) + bg * (F(0.55) + F(0.45) * pith))
     w.surface("T_Burr", col, h, 0.30, rough, ao=ao * tk.ambient(h, px, 0.002, 0.5), colour_range=(0.006, 0.6))
-    e = glow_s * bs * F(0.75) + glow_g * bg
+    e = glow_s * bs * F(0.30) + glow_g * bg
     w.put("T_Burr_E", "emissive", grey_srgb(e))
 
 
@@ -218,7 +218,7 @@ def valve(k, seed, spine, coarse=False):
     outer = body(thb, ph) + n * (lip * 0.0060 * np.sin(thb) ** 0.5 + bump)[..., None]
     inner = body(thb, ph, 0.0130) - n * (lip * -0.002)[..., None]
     uo = ph / TAU * 3 + 0
-    geo.add(outer.reshape(-1, 3), mk.grid_faces(rows, cols, flip=True), atlas(GLOW_ROWS, uo, np.clip(0.10 + 0.62 * (1 - lip), 0, 1)).reshape(-1, 2), "MI_Burr", 60)
+    geo.add(outer.reshape(-1, 3), mk.grid_faces(rows, cols, flip=True), atlas(GLOW_ROWS, uo, np.clip(0.10 + 0.34 * (1 - lip), 0, 1)).reshape(-1, 2), "MI_Burr", 60)
     geo.add(inner.reshape(-1, 3), mk.grid_faces(rows, cols), atlas(GLOW_ROWS, uo, 0.12 + (1 - lip) * (0.22 + 0.62 * st(0.5, 2.7, thb))).reshape(-1, 2), "MI_Burr", 60)
     # The broken rim between outside and inside: dark at the lip, lit further in.
     ro = np.concatenate([outer[:, 0], outer[-1, 1:], outer[-2::-1, -1], outer[0, -2:0:-1]])

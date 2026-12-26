@@ -165,9 +165,9 @@ def _fit(shapes, margin, grid=700):
             for turned in (False, True):
                 low, high = _profiles(shapes[i], scale, cell, turned)
                 n = len(low)
-                if n + 2 * gap > grid:
-                    continue
                 pad = int(np.ceil(gap))
+                if n + 2 * pad > grid:
+                    continue
                 wide = np.concatenate([np.full(pad, low[0]), low, np.full(pad, low[-1])])
                 windows = np.lib.stride_tricks.sliding_window_view(height, len(wide))
                 y = (windows - wide).max(axis=1) + gap
@@ -220,7 +220,7 @@ def pack(mesh, scale_of, longest=0.42, margin=0.0016):
     span = hi - lo
     centre = (uv * ok[..., None]).sum(1) / ok.sum(1)[:, None]
     for axis in (0, 1):
-        long = (span[:, axis] > longest) & (span[:, 1 - axis] < 0.12)
+        long = (span[:, axis] > longest) & (span[:, 1 - axis] < 0.24)
         for piece in np.nonzero(long)[0]:
             pick = label == piece
             n = int(np.ceil(span[piece, axis] / longest))

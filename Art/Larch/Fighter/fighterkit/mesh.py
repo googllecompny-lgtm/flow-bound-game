@@ -183,7 +183,7 @@ class Mesh:
         self.data["path%d" % number] = np.asarray(path, dtype=float)
         return self
 
-    def mark_edges(self, rounds=6, loops=None, pick=None, corner=0.35):
+    def relax_border(self, rounds=6, loops=None, pick=None, corner=0.35):
         """Evens out jagged open edges: border vertices slide towards the middle of their neighbours along the edge.
         Vertices at sharp corners of the edge (cosine below `corner`, over a longer stretch) can be kept with pick."""
         for loop in self.boundary_loops() if loops is None else loops:
@@ -293,6 +293,8 @@ class Mesh:
     def rim(self, thickness, turn=0.0, loops=None, rows=1):
         """Gives open edges a real thickness: the edge goes inwards by `thickness` and then runs back `turn` metres
         along the inside. The new faces get strips of uvs of their own (panel RIM)."""
+        if "edge" not in self.data:
+            self.mark_edges()
         normal = self.normals()
         all_loops = self.boundary_loops() if loops is None else loops
         owner = {}

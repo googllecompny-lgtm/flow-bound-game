@@ -98,12 +98,12 @@ def binding(fig, mat, z, height=0.020, thickness=0.0036, turns=2):
 
 def boot(fig, outfit, height=0.300, look="dark"):
     """The left boot: leather upper with toe cap, heel piece, straps and a thick lugged sole."""
-    leather = part("boot leather", "Gear", "leather", outfit=outfit, colour=(0.052, 0.040, 0.032))
-    patch = part("boot patches", "Gear", "leather", outfit=outfit, colour=(0.038, 0.030, 0.026))
-    sole_part = part("boot sole", "Gear", "rubber", outfit=outfit, colour=(0.030, 0.028, 0.027))
+    leather = part("boot leather", "Gear", "leather", outfit=outfit, colour=(0.029, 0.021, 0.0165))
+    patch = part("boot patches", "Gear", "leather", outfit=outfit, colour=(0.020, 0.015, 0.0125))
+    sole_part = part("boot sole", "Gear", "rubber", outfit=outfit, colour=(0.022, 0.020, 0.019))
     iron = part("iron", "Gear", "iron", outfit=outfit, colour=(0.20, 0.19, 0.18))
-    felt = part("boot cuff", "Gear", "felt", outfit=outfit, colour=(0.105, 0.088, 0.070))
-    strap_part = part("straps", "Gear", "leather", outfit=outfit, colour=(0.070, 0.048, 0.034))
+    felt = part("boot cuff", "Gear", "felt", outfit=outfit, colour=(0.062, 0.050, 0.039))
+    strap_part = part("straps", "Gear", "leather", outfit=outfit, colour=(0.046, 0.030, 0.021))
 
     t = fig.tights
     c = t.centres()
