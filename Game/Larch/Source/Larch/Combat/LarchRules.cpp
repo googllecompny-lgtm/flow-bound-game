@@ -36,10 +36,10 @@ namespace LarchRules
 		}
 		if (Element == ELarchElement::Burr)
 		{
-			return SecondsLodged < 3.f ? 150.f : SecondsLodged < 6.f ? 250.f : 350.f;
+			return SecondsLodged < 3.f ? 190.f : SecondsLodged < 6.f ? 280.f : 370.f;
 		}
-		// Coal: hottest when it lands. It cools in a straight line and is cold after 7 seconds.
-		return FMath::Max(330.f * (1.f - SecondsLodged / 7.f), 0.f);
+		// Coal: hottest when it lands. It cools in a straight line and is cold after 6.5 seconds.
+		return FMath::Max(300.f * (1.f - SecondsLodged / 6.5f), 0.f);
 	}
 
 	bool ComingRestRadius(ELarchElement Element, float SecondsLodged, float WarnTime, float& OutRadius)

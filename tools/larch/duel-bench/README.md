@@ -35,4 +35,6 @@ The first version of the rules and the bot, before anybody could play it:
 - The bot never travelled to a piece and never laid out a triangle. It does both now, guards when it sees a throw coming, and sometimes throws past its target to call the piece back through them.
 - It took standing still on purpose for being stuck.
 
-Results after that (share of rounds won by the better level: Normal against Easy 82 to 94 %, Hard against Normal 69 to 81 %, Hard against Easy 96 to 99 %; Burr against Coal of the same level 42 to 50 %; a round between two Normal bots lasts 55 s on average).
+- Coal was the stronger element: 57 to 59 % of the rounds against Burr between Normal or Hard bots (600 rounds each). Its circle now starts at 3.0 m instead of 3.3 and is cold after 6.5 s; Burr's steps are 1.9, 2.8 and 3.7 m.
+
+After all that: Burr against Coal of the same level wins 46 to 53 % (600 rounds each, chance alone gives about 2 points up or down). The better level wins 83 to 94 % (Normal against Easy), 73 to 82 % (Hard against Normal) and 97 to 98 % (Hard against Easy); these are 120 rounds each and were measured before the last change to the circles. A round between two Normal bots lasts about 55 s, between two Hard ones about 45 s, between two Easy ones about 85 s with a third of them going to the clock.
