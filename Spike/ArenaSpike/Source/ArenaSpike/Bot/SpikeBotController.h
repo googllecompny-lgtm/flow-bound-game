@@ -84,6 +84,25 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Bot|Walking")
 	float JumpDistance = 130.f;
 
+	/** Strafing and backing off, it looks this far ahead whether it would still have a shot from there. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bot|Walking")
+	float LookAheadDistance = 150.f;
+
+	/** Coming out from behind cover it walks on for this long after the shot opens, so it does not stop on the very edge. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bot|Walking")
+	float ClearOfCoverSeconds = 0.3f;
+
+	/**
+	 * Near its target but without a shot for this long, it stops coming closer and tries another way
+	 * (ChangePlan). Long enough to walk up to the arena's largest block and round it, about 4 seconds.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Bot|Walking")
+	float PatienceSeconds = 4.f;
+
+	/** The same for a target high above, where coming closer only makes the view worse. */
+	UPROPERTY(EditDefaultsOnly, Category = "Bot|Walking")
+	float PatienceBelowSeconds = 0.8f;
+
 	/** While coming closer, it checks its progress this often ... */
 	UPROPERTY(EditDefaultsOnly, Category = "Bot|Walking")
 	float ProgressCheckSeconds = 1.25f;
@@ -115,6 +134,13 @@ private:
 	FVector Steer(const FVector& Wanted);
 	EPath Feel(const FVector& Direction, float Length, float& OutDistance) const;
 	void TrySomethingElse();
+	void ChangePlan(const FVector& ToTarget);
+	/** The target stands on something too high to jump onto in one go. */
+	bool IsTargetAbove() const;
+	/** True when the shot at the target would still be open after some steps in this direction. */
+	bool KeepsShot(const FVector& Direction) const;
+	/** False when there is no floor within reach below this point: the edge of the level. */
+	bool HasFloorBelow(const FVector& Point) const;
 	void JumpNow();
 
 	/** Presses a button and remembers to release it. Returns true if a new ability started. */
@@ -181,6 +207,9 @@ private:
 	double EscapeUntil = 0.0;
 	FVector ProgressFrom = FVector::ZeroVector;
 	double ProgressSince = 0.0;
+	/** The last moment it had no shot, and since when it has been near its target without one. */
+	double LastNoShotTime = 0.0;
+	double NearWithoutShotSince = 0.0;
 	double JumpReleaseTime = 0.0;
 	double NextDashTime = 0.0;
 	/** A dash goes where the character was last told to walk, so the bot walks that way for one tick, then presses. */
@@ -201,6 +230,7 @@ private:
 		int32 TargetHurt = 0;
 		int32 Stuns = 0;
 		int32 Stuck = 0;
+		int32 NewPlans = 0;
 		int32 KnockedOut = 0;
 		double Walked = 0.0;
 	};
