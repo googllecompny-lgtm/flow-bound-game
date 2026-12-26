@@ -438,6 +438,7 @@ def dust_drift(kind):
     else:
         crest = st(1.0, 0.0, np.abs(X * (1 + 0.15 * wob)) ** 1.6) * np.where(Y < 0.55, st(-1.0, 0.55, Y + 0.18 * wob), 1.0)
         z = crest * high * (1 + 0.25 * wob) - 0.012
-    v = np.stack([p[:, 0], p[:, 1], z.reshape(-1)], -1)
-    geo.add(v, mk.grid_faces(n, m, flip=True), v[:, :2], "MI_DustSkin" if kind == "P" else "MI_Dust", 180)
+    # The steep side must look to Unreal's +y, which is -y here.
+    v = np.stack([p[:, 0], -p[:, 1], z.reshape(-1)], -1)
+    geo.add(v, mk.grid_faces(n, m), v[:, :2], "MI_DustSkin" if kind == "P" else "MI_Dust", 180)
     return geo

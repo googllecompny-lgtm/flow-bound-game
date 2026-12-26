@@ -15,6 +15,7 @@ except the previews is made. Options can be combined:
     --size N      size of the large textures (default 4096)
     --only A|B    work on one outfit
     --clips X Y   only these clips (for trying things out; the manifest keeps the full list)
+    --pictures X  only these previews: a b face poses strips
 """
 
 import argparse
@@ -39,6 +40,14 @@ def cache(name):
 
 def log(text):
     print(text, flush=True)
+
+
+def peak_memory():
+    try:
+        import resource
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576
+    except ImportError:                 # Windows
+        return 0.0
 
 
 def sizes(size):
@@ -108,6 +117,7 @@ def main():
     parser.add_argument("--size", type=int, default=4096)
     parser.add_argument("--only", choices=["A", "B"])
     parser.add_argument("--clips", nargs="+")
+    parser.add_argument("--pictures", nargs="+", choices=["a", "b", "face", "poses", "strips"])
     options = parser.parse_args(arguments)
     steps = ["fetch", "body", "anims", "textures", "previews", "check"]
     chosen = [s for s in steps if getattr(options, s)]
@@ -124,7 +134,7 @@ def main():
         begin = time.time()
         log("== %s" % name)
         work()
-        log("== %s done in %.0f s" % (name, time.time() - begin))
+        log("== %s done in %.0f s, most memory so far %.1f GB" % (name, time.time() - begin, peak_memory()))
 
     if "body" in chosen:
         timed("body and outfits", lambda: step_body(fig, outfits))
@@ -136,7 +146,7 @@ def main():
         manifest.write(log)
     if "previews" in chosen:
         from fighterkit import previews
-        timed("previews", lambda: previews.make(fig, load_person, log))
+        timed("previews", lambda: previews.make(fig, load_person, log, options.pictures))
     code = 0
     if "check" in chosen:
         total, failed = fbx.check(log=log)

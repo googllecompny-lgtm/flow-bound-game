@@ -61,6 +61,22 @@ def cells(size, cell, seed):
     return first, second - first, value
 
 
+class Half:
+    """A noise picture kept in half precision; reading a part of it gives ordinary numbers. Saves a gigabyte at 4096 pixels."""
+
+    def __init__(self, values):
+        self.values = values
+
+    def __getitem__(self, pick):
+        return self.values[pick].astype(np.float32)
+
+    def __array__(self, dtype=None, copy=None):
+        return self.values.astype(np.float32 if dtype is None else dtype)
+
+
+CHUNK = 1500000          # pixels worked on at a time
+
+
 class Painter:
     def __init__(self, mesh, size, scale, factors):
         """mesh: packed; scale: uv units per metre for factor 1; factors: {part number: factor}."""
@@ -102,8 +118,8 @@ class Painter:
     def field(self, cell, seed, octaves=1, stretch=(1.0, 1.0)):
         key = (cell, seed, octaves, stretch)
         if key not in self._fields:
-            self._fields[key] = field(self.size, cell * self.size / 4096, seed, octaves, stretch).ravel()[self.raster.covered]
-        return self._fields[key]
+            self._fields[key] = field(self.size, cell * self.size / 4096, seed, octaves, stretch).ravel()[self.raster.covered].astype(np.float16)
+        return Half(self._fields[key])
 
     def grain(self, cell, seed):
         key = ("cells", cell, seed)
@@ -111,8 +127,8 @@ class Painter:
             tile = 1024
             first, border, value = cells(tile, max(3.2, cell * self.size / 4096), seed)
             r, c = self.row.astype(int) % tile, self.col.astype(int) % tile
-            self._fields[key] = (first[r, c], border[r, c], value[r, c])
-        return self._fields[key]
+            self._fields[key] = tuple(x[r, c].astype(np.float16) for x in (first, border, value))
+        return tuple(Half(x) for x in self._fields[key])
 
     # -- materials ---------------------------------------------------------------------------
 
@@ -190,15 +206,17 @@ class Painter:
         self.cavity[pick] = 0.80 + 0.20 * pebble
         self.dusty[pick] = 0.75
 
-    def stitched(self, pick, distance, run, offset, colour=THREAD, pitch=0.0052, width=0.00062, strength=1.0, height=0.0005):
-        """One line of stitches at `offset` metres from a seam."""
-        d = np.abs(distance[pick]) - offset
-        near = np.abs(d) < width * 3
-        if not near.any():
+    def stitched(self, pick, distance, run, offset, colour=THREAD, pitch=0.0052, width=0.00062, strength=1.0, height=0.0005, local=False):
+        """One line of stitches at `offset` metres from a seam. pick: pixel numbers. local: distance and run are given for
+        just those pixels."""
+        d = np.abs(distance if local else distance[pick]) - offset
+        near = np.nonzero(np.abs(d) < width * 3)[0]
+        if len(near) == 0:
             return
-        index = np.nonzero(pick)[0][near] if pick.dtype == bool else pick[near]
+        index = pick[near]
         d = d[near]
-        s = (run[index] / pitch) % 1.0
+        run = run[near] if local else run[index]
+        s = (run / pitch) % 1.0
         along = np.clip(1 - np.abs(s - 0.42) / 0.36, 0, 1) ** 0.35 * (s < 0.80)
         body = np.sqrt(np.clip(1 - (d / width) ** 2, 0, 1)) * along
         hole = np.exp(-(((s - 0.90) / 0.09) ** 2)) * np.exp(-(d / width) ** 2)
@@ -249,64 +267,67 @@ class Painter:
     def paint(self, outfit_parts=PARTS):
         for number in np.unique(self.part):
             look = outfit_parts[int(number)]
-            pick = self.part == number
+            whole = self.part == number
+            index = np.nonzero(whole)[0]
+            for start in range(0, len(index), CHUNK):
+                self.surface(index[start:start + CHUNK], look)
             kind = look["kind"]
-            stitch_edge = None
-            if kind == "canvas":
-                self.cloth(pick, look, 0.0023, 0.00036, waxed=look.get("waxed", False))
-                stitch_edge = (0.0065, 0.0105)
-            elif kind == "linen":
-                self.cloth(pick, look, 0.0019, 0.00030, slub=0.20, base_rough=0.92, seed=3)
-                stitch_edge = (0.0060,)
-            elif kind == "gauze":
-                self.cloth(pick, look, 0.0025, 0.00055, slub=0.20, base_rough=0.95, seed=5)
-            elif kind == "tape":
-                self.cloth(pick, look, 0.0021, 0.00045, slub=0.20, base_rough=0.93, seed=7)
-                grime = smooth(self.big[pick] + 0.7 * self.mid[pick], -0.1, 0.9)
-                self.colour[pick] *= (1 - 0.45 * grime)[:, None] * np.array([1, 0.96, 0.90], np.float32)
-            elif kind == "sash":
-                self.cloth(pick, look, 0.0021, 0.00036, twill=True, slub=0.16, base_rough=0.86, seed=9)
-                stitch_edge = (0.0060,)
-            elif kind == "woven":
-                self.cloth(pick, look, 0.0046, 0.00110, slub=0.28, base_rough=0.90, seed=13)
-            elif kind == "quilt":
-                self.cloth(pick, look, 0.0020, 0.00030, slub=0.25, base_rough=0.90, seed=15)
-                self.quilting(pick)
-                stitch_edge = (0.0075,)
-            elif kind in ("leather", "padded"):
-                self.leather(pick, look, base_rough=0.56 if kind == "leather" else 0.62)
-                stitch_edge = (0.0032,)
-            elif kind == "suede":
-                self.leather(pick, look, cell=9, depth=0.00010, base_rough=0.85, seed=2, scuffs=0.3)
-                stitch_edge = (0.0030,)
-            elif kind == "felt":
-                self.cloth(pick, look, 0.0012, 0.00016, slub=0.5, base_rough=0.96, seed=17)
-                lump = self.field(24, 71, 2)[pick]
-                self.height[pick] += (lump * 0.0005).astype(np.float32)
-                self.colour[pick] *= (1 + 0.25 * lump)[:, None]
-            elif kind == "rubber":
-                self.leather(pick, look, cell=8, depth=0.00012, base_rough=0.80, seed=3, scuffs=1.4)
-                self.dusty[pick] = 1.5
-            elif kind == "iron":
-                self.iron(pick, look)
-            elif kind == "glass":
-                self.colour[pick] = np.array(look["colour"], np.float32)
-                smear = smooth(self.field(200, 81, 3)[pick], 0.0, 0.8)
-                self.rough[pick] = 0.07 + 0.22 * smear
-                self.dusty[pick] = 0.55
             if look["slot"] != "Gear" or kind in ("leather", "suede"):
-                self.seam_lines(pick, look.get("seam_offsets", (0.0048,)))
-            if stitch_edge and not look.get("plain", False):
-                usable = pick & ~self.rim
-                for offset in stitch_edge:
+                self.seam_lines(whole, look.get("seam_offsets", (0.0048,)))
+            lines = {"canvas": (0.0065, 0.0105), "linen": (0.0060,), "sash": (0.0060,), "quilt": (0.0075,), "leather": (0.0032,),
+                     "padded": (0.0032,), "suede": (0.0030,)}.get(kind)
+            if lines:
+                usable = np.nonzero(whole & ~self.rim & (self.edge < 0.016))[0]
+                for offset in lines:
                     self.stitched(usable, self.edge, self.run, offset, strength=0.95)
-                hem = np.nonzero(pick & (self.edge < 0.02))[0]
                 if kind not in ("leather", "padded", "suede"):
+                    hem = np.nonzero(whole & (self.edge < 0.02))[0]
                     e = self.edge[hem]
                     self.height[hem] += (0.0007 * (1 - smooth(e, 0.0110, 0.0135))).astype(np.float32)
                     rubbed = (1 - smooth(e, 0.0, 0.0028)) * (0.7 + 0.4 * self.mid[hem])
                     self.colour[hem] += self.colour[hem] * (np.clip(rubbed, 0, 1) * 0.9)[:, None]
-        self.weather()
+        for start in range(0, len(self.z), CHUNK):
+            self.weather(slice(start, start + CHUNK))
+
+    def surface(self, pick, look):
+        """The bare material of one part, for a list of pixels."""
+        kind = look["kind"]
+        if kind == "canvas":
+            self.cloth(pick, look, 0.0023, 0.00036, waxed=look.get("waxed", False))
+        elif kind == "linen":
+            self.cloth(pick, look, 0.0019, 0.00030, slub=0.20, base_rough=0.92, seed=3)
+        elif kind == "gauze":
+            self.cloth(pick, look, 0.0025, 0.00055, slub=0.20, base_rough=0.95, seed=5)
+        elif kind == "tape":
+            self.cloth(pick, look, 0.0021, 0.00045, slub=0.20, base_rough=0.93, seed=7)
+            grime = smooth(self.big[pick] + 0.7 * self.mid[pick], -0.1, 0.9)
+            self.colour[pick] *= (1 - 0.45 * grime)[:, None] * np.array([1, 0.96, 0.90], np.float32)
+        elif kind == "sash":
+            self.cloth(pick, look, 0.0021, 0.00036, twill=True, slub=0.12, base_rough=0.86, seed=9)
+        elif kind == "woven":
+            self.cloth(pick, look, 0.0046, 0.00110, slub=0.28, base_rough=0.90, seed=13)
+        elif kind == "quilt":
+            self.cloth(pick, look, 0.0020, 0.00030, slub=0.18, base_rough=0.90, seed=15)
+            self.quilting(pick)
+        elif kind in ("leather", "padded"):
+            self.leather(pick, look, base_rough=0.56 if kind == "leather" else 0.62)
+        elif kind == "suede":
+            self.leather(pick, look, cell=9, depth=0.00010, base_rough=0.85, seed=2, scuffs=0.3)
+        elif kind == "felt":
+            self.cloth(pick, look, 0.0012, 0.00016, slub=0.4, base_rough=0.96, seed=17)
+            lump = self.field(24, 71, 2)[pick]
+            self.height[pick] += (lump * 0.0005).astype(np.float32)
+            self.colour[pick] *= (1 + 0.25 * lump)[:, None]
+        elif kind == "rubber":
+            self.leather(pick, look, cell=8, depth=0.00012, base_rough=0.80, seed=3, scuffs=1.4)
+            self.dusty[pick] = 1.4
+        elif kind == "iron":
+            self.iron(pick, look)
+        elif kind == "glass":
+            self.colour[pick] = np.array(look["colour"], np.float32)
+            smear = smooth(self.field(200, 81, 3)[pick], 0.0, 0.8)
+            self.rough[pick] = 0.07 + 0.22 * smear
+            self.dusty[pick] = 0.55
 
     def quilting(self, pick):
         """Diamond quilting: padded fields between crossing lines of stitches."""
@@ -319,30 +340,27 @@ class Painter:
         self.height[pick] += (puff * 0.0030).astype(np.float32)
         self.colour[pick] *= (0.70 + 0.34 * puff)[:, None].astype(np.float32)
         self.cavity[pick] *= (0.72 + 0.28 * puff).astype(np.float32)
-        index = np.nonzero(pick)[0]
-        run = np.zeros(len(self.z), np.float32)
-        distance = np.full(len(self.z), 9.0, np.float32)
-        run[index] = np.where(da < db, (self.u[pick] - self.v[pick]), (self.u[pick] + self.v[pick])) / np.sqrt(2)
-        distance[index] = d
-        self.stitched(index, distance, run, 0.0, pitch=0.0050, width=0.00065, height=0.0003)
+        run = np.where(da < db, (self.u[pick] - self.v[pick]), (self.u[pick] + self.v[pick])) / np.sqrt(2)
+        self.stitched(pick, d, run, 0.0, pitch=0.0050, width=0.00065, height=0.0003, local=True)
 
-    def weather(self):
-        """Dust in the folds, on what faces up and near the ground; dirt where things meet."""
-        up = np.clip(self.normal[:, 2], 0, 1)
-        fine = self.field(26, 91, 3)
-        ground = 1 - smooth(self.z + 0.05 * self.big, 0.02, 0.52)
-        low = 1 - smooth(self.z + 0.02 * self.mid, 0.0, 0.10)
-        sheltered = smooth(1 - self.ao, 0.25, 0.75)
-        amount = (0.045 + 0.44 * ground ** 1.4 + 0.34 * low + 0.14 * sheltered * (0.5 + 0.5 * up) + 0.10 * up ** 2
-                  + 0.13 * smooth(-self.fold, 0.0006, 0.0045))
-        amount *= np.clip(0.62 + 0.55 * self.big + 0.35 * self.mid + 0.42 * fine, 0.05, 1.6)
-        low_places = np.clip(1.25 - self.cavity, 0.25, 1)
-        amount = np.clip(amount * self.dusty * (0.65 + 0.7 * low_places), 0, 0.82)
-        dirt = np.clip(sheltered * 0.55 * (0.7 + 0.5 * self.mid), 0, 0.7)
-        self.colour *= (1 - dirt * 0.45)[:, None].astype(np.float32)
-        self.colour += (DUST[None] * (1 + 0.12 * fine)[:, None] - self.colour) * (amount * 0.62)[:, None].astype(np.float32)
-        self.rough += (0.95 - self.rough) * amount * 0.8
-        self.metal *= 1 - amount * 0.85
+    def weather(self, part):
+        """Dust in the folds, on what faces up and near the ground; dirt where things meet. part: a slice of the pixels."""
+        big, mid, ao, z = self.big[part], self.mid[part], self.ao[part], self.z[part]
+        up = np.clip(self.normal[part, 2], 0, 1)
+        fine = self.field(26, 91, 3)[part]
+        ground = 1 - smooth(z + 0.05 * big, 0.02, 0.52)
+        low = 1 - smooth(z + 0.02 * mid, 0.0, 0.10)
+        sheltered = smooth(1 - ao, 0.25, 0.75)
+        amount = (0.045 + 0.40 * ground ** 1.5 + 0.34 * low + 0.14 * sheltered * (0.5 + 0.5 * up) + 0.10 * up ** 2
+                  + 0.13 * smooth(-self.fold[part], 0.0006, 0.0045))
+        amount *= np.clip(0.62 + 0.55 * big + 0.35 * mid + 0.42 * fine, 0.05, 1.6)
+        low_places = np.clip(1.25 - self.cavity[part], 0.25, 1)
+        amount = np.clip(amount * self.dusty[part] * (0.65 + 0.7 * low_places), 0, 0.82)
+        dirt = np.clip(sheltered * 0.55 * (0.7 + 0.5 * mid), 0, 0.7)
+        c = self.colour[part] * (1 - dirt * 0.45)[:, None]
+        self.colour[part] = c + (DUST[None] * (1 + 0.12 * fine)[:, None] - c) * (amount * 0.62)[:, None]
+        self.rough[part] += (0.95 - self.rough[part]) * amount * 0.8
+        self.metal[part] *= 1 - amount * 0.85
 
     # -- files -------------------------------------------------------------------------------
 
@@ -366,15 +384,18 @@ class Painter:
         ny = np.clip(-gy / mpp * same_y * normal_strength, -2.2, 2.2)          # rows go down: this is already DirectX green
         nz = 1 / np.sqrt(nx * nx + ny * ny + 1)
         normal = np.stack([nx * nz, ny * nz, nz], -1)
-        colour = r.bleed(r.image(np.clip(self.colour, 0.002, 1)))
+        dither = np.random.default_rng(4).uniform(-0.5, 0.5, normal.shape[:2])[..., None].astype(np.float32)
+        normal = to_bytes(normal * 0.5 + 0.5, dither)
+        del nx, ny, nz, gx, gy, height, mpp
+        colour = r.bleed(to_bytes(srgb(r.image(np.clip(self.colour, 0.002, 1))), dither))
         occlusion = np.clip(self.ao ** 1.15 * self.cavity, 0, 1)
-        orm = r.bleed(r.image(np.stack([occlusion, np.clip(self.rough, 0.04, 1), np.clip(self.metal, 0, 1)], -1)))
-        dither = np.random.default_rng(4).uniform(-0.5, 0.5, colour.shape[:2])[..., None].astype(np.float32)
-        return (to_bytes(srgb(colour), dither), to_bytes(normal * 0.5 + 0.5, dither), to_bytes(orm, dither))
+        orm = r.bleed(to_bytes(r.image(np.stack([occlusion, np.clip(self.rough, 0.04, 1), np.clip(self.metal, 0, 1)], -1)), dither))
+        return colour, normal, orm
 
 
 def srgb(c):
-    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 1e-6), 1 / 2.4) - 0.055)
+    c = np.asarray(c, dtype=np.float32)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 1e-6), np.float32(1 / 2.4)) - 0.055)
 
 
 def to_bytes(picture, dither=0.0):
@@ -435,7 +456,7 @@ def paint_skin(fig, skin, size, base):
     red, socket, lids, grow, beard = get(red), get(socket), get(lids), get(grow), get(beard)
     nails, knuckles, palms = get(nails), np.clip(get(knuckles), 0, 1), get(palms)
     base = np.array(base, np.float32)
-    f1, f2, f3 = painter.field(420, 1, 3), painter.field(90, 2, 3), painter.field(12, 3, 2)
+    f1, f2, f3 = np.asarray(painter.field(420, 1, 3)), np.asarray(painter.field(90, 2, 3)), np.asarray(painter.field(12, 3, 2))
     count = len(red)
     c = np.repeat(base[None], count, 0)
     c *= (1 + 0.10 * painter.big + 0.07 * f1 + 0.05 * f2 + 0.05 * f3)[:, None]
@@ -447,19 +468,19 @@ def paint_skin(fig, skin, size, base):
     c *= 1 + (np.array([0.70, 0.60, 0.60], np.float32) - 1)[None] * np.clip(0.75 * socket, 0, 1)[:, None]
     c *= (1 + 0.22 * palms)[:, None]
     # small spots from a life outdoors
-    first, _border, value = painter.grain(46, 9)
+    first, _border, value = (np.asarray(g) for g in painter.grain(46, 9))
     spot = (1 - smooth(first, 0.02, 0.10)) * (value > 0.90) * smooth(f1 + 0.4 * f2, -0.1, 0.8)
     c *= (1 - 0.16 * spot)[:, None]
     # pores and lines
-    pore_first, pore_border, pore_value = painter.grain(11, 14)
+    pore_first, pore_border, pore_value = (np.asarray(g) for g in painter.grain(11, 14))
     pores = 1 - smooth(pore_first, 0.10, 0.42)
     face_part = smooth(painter.z, 1.55, 1.60)
-    lines = 1 - smooth(np.abs(painter.field(34, 17, 2, (1.0, 0.45))), 0.0, 0.10)
+    lines = 1 - smooth(np.abs(np.asarray(painter.field(34, 17, 2, (1.0, 0.45)))), 0.0, 0.10)
     painter.height += (-pores * 0.000060 * (0.4 + 0.6 * face_part) - lines * 0.000055 + f3 * 0.00003
-                       + painter.field(46, 18, 2) * 0.00012).astype(np.float32)
+                       + np.asarray(painter.field(46, 18, 2)) * 0.00012).astype(np.float32)
     c *= (1 - 0.10 * pores - 0.05 * lines)[:, None]
     # hair roots
-    dots_first, _b, dots_value = painter.grain(9, 23)
+    dots_first, _b, dots_value = (np.asarray(g) for g in painter.grain(9, 23))
     dots = 1 - smooth(dots_first, 0.12, 0.40)
     cover = np.clip(grow * 0.80 + beard * 0.34, 0, 0.92)
     root = np.array([0.045, 0.034, 0.028], np.float32)

@@ -94,9 +94,9 @@ def menu_clip():
 
 #            travel, hips,  stance frames, touch-down ahead, half track width
 RUNS = {
-    "RunF": (0, 0, 5, 44, 5.5), "RunFR": (45, 38, 5, 44, 5.5), "RunR": (90, 63, 5, 44, 5.0), "RunBR": (135, -40, 4, 33, 8.5),
-    "RunB": (180, 0, 4, 33, 9.0), "RunBL": (-135, 40, 4, 33, 8.5), "RunL": (-90, -63, 5, 44, 5.0),
-    "RunFL": (-45, -38, 5, 44, 5.5),
+    "RunF": (0, 0, 5, 50, 5.5), "RunFR": (45, 38, 5, 50, 5.5), "RunR": (90, 63, 5, 51, 5.0), "RunBR": (135, -40, 4, 33, 8.5),
+    "RunB": (180, 0, 4, 33, 9.0), "RunBL": (-135, 40, 4, 33, 8.5), "RunL": (-90, -63, 5, 51, 5.0),
+    "RunFL": (-45, -38, 5, 50, 5.5),
 }
 
 
@@ -111,11 +111,11 @@ class SwingPath:
         behind = ahead - self.length
         slope = -RUN_SPEED * (1 - self.stance) * self.duration
         if forward:
-            self.along = Spline([(0, behind), (0.10, behind - 10), (0.27, behind + 4), (0.47, -14), (0.68, 33), (0.86, 60),
+            self.along = Spline([(0, behind), (0.10, behind - 10), (0.27, behind + 4), (0.47, -14), (0.68, 36), (0.86, 63),
                                  (1, ahead)], slope, slope)
             self.height = Spline([(0, 0), (0.10, 17), (0.27, 38), (0.45, 43), (0.66, 31), (0.86, 13), (1, 0)], 50, -45)
-            self.pitch = Spline([(0, 56), (0.10, 82), (0.27, 104), (0.46, 78), (0.68, 26), (0.86, 1), (1, 5)], 200, 0)
-            self.ground = Curve([(0, 5), (0.30, 1), (0.55, 10), (0.80, 34), (1, 56)])
+            self.pitch = Spline([(0, 62), (0.10, 84), (0.27, 104), (0.46, 78), (0.68, 26), (0.86, 1), (1, 5)], 200, 0)
+            self.ground = Curve([(0, 5), (0.30, 1), (0.55, 10), (0.80, 38), (1, 62)])
         else:
             self.along = Spline([(0, behind), (0.12, behind - 13), (0.32, behind + 10), (0.55, 4), (0.80, ahead + 12),
                                  (1, ahead)], slope, slope)
@@ -186,8 +186,8 @@ def run_clip(name):
             c[s + "kn"] = 1.0 if forward else 5.0
         beat = 2 * math.pi * u
         load = 4 * math.pi * (u - middle)
-        c["pu"] = (-8.0 if forward else -13.0) - 3.0 * math.cos(load)
-        c["pf"] = 2.0 * straight - 1.0 * math.sin(load) * direction[0]
+        c["pu"] = (-10.5 if forward else -13.0) - 3.0 * math.cos(load)
+        c["pf"] = 0.0 - 1.0 * math.sin(load) * direction[0]
         c["pr"] = -1.4 * math.cos(beat - 2 * math.pi * middle)
         c["pyaw"] = hips + 8.0 * along * math.cos(beat)
         c["ppitch"] = 10.0 * straight + (3.0 if not forward else 4.0 * (1 - straight)) + 1.5 * math.cos(load + 0.6)
