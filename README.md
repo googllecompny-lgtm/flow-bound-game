@@ -2,6 +2,7 @@
 
 A third-person 1v1 duel for PC, made with Unreal Engine 5.9 and Blender: the game itself, the plan behind it, and the tools that make its art.
 
+- **Start the game on your own PC:** [START-HERE.md](START-HERE.md), with the commands and prompts to paste.
 - **The game:** [Game/Larch](Game/Larch/README.md), with the commands to build and start it on a Windows PC. What it is: [docs/game/GAME.md](docs/game/GAME.md). First version; it has not been built in Unreal yet.
 - **State of the work:** [SESSION.md](SESSION.md) records what has been decided, what is open and what comes next.
 - **Build plan:** [docs/build-plan/01-plan.md](docs/build-plan/01-plan.md), with [engineering notes](docs/build-plan/02-engineering-notes.md), the [animation pipeline](docs/build-plan/03-animation-pipeline.md) and [online, release and legal](docs/build-plan/04-online-release-legal.md).

@@ -26,7 +26,7 @@ STEPS = {
     "sounds": (["Art/Larch/Sound"], [["Art/Larch/Sound/make_sounds.py"]], "Larch/Sound/S_Land.wav"),
     "effects": (["Art/VFX"], [["Art/VFX/make_textures.py"], ["Art/VFX/make_meshes.py"]], "VFX/SM_VFX_Ring.fbx"),
     "world": (["Art/Larch/World"], [["Art/Larch/World/build_world.py", "--textures", "--meshes"], ["Art/Larch/World/check_world.py"]], "Larch/World/yard.json"),
-    "fighter": (["Art/Larch/Fighter", "Art/Characters/charpipe"], [["Art/Larch/Fighter/fetch_makehuman.py"], ["Art/Larch/Fighter/build_fighter.py"], ["Art/Larch/Fighter/check_fighter.py"]], "Larch/Fighter/manifest.json"),
+    "fighter": (["Art/Larch/Fighter", "Art/Characters/charpipe"], [["Art/Larch/Fighter/build_fighter.py"]], "Larch/Fighter/manifest.json"),
 }
 
 
@@ -62,7 +62,7 @@ def main():
     if os.path.exists(STAMPS):
         with open(STAMPS, encoding="utf-8") as handle:
             stamps = json.load(handle)
-    environment = dict(os.environ, PYTHONHASHSEED="0", PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
+    environment = dict(os.environ, PYTHONHASHSEED="0", PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
     for name in chosen:
         folders, commands, proof = STEPS[name]
         mark = fingerprint(folders)

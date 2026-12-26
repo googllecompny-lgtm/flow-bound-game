@@ -2,20 +2,21 @@
 
 Last updated: 26 December 2026, 09:05 UTC.
 
+**Going on at a PC with Unreal: read [START-HERE.md](../../START-HERE.md) (for the owner) and [WINDOWS-FIRST-RUN.md](WINDOWS-FIRST-RUN.md) (the work list for the session there).**
+
 ## In flight: the real game, Larch
 
 On 26 December 2026 the owner asked to start building the real PC game with 4K graphics. It is being built in a cloud session on the branch `claude/beautiful-pascal-2jm5li`. The brief is [docs/game/GAME.md](../game/GAME.md), the project is [Game/Larch](../../Game/Larch/README.md). **The identity (option A, "three pieces") and the code name Larch were taken as working choices for the owner, who has not confirmed them.**
 
 | Part | State |
 | --- | --- |
-| C++, `Game/Larch/Source` | Complete first version. Passes `tools/compile-check/check.sh --game`. Seven of its automation tests pass in `tools/larch/rules-check`. **Never built or run in Unreal** |
+| C++, `Game/Larch/Source` | Complete first version. Passes `tools/compile-check/check.sh --game`. Reviewed against the engine source by a second reader; what it found is fixed. Seven of its eight automation tests pass in `tools/larch/rules-check`; bots play full rounds in `tools/larch/duel-bench`. **Never built or run in Unreal** |
 | World art, `Art/Larch/World` | Being made by an agent of this session. Textures and piece meshes exist; yard, props, `yard.json`, manifest and previews to come |
 | Fighter art, `Art/Larch/Fighter` | Being made by an agent of this session. Body, skeleton, 42 first clips exist; outfits, textures, previews to come. Its [PROGRESS.md](../../Art/Larch/Fighter/PROGRESS.md) has the details |
 | Sounds, `Art/Larch/Sound` | Done, 17 sounds made by script |
 | `tools/larch/` | `larch.ps1` (all jobs on Windows), `import_larch.py`, `rules-check`. The import has never run in Unreal; its Unreal names were checked against the 5.9.0 source |
-| Review of the C++ against the engine source | Being done by an agent of this session |
 
-If this was cut off: finish the two art tracks by the contract in [docs/game/ASSET-CONTRACT.md](../game/ASSET-CONTRACT.md), write `tools/larch/build_art.py` (runs the three art scripts; `larch.ps1 art` calls it), then have the C++ reviewed.
+If this was cut off: finish the two art tracks by the contract in [docs/game/ASSET-CONTRACT.md](../game/ASSET-CONTRACT.md), then go to the Windows PC.
 
 Two companion files: [HOW-TO-WORK.md](HOW-TO-WORK.md) is the working method step by step, including how to keep these notes; [PROMPTS.md](PROMPTS.md) holds ready-made prompts to paste.
 

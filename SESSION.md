@@ -4,7 +4,7 @@ Written on 24 December 2026, last updated on 26 December 2026, so that work can 
 
 ## Where we are right now
 
-**The real game has been started.** On 26 December 2026 the owner asked for the actual PC game with 4K graphics. It is in [Game/Larch](Game/Larch/README.md): complete first code, original art made by scripts, one command for a Windows PC. It has not been built or started in Unreal yet; that is the next step (prompt 4 in [docs/handoff/PROMPTS.md](docs/handoff/PROMPTS.md)). The identity (option A, "three pieces") and the code name **Larch** are working choices the assistant made so that work could begin; **the owner has not confirmed them**.
+**The real game has been started.** On 26 December 2026 the owner asked for the actual PC game with 4K graphics. It is in [Game/Larch](Game/Larch/README.md): complete first code, original art made by scripts, one command for a Windows PC. It has not been built or started in Unreal yet; that is the next step, on the owner's own PC with Unreal: [START-HERE.md](START-HERE.md). The identity (option A, "three pieces") and the code name **Larch** are working choices the assistant made so that work could begin; **the owner has not confirmed them**.
 
 **Read [docs/handoff/README.md](docs/handoff/README.md) next.** It is the live status: what each piece is, what was checked, what is half-finished, how to set the tools up in a new account, and the ordered list of what to do next. It is updated at every step, and the working tree is pushed automatically about every ten minutes, because the owner's account can run out of usage without warning.
 

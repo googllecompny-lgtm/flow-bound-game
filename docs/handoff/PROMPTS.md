@@ -24,10 +24,10 @@ Tell me in plain words where everything stands: what is finished and checked, wh
 
 ## 4. Start the real game for the first time (Windows PC)
 
-The next step of the whole project. It needs a Windows PC with Unreal Engine 5.9, Visual Studio with "Game development with C++", and Python 3.13. Without a session you can also run the one command yourself; it is in [Game/Larch/README.md](../../Game/Larch/README.md).
+The next step of the whole project. How to set the PC up and get the code is in [START-HERE.md](../../START-HERE.md); the work list the session follows is [WINDOWS-FIRST-RUN.md](WINDOWS-FIRST-RUN.md). Open Claude Code in the project's folder on that PC and paste the prompt of step 3 in START-HERE.md:
 
 ```text
-Bring the game Larch to life in the real engine. Read docs/handoff/README.md, Game/Larch/README.md and docs/game/GAME.md. Run tools/larch/larch.ps1 art, build, import, test and smoke one after the other, and fix what is wrong until each passes. Then start it with "play", run "shots", and look at the pictures as an art director would: light, exposure, materials, the fighters, the marks, the interface at 3840 x 2160. Fix what is off, then compare the bot's behaviour with tools/larch/duel-bench/README.md. Do not commit any .uasset file. Update the notes and push after every step.
+You are on a Windows PC that has Unreal Engine 5.9. Continue the game Larch from where the cloud session stopped. Read START-HERE.md, SESSION.md, docs/handoff/README.md, docs/handoff/WINDOWS-FIRST-RUN.md, Game/Larch/README.md and docs/game/GAME.md. Then work through docs/handoff/WINDOWS-FIRST-RUN.md step by step: make the art, build the game, import the art, run the tests, play a match without a window, start the game, take pictures at 3840 x 2160 and look at them. When a step fails, find the cause and fix it in the code or the scripts, not around it, and run the step again. After every step tick it off in that file with what you saw, commit and push to the branch claude/beautiful-pascal-2jm5li. Do not commit .uasset files. The game is original: copy nothing from any existing game. Tell me in plain words after each step what works, and show me the pictures.
 ```
 
 ## 4b. The first build gave errors and there is no session on that PC
