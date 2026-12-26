@@ -61,6 +61,39 @@ class Figure:
         x = np.cross(y, z)
         return a, y, x, z, length
 
+    def arm_share(self, weights):
+        """0 on the trunk, 1 on the arms, from skin weights."""
+        columns = [i for i, n in enumerate(self.rig.names) if n.startswith(("upperarm", "lowerarm", "hand"))]
+        return weights[:, columns].sum(axis=1)
+
+    def padded(self, layers, reach=0.09, extra=0.002):
+        """The tights surface swollen until it holds the given garments: a closed, smooth body for the next layer."""
+        m = self.tights.copy()
+        n = m.normals()
+        far = np.zeros(len(m.v))
+        for layer in layers:
+            surface = Surface(layer)
+            hits, ok, _ = surface.ray(m.v + n * reach, -n, reach)
+            far = np.maximum(far, np.where(ok, ((hits - m.v) * n).sum(1), 0))
+        edges, degree = m.neighbours()
+        for _ in range(2):                          # the highest neighbour counts, then even out
+            top = far.copy()
+            np.maximum.at(top, edges[:, 0], far[edges[:, 1]] * 0.92)
+            np.maximum.at(top, edges[:, 1], far[edges[:, 0]] * 0.92)
+            far = top
+        m.v = m.v + n * (far + extra)[:, None]
+        # cloth spans the seat, it does not follow it
+        z, x, y = m.v[:, 2], np.abs(m.v[:, 0]), m.v[:, 1]
+        for low, high in ((0.80, 1.06),):
+            seat = (z > low) & (z < high) & (x < 0.11) & (y > 0.0)
+            for i in np.nonzero(seat)[0]:
+                near = (np.abs(z - z[i]) < 0.022) & (y > 0) & (x < 0.17)
+                level = y[near].max() - 0.8 * x[i] ** 2
+                fade = shaped(z[i], low, low + 0.05)
+                m.v[i, 1] = max(y[i], y[i] * (1 - fade) + level * fade)
+        m.smooth(2, 0.35)
+        return m
+
     def body_weights(self, points, surface=None):
         """Weights for clothing vertices, read from the smooth body surface under them."""
         surface = surface or self.tights_surface

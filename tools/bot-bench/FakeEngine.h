@@ -56,6 +56,7 @@ public:
 struct FName
 {
 	std::string S;
+	FName() = default;
 	FName(const char* In) : S(In) {}
 	bool operator<(const FName& O) const { return S < O.S; }
 };
@@ -78,6 +79,8 @@ struct FVector
 	FVector operator*(double S) const { return { X * S, Y * S, Z * S }; }
 	FVector operator/(double S) const { return { X / S, Y / S, Z / S }; }
 	FVector& operator+=(const FVector& O) { return *this = *this + O; }
+	FVector& operator-=(const FVector& O) { return *this = *this - O; }
+	bool ContainsNaN() const { return !(std::isfinite(X) && std::isfinite(Y) && std::isfinite(Z)); }
 	double SizeSquared() const { return DotProduct(*this, *this); }
 	static double DistSquared(const FVector& A, const FVector& B) { return (A - B).SizeSquared(); }
 	bool IsNearlyZero() const { return std::fabs(X) < 1e-4 && std::fabs(Y) < 1e-4 && std::fabs(Z) < 1e-4; }
@@ -240,13 +243,29 @@ public:
 // ------------------------------------------------------------------------------------- the world
 class UWorld;
 class UObject {};
+struct FLifetimeProperty;
+struct FTransform { explicit FTransform(const FVector&) {} };
+enum ENetMode { NM_Standalone, NM_DedicatedServer };
 class AActor : public UObject
 {
 public:
 	virtual ~AActor() = default;
 	FString Name;
 	UWorld* World = nullptr;
+	FVector Place;
+	bool bDestroyed = false;
 	UWorld* GetWorld() const { return World; }
+	FVector GetActorLocation() const { return Place; }
+	void SetActorLocation(const FVector& P) { Place = P; }
+	void Destroy() { bDestroyed = true; }
+	void FinishSpawning(const FTransform&) {}
+	bool HasAuthority() const { return true; }
+	void ForceNetUpdate() {}
+	ENetMode GetNetMode() const { return NM_DedicatedServer; } // draws nothing
+	static int StaticClass() { return 0; }
+	virtual void Tick(float) {}
+	virtual void BeginPlay() {}
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&) const {}
 };
 inline bool IsValid(const AActor* A) { return A != nullptr; }
 inline FString GetNameSafe(const AActor* A) { return A ? A->Name : FString("None"); }
@@ -269,10 +288,19 @@ struct FHitResult
 	FVector ImpactPoint, ImpactNormal, Location;
 	bool bStartPenetrating = false;
 };
+/** Every live object of one class that was made with SpawnActorDeferred. */
+template <typename T> struct TBenchList { static inline std::vector<T*> All; };
 class UWorld
 {
 public:
 	double Time = 0;
+	template <typename T, typename... Rest> T* SpawnActorDeferred(Rest&&...)
+	{
+		T* Made = new T();
+		Made->World = this;
+		TBenchList<T>::All.push_back(Made);
+		return Made;
+	}
 	double GetTimeSeconds() const { return Time; }
 	float GetGravityZ() const { return -980.f; }
 	/** Level geometry only. Shape: an upright capsule; radius 0 is a line. In bench.cpp. */

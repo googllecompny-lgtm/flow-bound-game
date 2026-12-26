@@ -11,17 +11,12 @@
 #define DOREPLIFETIME(...)
 template <typename T> using TObjectPtr = T*;
 using FVector_NetQuantize10 = FVector;
-struct FLifetimeProperty;
 struct FTableRowBase {};
 class UDataTable;
 struct FSubsystemCollectionBase;
 class UGameInstanceSubsystem : public UObject { public: virtual void Initialize(FSubsystemCollectionBase&) {} };
-struct FTransform { explicit FTransform(const FVector&) {} };
 enum class ESpawnActorCollisionHandlingMethod { AlwaysSpawn };
-enum ENetMode { NM_Standalone, NM_DedicatedServer };
 
-/** Every live object of one class, for TActorIterator. */
-template <typename T> struct TBenchList { static inline std::vector<T*> All; };
 template <typename T> class TActorIterator
 {
 	size_t I = 0;
@@ -33,25 +28,6 @@ public:
 	T* operator->() const { return TBenchList<T>::All[I]; }
 };
 
-/** An actor with a place, that can be taken away. */
-class ABenchActor : public AActor
-{
-public:
-	FVector Place;
-	bool bDestroyed = false;
-	FVector GetActorLocation() const { return Place; }
-	void SetActorLocation(const FVector& P) { Place = P; }
-	void Destroy() { bDestroyed = true; }
-	void FinishSpawning(const FTransform&) {}
-	bool HasAuthority() const { return true; }
-	void ForceNetUpdate() {}
-	ENetMode GetNetMode() const { return NM_DedicatedServer; } // draws nothing
-	virtual void Tick(float) {}
-	virtual void BeginPlay() {}
-	static int StaticClass() { return 0; }
-	template <typename... T> static void GetLifetimeReplicatedPropsOf(T&&...) {}
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&) const {}
-};
 class UActorComponent : public UObject
 {
 public:
@@ -65,11 +41,11 @@ public:
 #include "Combat/LarchMoveData.h"
 
 // ------------------------------------------------------------------------------------- abilities
-enum class FGameplayTag { None, State_Attacking, State_Dashing, State_Stunned, State_Rooted, State_Guarding, State_Frozen, State_KnockedOut };
+enum class FGameplayTag { None, State_Attacking, State_Dashing, State_Stunned, State_Rooted, State_Guarding, State_Frozen, State_KnockedOut, State_Committed };
 namespace LarchTags
 {
 	constexpr FGameplayTag State_Attacking = FGameplayTag::State_Attacking, State_Dashing = FGameplayTag::State_Dashing, State_Stunned = FGameplayTag::State_Stunned,
-		State_Rooted = FGameplayTag::State_Rooted, State_Guarding = FGameplayTag::State_Guarding, State_Frozen = FGameplayTag::State_Frozen, State_KnockedOut = FGameplayTag::State_KnockedOut;
+		State_Rooted = FGameplayTag::State_Rooted, State_Guarding = FGameplayTag::State_Guarding, State_Frozen = FGameplayTag::State_Frozen, State_KnockedOut = FGameplayTag::State_KnockedOut, State_Committed = FGameplayTag::State_Committed;
 }
 enum class FGameplayAttribute { Health, DashCharges, Charge };
 struct FOnAttributeChangeData { float NewValue, OldValue; };
@@ -127,7 +103,11 @@ public:
 	float GetNumericAttribute(FGameplayAttribute A) const { return A == FGameplayAttribute::Health ? Health : A == FGameplayAttribute::DashCharges ? DashCharges : Charge; }
 	auto& GetGameplayAttributeValueChangeDelegate(FGameplayAttribute) { return HealthChanged; }
 	bool HasMatchingGameplayTag(FGameplayTag Tag) const;
+	bool IsRooted() const;
+	bool IsSlowed() const;
 	void CancelAll();
+	/** Pieces that a point uses up when it strikes, and when. */
+	std::vector<std::pair<double, ALarchPiece*>> UsedUp;
 };
 class ULarchAbilitySystemComponent : public UAbilitySystemComponent
 {
@@ -162,7 +142,7 @@ public:
 	float GetMaxSpeed() const;
 };
 class AAIController;
-class APawn : public ABenchActor
+class APawn : public AActor
 {
 public:
 	virtual void FaceRotation(FRotator R, float) { Yaw = R.Yaw; }
@@ -205,7 +185,7 @@ public:
 	ELarchElement GetElement() const { return Element; }
 	bool IsGuarding() const { return Abilities.bGuarding; }
 	bool IsDashing() const { return Abilities.HasMatchingGameplayTag(LarchTags::State_Dashing); }
-	bool IsCalling() const { return Abilities.Doing == ELarchAbilityInputID::Call; }
+	bool IsCommitted() const { return Abilities.Doing == ELarchAbilityInputID::Call || Abilities.Doing == ELarchAbilityInputID::Throw || Abilities.Doing == ELarchAbilityInputID::Shape; }
 	bool IsKnockedOut() const { return Abilities.Health <= 0.f; }
 	void ShowImpact(ELarchImpact Impact, const FVector&, const FVector&, uint8);
 	void PlayImpactHere(ELarchImpact, const FVector&, const FVector&, uint8) {}
@@ -215,7 +195,7 @@ public:
 	void Jump() { bJumpPressed = true; }
 	void StopJumping() { bJumpPressed = false; }
 };
-class AAIController : public ABenchActor
+class AAIController : public AActor
 {
 	FRotator ControlRotation;
 	APawn* Pawn = nullptr;
@@ -238,4 +218,3 @@ class ULarchAbility_Shape
 public:
 	static bool Choose(const ALarchCharacter* Fighter, const FVector& Look, ELarchZoneKind& OutKind, TArray<ALarchPiece*>& OutPieces);
 };
-struct FBenchStat;

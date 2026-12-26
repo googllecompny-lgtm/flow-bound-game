@@ -12,6 +12,7 @@ namespace LarchTags
 	UE_DEFINE_GAMEPLAY_TAG(State_Dashing, "State.Dashing");
 	UE_DEFINE_GAMEPLAY_TAG(State_Guarding, "State.Guarding");
 	UE_DEFINE_GAMEPLAY_TAG(State_Rooted, "State.Rooted");
+	UE_DEFINE_GAMEPLAY_TAG(State_Committed, "State.Committed");
 	UE_DEFINE_GAMEPLAY_TAG(State_Slowed, "State.Slowed");
 	UE_DEFINE_GAMEPLAY_TAG(State_Stunned, "State.Stunned");
 	UE_DEFINE_GAMEPLAY_TAG(State_KnockedOut, "State.KnockedOut");

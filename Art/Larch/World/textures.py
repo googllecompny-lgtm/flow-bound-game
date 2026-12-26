@@ -271,9 +271,9 @@ def stone(w, n):
     bump = smooth(0.0001, 0.0016, -tk.cavity(h, 0.010 / px))
 
     t = F(0.55) + tk.spectral(n, 235, 1.8, 2) * F(0.10) + grain * F(0.045) + bedding * F(0.05)
-    col = tk.ramp(clamp(t), [(0, "#7f7a70"), (0.35, "#989287"), (0.6, "#a9a396"), (1, "#c0baad")])
+    col = tk.ramp(clamp(t), [(0, "#7e7b74"), (0.35, "#97938b"), (0.6, "#a9a59b"), (1, "#c0bcb2")])
     rusty = smooth(0.7, 2.3, tk.spectral(n, 236, 1.9, 2, 80))
-    col = tk.lay(col, "#a08a6c", rusty * F(0.45))
+    col = tk.lay(col, "#a08a6c", rusty * F(0.30))
     fresh = scar * (F(0.4) + F(0.6) * val[..., 2])
     col = tk.lay(col, "#bdb6a8", fresh * F(0.55))
     # Grey weather crust on what stands proud, dust in what lies deep.
@@ -283,7 +283,7 @@ def stone(w, n):
     dark = clamp(pits / F(0.0042))
     col = tk.lay(col, "#5a5145", dark * F(0.62) + crack * F(0.6))
     dusty = hollow * smooth(-0.8, 0.9, tk.spectral(n, 238, 1.8, 2, 60))
-    col = tk.lay(col, "#b9a78c", dusty * F(0.55))
+    col = tk.lay(col, "#b5a68e", dusty * F(0.48))
     specks = tk.speckles(n, 210, 239, 0.0016, 2.5, 0.2)
     col = tk.lay(col, "#cdc8bd", smooth(0.1, 0.5, specks[0]) * (specks[1] > F(0.72)) * F(0.5))
     rough = clamp(F(0.86) + F(0.06) * dusty - F(0.07) * bump + F(0.04) * crust + grain * F(0.015), 0.6, 0.98)
@@ -584,23 +584,16 @@ SETS = {"Clay": (clay, 4096), "ClayFar": (clay_far, 2048), "ClayMacro": (clay_ma
 
 
 def build(out=OUT, size=4096, only=None):
-    """Makes the sets and returns the manifest entries. Entries of sets that are not made this time are kept."""
-    listing = os.path.join(out, "textures.json")
-    known = {}
-    if os.path.isfile(listing):
-        with open(listing, encoding="utf-8") as f:
-            known = json.load(f)
+    """Paints the sets and writes, beside the pictures, one small list per set for the manifest."""
     for name, (fn, full) in SETS.items():
         if only and name not in only:
             continue
         start = time.time()
         w = tk.Writer(out)
         fn(w, max(256, full * size // 4096))
-        known[name] = w.entries
+        with open(os.path.join(out, name + ".json"), "w", encoding="utf-8") as f:
+            json.dump(w.entries, f, indent=1)
         print("%s: %.0f s" % (name, time.time() - start), flush=True)
-        with open(listing, "w", encoding="utf-8") as f:
-            json.dump(known, f, indent=1)
-    return [e for name in SETS for e in known.get(name, [])]
 
 
 def main():

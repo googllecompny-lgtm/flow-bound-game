@@ -15,7 +15,7 @@ struct LARCH_API FLarchHit
 	/** The way the blow travels. Decides whether a guard covers it, and which way the victim slides. */
 	FVector Direction = FVector::ForwardVector;
 	float Damage = 0.f;
-	/** Heavy blows knock a piece out of a guard and interrupt everything. Light ones do not interrupt a call. */
+	/** Heavy blows knock a piece out of a guard and interrupt everything. Light ones do not interrupt a throw, a call or a shape. */
 	bool bHeavy = false;
 	bool bGuardable = true;
 	float PushDistance = 0.f;

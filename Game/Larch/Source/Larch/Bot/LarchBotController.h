@@ -129,6 +129,8 @@ private:
 	bool Defend();
 	void Fight();
 	void CallPieces(bool bAll);
+	/** Where the next throw should come down, from the target's feet: on them, behind them, or at a corner of a triangle. */
+	FVector PlanThrow() const;
 	/** The way out of whatever hurts here, or zero when nothing does. */
 	FVector FindWayOut(float& OutSecondsLeft) const;
 
@@ -186,6 +188,7 @@ private:
 	double NextAimErrorTime = 0.0;
 	/** Until then a throw is winding up, so the view points at the ground where the target will be. */
 	double ThrowAimUntil = 0.0;
+	FVector ThrowOffset = FVector::ZeroVector;
 
 	// Attack.
 	double NextShotTime = 0.0;
@@ -196,6 +199,13 @@ private:
 	double AnsweredAt = 0.0;
 	bool bAnswers = false;
 	double GuardUntil = 0.0;
+	/** It has seen the target begin a throw, and since when. */
+	double SawThrowSince = 0.0;
+	bool bGuardsThrow = false;
+	/** The next three throws go round the target, for a triangle. */
+	bool bMakesTriangle = false;
+	double NextTriangleTime = 0.0;
+	double TriangleSince = 0.0;
 	/** Seconds since it first noticed that it stands badly. */
 	double InDangerSince = 0.0;
 
@@ -237,6 +247,7 @@ private:
 		int32 Calls = 0;
 		int32 Shapes = 0;
 		int32 Guards = 0;
+		int32 Trips = 0;
 		int32 Dashes = 0;
 		int32 Jumps = 0;
 		int32 TargetHurt = 0;

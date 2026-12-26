@@ -70,7 +70,8 @@ public:
 	ELarchElement GetElement() const;
 	bool IsGuarding() const;
 	bool IsDashing() const;
-	bool IsCalling() const;
+	/** Throwing, calling or making a shape. */
+	bool IsCommitted() const;
 	bool IsKnockedOut() const { return bKnockedOut; }
 
 	// Aim. Only meaningful on the machine that controls this character. ------------------------------

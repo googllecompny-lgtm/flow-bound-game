@@ -165,7 +165,7 @@ ELarchElement ALarchCharacter::GetElement() const
 
 bool ALarchCharacter::IsGuarding() const { return AbilitySystem.IsValid() && AbilitySystem->HasMatchingGameplayTag(LarchTags::State_Guarding); }
 bool ALarchCharacter::IsDashing() const { return AbilitySystem.IsValid() && AbilitySystem->HasMatchingGameplayTag(LarchTags::State_Dashing); }
-bool ALarchCharacter::IsCalling() const { return AbilitySystem.IsValid() && AbilitySystem->HasMatchingGameplayTag(LarchTags::State_Rooted); }
+bool ALarchCharacter::IsCommitted() const { return AbilitySystem.IsValid() && AbilitySystem->HasMatchingGameplayTag(LarchTags::State_Committed); }
 
 void ALarchCharacter::RefreshOutfit()
 {

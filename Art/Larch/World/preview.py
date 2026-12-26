@@ -52,7 +52,7 @@ def fresh():
 class Kit:
     """Everything that manifest.json lists, loaded when it is first asked for."""
 
-    def __init__(self, folder=EXPORT, haze=0.0, haze_colour=(0.8, 0.7, 0.6), textures=None):
+    def __init__(self, folder=EXPORT, haze=0.0, haze_colour=None, textures=None):
         self.folder = folder
         self.textures = textures or os.path.join(folder, "Textures")
         with open(os.path.join(folder, "manifest.json"), encoding="utf-8") as f:
@@ -173,14 +173,37 @@ class Kit:
         else:
             surface = b.outputs[0]
         if self.haze > 0:
-            cam = N.new("ShaderNodeCameraData")
-            f = math_("SUBTRACT", 1.0, math_("POWER", math.e, math_("MULTIPLY", cam.outputs["View Distance"], -1.0 / self.haze)))
+            # Air between the camera and the thing: warm towards the sun, cool away from it, and a skin of dust near the ground.
+            warm, cool, sun = self.haze_colour
+            cam = N.new("ShaderNodeCameraData").outputs["View Distance"]
+            geo = N.new("ShaderNodeNewGeometry")
+            pos = N.new("ShaderNodeSeparateXYZ")
+            L(geo.outputs["Position"], pos.inputs[0])
+
+            def fade(length):
+                return math_("SUBTRACT", 1.0, math_("POWER", math.e, math_("MULTIPLY", cam, -1.0 / length)))
+            low = math_("POWER", math.e, math_("MULTIPLY", math_("MAXIMUM", pos.outputs[2], 0.0), -1.0 / 2.2))
+            dust = math_("MULTIPLY", math_("MULTIPLY", low, fade(70.0)), 0.20)
+            f = math_("SUBTRACT", 1.0, math_("MULTIPLY", math_("SUBTRACT", 1.0, fade(self.haze)), math_("SUBTRACT", 1.0, dust)))
+            dot = N.new("ShaderNodeVectorMath")
+            dot.operation = "DOT_PRODUCT"
+            L(geo.outputs["Incoming"], dot.inputs[0])
+            dot.inputs[1].default_value = tuple(-np.asarray(sun))
+            mr = N.new("ShaderNodeMapRange")
+            mr.interpolation_type = "SMOOTHSTEP"
+            L(dot.outputs["Value"], mr.inputs[0])
+            mr.inputs[1].default_value, mr.inputs[2].default_value = -0.6, 0.95
+            cm = N.new("ShaderNodeMix")
+            cm.data_type = "RGBA"
+            L(mr.outputs[0], cm.inputs[0])
+            cm.inputs[6].default_value = tuple(cool) + (1,)
+            cm.inputs[7].default_value = tuple(warm) + (1,)
             lp = N.new("ShaderNodeLightPath")
             em = N.new("ShaderNodeEmission")
-            em.inputs[0].default_value = tuple(self.haze_colour) + (1,)
+            L(cm.outputs[2], em.inputs[0])
             em.inputs[1].default_value = 1.0
             mx = N.new("ShaderNodeMixShader")
-            L(math_("MULTIPLY", math_("MULTIPLY", f, 0.94), lp.outputs["Is Camera Ray"]), mx.inputs[0])
+            L(math_("MULTIPLY", math_("MULTIPLY", f, 0.97), lp.outputs["Is Camera Ray"]), mx.inputs[0])
             L(surface, mx.inputs[1])
             L(em.outputs[0], mx.inputs[2])
             surface = mx.outputs[0]

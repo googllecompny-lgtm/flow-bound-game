@@ -135,13 +135,13 @@ def body_frame(theta, phi):
     return p, np.cross(dt, n), dt, n
 
 
-def scale_and_spine(geo, theta, phi, wide, long_, lift, seed, spine=0.062, hook=1.0, glow=0.35):
+def scale_and_spine(geo, theta, phi, wide, long_, lift, seed, spine=0.062, hook=1.0, coarse=False):
     """One woody scale lying on the case, with its hooked spine."""
     r = rng(seed, 51)
     p, b, t, n = body_frame(np.float64(theta), np.float64(phi))
     turn = mk.rot(n, (r.random() - 0.5) * 16)
     b, t = turn @ b, turn @ t
-    rows, cols = 9, 9
+    rows, cols = (5, 5) if coarse else (9, 9)
     y = np.linspace(0, 1, rows)[:, None]
     x = np.linspace(-1, 1, cols)[None, :]
     half = wide / 2 * np.sin(math.pi * (0.20 + 0.80 * y ** 1.25)) ** 0.75 * (1 + 0.10 * (1 - y))
@@ -169,7 +169,7 @@ def scale_and_spine(geo, theta, phi, wide, long_, lift, seed, spine=0.062, hook=
     geo.add(np.concatenate([ring_t, ring_u]), mk.grid_faces(2, k), np.concatenate([ru, ru]), "MI_Burr", 55)
 
     # The spine grows out of the keel, sweeps up and ends in a small hook.
-    m = 13
+    m = 7 if coarse else 13
     s = np.linspace(0, 1, m)
     start = p + t * long_ * 0.70 + n * (0.004 + lift * 0.55 - (0.70 * long_) ** 2 / (2 * R_TOP * 1.2) * 0.75)
     out = norm(n * 0.86 + t * 0.52 + b * (r.random() - 0.5) * 0.45)
@@ -183,7 +183,7 @@ def scale_and_spine(geo, theta, phi, wide, long_, lift, seed, spine=0.062, hook=
         path.append(path[-1] + d * spine / (m - 1))
     rad = 0.0040 * (1 - s) ** 0.8 + 0.00042
     rad[0] *= 1.35
-    tube_atlas(geo, np.array(path), rad, 6, s)
+    tube_atlas(geo, np.array(path), rad, 4 if coarse else 6, s)
 
 
 def tube_atlas(geo, path, rad, sides, s, rows=SPINE_ROWS, mat="MI_Burr", lo=0.0, hi=1.0):
@@ -195,13 +195,13 @@ def tube_atlas(geo, path, rad, sides, s, rows=SPINE_ROWS, mat="MI_Burr", lo=0.0,
         geo.add(v, f - base, atlas(rows, lo + (hi - lo) * np.clip(run, 0.01, 0.99), np.abs(2 * around - 1)), mat, 70)
 
 
-def valve(k, seed, spine, open_=False):
+def valve(k, seed, spine, coarse=False):
     """One fifth of the seed case as its own piece of geometry: shell, lips, lining, scales, spines."""
     geo = mk.Geo()
     r = rng(seed, 52, k)
     mid = k * TAU / VALVES
     half = math.pi / VALVES
-    rows, cols = 30, 15
+    rows, cols = (16, 9) if coarse else (30, 15)
     th = np.linspace(0.10, math.pi - 0.16, rows)[:, None]
     # The seam wanders, and it is widest at the waist.
     gap_l = 0.068 + 0.050 * np.sin(th) + 0.030 * fbm(np.stack([th * 0 + k, th, th * 0], -1).reshape(-1, 3), 3.1, 5, 3).reshape(-1, 1)
@@ -250,7 +250,7 @@ def valve(k, seed, spine, open_=False):
             size = 1 + 0.16 * (r.random() - 0.5)
             sp = spine * (0.80 + 0.40 * r.random()) * (0.72 + 0.28 * round_)
             scale_and_spine(geo, t0 + (r.random() - 0.5) * 0.05, ph0, min(width * 1.36, 0.060) * size, 0.050 * size * (0.80 + 0.2 * round_),
-                            0.0075 + 0.005 * r.random(), seed * 100 + k * 1000 + i * 20 + j, sp)
+                            0.0075 + 0.005 * r.random(), seed * 100 + k * 1000 + i * 20 + j, sp, coarse=coarse)
     return geo
 
 
@@ -304,7 +304,7 @@ def burr_open():
     geo = mk.Geo()
     r = rng(64)
     for k in range(VALVES):
-        part = valve(k, 61, 0.098, True)
+        part = valve(k, 61, 0.098)
         mid = k * TAU / VALVES
         out = np.array([math.cos(mid), math.sin(mid), 0])
         hinge = out * 0.034 + np.array([0, 0, -0.086])
@@ -362,7 +362,7 @@ def coal_planes():
             c = around @ N.T
             pts = around * np.where(c > 0.05, H / np.maximum(c, 0.05), 9.0).min(1)[:, None]
             n = norm(r.standard_normal(3))
-            bite = r.uniform(0.006, 0.020) if k < 22 else r.uniform(0.0015, 0.0075)
+            bite = r.uniform(0.009, 0.028) if k < 18 else r.uniform(0.0020, 0.0085)
             ps.append((n, float((pts @ n).max()) - bite))
         _planes = np.array([p[0] for p in ps]), np.array([p[1] for p in ps])
     return _planes
@@ -398,7 +398,7 @@ def coal_shape(d, lit, fine=True):
     along = np.abs((out_dir * BED).sum(-1))
     across = np.clip(1.25 - 1.5 * along, 0, 1)
     here, below = mk.rand01(layer.astype(int) * 37 + 5, 2), mk.rand01((layer.astype(int) - 1) * 37 + 5, 2)
-    step = (below + (here - below) * st(0.0, 0.22, part) - 0.5) * 0.0070 * across
+    step = (below + (here - below) * st(0.0, 0.22, part) - 0.5) * 0.0095 * across
     groove = np.exp(-(np.minimum(part, 1 - part) / 0.075) ** 2) * across
     disp = chip + step - groove * 0.0011 + 0.0016 * fbm(p, 14, 70, 3)
     if fine:
@@ -420,7 +420,8 @@ def coal_shape(d, lit, fine=True):
     open1 = 1 - st(0.55, 1.75, k1 / np.maximum(w1, 1e-5))
     open2 = (1 - st(0.5, 1.7, k2 / np.maximum(w2, 1e-5))) * (w2 > 2e-4)
     crack = np.maximum(open1, open2)
-    depth = np.maximum(open1 * (0.011 if lit else 0.0055), open2 * (0.006 if lit else 0.003))
+    depth = np.maximum(open1 * (0.011 if lit else 0.0065) * np.clip(w1 / 0.0022, 0, 1) ** 1.5,
+                       open2 * (0.006 if lit else 0.003) * np.clip(w2 / 0.0022, 0, 1) ** 1.5)
     round_ = np.exp(-(k1 / (0.0075 if lit else 0.005)) ** 2) * 0.0018
     out = p + out_dir * (disp - depth - round_)[:, None]
     if apart:

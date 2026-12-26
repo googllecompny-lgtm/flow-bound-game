@@ -22,6 +22,7 @@ namespace
 	const FName FlickRow(TEXT("Flick"));
 	const FName ThrowRow(TEXT("Throw"));
 	const FName DashRow(TEXT("Dash"));
+	const FName GoRow(TEXT("Go"));
 
 	/** Turns a level direction by this many degrees, clockwise seen from above. */
 	FVector TurnFlat(const FVector& Direction, float Degrees)
@@ -234,6 +235,7 @@ void ALarchBotController::ForgetFight()
 	bDashNextTick = false;
 	ThrowAimUntil = 0.0;
 	GuardUntil = 0.0;
+	SawThrowSince = 0.0;
 	InDangerSince = 0.0;
 	AnsweredPiece = nullptr;
 	DetourSide = 0.f;
@@ -355,7 +357,7 @@ void ALarchBotController::Aim(float DeltaSeconds)
 	{
 		// At the ground where the target will be when the piece comes down.
 		FlightSeconds = LarchRules::ThrowSeconds(FVector::Dist(Eye, TargetCentre), ULarchMoveLibrary::Get(this, ThrowRow).Speed);
-		AimPoint = TargetCentre + TargetVelocity * FlightSeconds * 0.8 - FVector(0.0, 0.0, LarchNumbers::CapsuleHalfHeight);
+		AimPoint = TargetCentre + TargetVelocity * FlightSeconds * 0.8 + ThrowOffset - FVector(0.0, 0.0, LarchNumbers::CapsuleHalfHeight);
 	}
 	else
 	{
@@ -468,6 +470,13 @@ void ALarchBotController::Walk()
 	}
 
 	Self->AddMovementInput(Steer(Wanted), 1.f);
+
+	// Guarding, throwing or calling it is slow or stands still on purpose. That is not being stuck.
+	if (Self->GetCharacterMovement()->GetMaxSpeed() < 400.f)
+	{
+		ProgressSince = Now();
+		ProgressFrom = Location;
+	}
 
 	// Coming closer, but still in the same place? Then the feelers are being fooled by a corner.
 	if (Move == ELarchBotMove::Approach && Now() - ProgressSince >= ProgressCheckSeconds)
@@ -826,6 +835,26 @@ bool ALarchBotController::Defend()
 		}
 	}
 
+	// The target winds up a throw, for everybody to see. A good player has the guard up in time.
+	const bool bThrowComes = bSeesTarget && Target->IsCommitted() && !Target->GetPieces()->GetAll().IsEmpty() && Target->GetPieces()->NumHeld() > 0;
+	if (!bThrowComes)
+	{
+		SawThrowSince = 0.0;
+	}
+	else if (SawThrowSince == 0.0)
+	{
+		SawThrowSince = Now();
+		bGuardsThrow = FMath::FRand() < Skill.GuardChance * 0.5f; // always guarding would leave no time to attack
+	}
+	else if (bGuardsThrow && Now() - SawThrowSince >= Skill.ReactionTime && Self->GetPieces()->NumHeld() > 0 && !Abilities->HasMatchingGameplayTag(LarchTags::State_Attacking))
+	{
+		bGuardsThrow = false;
+		Abilities->AbilityInputPressed(ELarchAbilityInputID::Guard);
+		GuardUntil = Now() + 0.6;
+		++Tally.Guards;
+		return true;
+	}
+
 	// Something flies at it. It decides once per piece whether it answers, and how.
 	for (TActorIterator<ALarchPiece> It(GetWorld()); It; ++It)
 	{
@@ -905,7 +934,8 @@ void ALarchBotController::Fight()
 				const bool bInside = Kind == ELarchZoneKind::Triangle ? LarchRules::IsInTriangle2D(There, Used[0]->GetRestPlace(), Used[1]->GetRestPlace(), Used[2]->GetRestPlace(), 60.f)
 					: Kind == ELarchZoneKind::Strip ? LarchRules::DistanceToSegment2D(There, Used[0]->GetRestPlace(), Used[1]->GetRestPlace()) < 200.f
 					: FVector::Dist2D(There, Used[0]->GetRestPlace()) < Used[0]->GetRestRadius() + 60.f;
-				if (bInside)
+				// While it lays out a triangle it keeps its pieces for that.
+				if (bInside && (!bMakesTriangle || Kind == ELarchZoneKind::Triangle))
 				{
 					Press(ELarchAbilityInputID::Shape, LarchTags::State_Attacking);
 					++Tally.Shapes;
@@ -918,7 +948,7 @@ void ALarchBotController::Fight()
 			{
 				Through += LarchRules::DistanceToSegment2D(There, Self->GetActorLocation(), Piece->GetRestPlace()) < 95.f ? 1 : 0;
 			}
-			if (Through > 0)
+			if (Through > 0 && !bMakesTriangle)
 			{
 				CallPieces(Lodged.Num() > 1);
 				return;
@@ -926,11 +956,35 @@ void ALarchBotController::Fight()
 		}
 	}
 
-	// Empty hands: get the pieces back before anything else.
+	// All three lie there: give the triangle a moment to close on somebody.
+	if (Lodged.Num() == 3 && bMakesTriangle)
+	{
+		TriangleSince = TriangleSince > 0.0 ? TriangleSince : Now();
+		if (Now() - TriangleSince < 1.2)
+		{
+			return;
+		}
+		bMakesTriangle = false;
+	}
+	else
+	{
+		TriangleSince = 0.0;
+	}
+
+	// Empty hands: get the pieces back before anything else. To one that lies away from the target it
+	// can also travel, which gets it out of trouble at the same time.
 	if (Set->NumHeld() == 0)
 	{
 		if (Lodged.Num() > 0 && Now() >= NextTrickTime - 0.1)
 		{
+			const ALarchPiece* Near = Set->FindLodgedByView(Self->GetPawnViewLocation(), GetControlRotation().Vector(), ULarchMoveLibrary::Get(this, GoRow).MaxRange);
+			if (Near && Abilities->GetNumericAttribute(ULarchAttributeSet::GetDashChargesAttribute()) >= 1.f && FVector::Dist2D(Near->GetRestPlace(), There) > 500.0 && FMath::FRand() < 0.6f)
+			{
+				Press(ELarchAbilityInputID::Go, LarchTags::State_Attacking);
+				++Tally.Trips;
+				NextShotTime = Now() + 0.5;
+				return;
+			}
 			CallPieces(true);
 		}
 		else if (FVector::Dist(Self->GetActorLocation(), There) < 170.0)
@@ -956,12 +1010,19 @@ void ALarchBotController::Fight()
 	}
 
 	// The last piece is worth more in the hand, so it is thrown less gladly.
-	const float Gladly = Skill.ThrowChance * (Set->NumHeld() == 1 ? 0.45f : 1.f);
+	if (Set->NumHeld() == 3)
+	{
+		// The triangle is ready and all pieces are here: try it, but not again and again.
+		bMakesTriangle = Now() >= NextTriangleTime && Abilities->GetNumericAttribute(ULarchAttributeSet::GetChargeAttribute()) >= 99.5f && FMath::FRand() < Skill.TrickChance;
+		NextTriangleTime = bMakesTriangle ? Now() + Vary(14.f) : NextTriangleTime;
+	}
+	const float Gladly = bMakesTriangle ? 1.f : Skill.ThrowChance * (Set->NumHeld() == 1 ? 0.45f : 1.f);
 	if (Distance > Throw.MinRange && Distance < Throw.MaxRange && FMath::FRand() < Gladly)
 	{
 		if (Press(ELarchAbilityInputID::Throw, LarchTags::State_Attacking))
 		{
 			++Tally.Throws;
+			ThrowOffset = PlanThrow();
 			ThrowAimUntil = Now() + Throw.StartupTime + 0.05;
 		}
 		NextShotTime = Now() + Throw.StartupTime + Throw.RecoveryTime + Vary(Skill.ShotPause);
@@ -973,6 +1034,20 @@ void ALarchBotController::Fight()
 	}
 	// Flicks come in short bursts.
 	NextShotTime = Now() + Flick.StartupTime + Flick.RecoveryTime + (FMath::FRand() < 0.6f ? 0.02f : Vary(Skill.ShotPause));
+}
+
+FVector ALarchBotController::PlanThrow() const
+{
+	const FVector There = Target->GetActorLocation();
+	const FVector Way = (There - Self->GetActorLocation()).GetSafeNormal2D();
+	if (bMakesTriangle)
+	{
+		// Put the pieces round the target, one third of a turn apart.
+		return TurnFlat(Way, 60.f + 120.f * Self->GetPieces()->NumLodged(true)) * 480.0;
+	}
+	// Sometimes well past the target, to call it back through them. Otherwise a little: a piece that is
+	// still a hand's breadth off the ground when it reaches them hits as well.
+	return Way * (FMath::FRand() < Skill.TrickChance * 0.25f ? FMath::FRandRange(300.f, 550.f) : 60.f);
 }
 
 void ALarchBotController::CallPieces(bool bAll)
@@ -1038,7 +1113,7 @@ void ALarchBotController::LogSummary()
 		? FString::Printf(TEXT("%s, %s %.1f m away and %s"), Doing, *GetNameSafe(Target.Get()), FVector::Dist(Self->GetActorLocation(), Target->GetActorLocation()) / 100.0, bSeesTarget ? TEXT("in sight") : TEXT("hidden"))
 		: FString(TEXT("no target"));
 
-	UE_LOG(LogLarch, Log, TEXT("%s: at %s, %s. Health %.0f. So far: walked %.0f m, %d flicks, %d throws, %d calls, %d shapes, %d guards, %d dashes, %d jumps, target hurt %d times, stunned %d times, knocked out %d times, stuck %d times, %d changes of plan."),
+	UE_LOG(LogLarch, Log, TEXT("%s: at %s, %s. Health %.0f. So far: walked %.0f m, %d flicks, %d throws, %d calls, %d shapes, %d guards, %d trips to a piece, %d dashes, %d jumps, target hurt %d times, stunned %d times, knocked out %d times, stuck %d times, %d changes of plan."),
 		*Describe(), *Self->GetActorLocation().ToCompactString(), *About, Abilities->GetNumericAttribute(ULarchAttributeSet::GetHealthAttribute()),
-		Tally.Walked / 100.0, Tally.Flicks, Tally.Throws, Tally.Calls, Tally.Shapes, Tally.Guards, Tally.Dashes, Tally.Jumps, Tally.TargetHurt, Tally.Stuns, Tally.KnockedOut, Tally.Stuck, Tally.NewPlans);
+		Tally.Walked / 100.0, Tally.Flicks, Tally.Throws, Tally.Calls, Tally.Shapes, Tally.Guards, Tally.Trips, Tally.Dashes, Tally.Jumps, Tally.TargetHurt, Tally.Stuns, Tally.KnockedOut, Tally.Stuck, Tally.NewPlans);
 }

@@ -314,6 +314,7 @@ ULarchAbility_Throw::ULarchAbility_Throw()
 	MoveRowName = TEXT("Throw");
 	SetAssetTags(FGameplayTagContainer(LarchTags::Ability_Attack.GetTag()));
 	ActivationOwnedTags.AddTag(LarchTags::State_Attacking);
+	ActivationOwnedTags.AddTag(LarchTags::State_Committed);
 	ActivationBlockedTags.AddTag(LarchTags::State_Rooted);
 	ActivationGroup = LarchTags::Ability_Attack;
 	CancelAbilitiesWithTag.AddTag(LarchTags::Ability_Attack);
@@ -388,6 +389,7 @@ ULarchAbility_Call::ULarchAbility_Call()
 	MoveRowName = TEXT("Call");
 	SetAssetTags(FGameplayTagContainer(LarchTags::Ability_Call.GetTag()));
 	ActivationOwnedTags.AddTag(LarchTags::State_Rooted);
+	ActivationOwnedTags.AddTag(LarchTags::State_Committed);
 	CancelAbilitiesWithTag.AddTag(LarchTags::Ability_Guard);
 	bReplicateInputDirectly = true; // the server must hear the release: tap or hold
 }
@@ -693,6 +695,7 @@ ULarchAbility_Shape::ULarchAbility_Shape()
 	MoveRowName = TEXT("Point");
 	SetAssetTags(FGameplayTagContainer(LarchTags::Ability_Attack.GetTag()));
 	ActivationOwnedTags.AddTag(LarchTags::State_Attacking);
+	ActivationOwnedTags.AddTag(LarchTags::State_Committed);
 	ActivationBlockedTags.AddTag(LarchTags::State_Rooted);
 	CancelAbilitiesWithTag.AddTag(LarchTags::Ability_Attack);
 	CancelAbilitiesWithTag.AddTag(LarchTags::Ability_Guard);

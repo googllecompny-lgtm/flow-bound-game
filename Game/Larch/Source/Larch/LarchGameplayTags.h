@@ -17,6 +17,8 @@ namespace LarchTags
 	LARCH_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Dashing);
 	LARCH_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Guarding);
 	LARCH_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Rooted);
+	/** In the middle of a throw, a call or a shape: light hits hurt, but do not stop it. */
+	LARCH_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Committed);
 	LARCH_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Slowed);
 	LARCH_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Stunned);
 	LARCH_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_KnockedOut);

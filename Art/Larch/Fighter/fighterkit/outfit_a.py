@@ -14,6 +14,7 @@ SHIRT = (0.150, 0.128, 0.100)
 TROUSERS = (0.060, 0.056, 0.053)
 SCARF = (0.215, 0.180, 0.140)
 WRAP = (0.105, 0.094, 0.082)
+SASH_BAND = [0]          # number of faces of the band round the waist, set when the sash is made
 UP = np.array([0.0, 0.0, 1.0])
 FRONT = np.array([0.0, -1.0, 0.0])
 
@@ -85,9 +86,9 @@ def shirt(fig):
     return out
 
 
-def coat(fig, colliders):
+def coat(fig, under):
     cloth = part("coat", "Cloth", "canvas", outfit="A", colour=COAT, waxed=True)
-    m = coats.build(fig, colliders)
+    m = coats.build(fig, under)
     m.mat[:] = cloth
     m.relax_border(6, loops=[l for l in m.boundary_loops()], pick=lambda p: p[:, 2] > 1.44)
     skirt = np.clip(m.data["skirt"], 0, 1)
@@ -145,12 +146,17 @@ def collar(fig, coat_mesh):
     if (m.face_normals()[-40:] * np.array([0, 0, 1.0])).sum(1).mean() < 0:
         m.f, m.uv = m.f[:, ::-1], m.uv[:, ::-1]
     m = m.subdivide(1)
-    fall = m.v[:, 2] < 10
-    row = np.repeat(np.arange(0), 0)
-    gap, normal, where, _ = surface.signed(m.v)
-    outer = np.linalg.norm(m.v[:, :2] - centre[:2], axis=1) > 0.105
-    m.v[outer] = np.where((gap[outer] < 0.007)[:, None], where[outer] + normal[outer] * 0.007, m.v[outer])
-    m.smooth(2, 0.4)
+    # lay the fall on the shoulders: look at the coat from above and outside
+    flat = m.v[:, :2] - centre[:2]
+    away = np.concatenate([flat / np.linalg.norm(flat, axis=1, keepdims=True), np.zeros((len(m.v), 1))], 1)
+    look = away * 0.62 + UP * 0.78
+    look /= np.linalg.norm(look, axis=1, keepdims=True)
+    outer = shaped(np.linalg.norm(flat, axis=1), 0.100, 0.112)
+    hits, ok, _ = surface.ray(m.v + look * 0.12, -look, 0.20)
+    lift = np.where(ok, ((hits - m.v) * look).sum(1) + 0.0075, 0)
+    m.v += look * (np.maximum(lift, -0.012) * outer)[:, None]
+    border = np.zeros(len(m.v), bool)
+    m.smooth(3, 0.45, keep_border=False)
     m = m.rim(0.0045, 0.012)
     w = fig.body_weights(m.v)
     stiff = single(fig.rig, spine_03=1.0)
@@ -226,6 +232,7 @@ def sash(fig, surfaces):
         body.f, body.uv = body.f[:, ::-1], body.uv[:, ::-1]
     body = body.subdivide(1).rim(0.004, 0.014)
     body.w = no_thighs(fig, fig.body_weights(body.v))
+    SASH_BAND[0] = len(body.f)
     # the knot, over the left hip towards the front
     knot_angle = 0.62
     j = int(round(knot_angle / (2 * np.pi) * count)) % count
@@ -276,8 +283,7 @@ def sash(fig, surfaces):
         if (m.face_normals() @ o).mean() < 0:
             m.f, m.uv = m.f[:, ::-1], m.uv[:, ::-1]
         m = m.subdivide(1)
-        for s in surfaces:
-            m.v, _ = s.push_out(m.v, 0.008)
+        m.v, _ = surfaces[0].push_out(m.v, 0.008)
         m = m.rim(0.0032, 0.010)
         m.w = chain_weights(fig, m.v, {chain: bones}, line[0, 2] + 0.0, 0.03, hold=np.repeat(knot_w[None], len(m.v), 0))
         tails.append(m)
@@ -640,7 +646,7 @@ def arm_tie(fig, coat_mesh):
     shoulder, y, x, front, length = fig.limb_frame("arm_l")
     a, radii, frame = girdle([surface], shoulder, y, front, np.linspace(0.50, 0.68, 7) * length, 40, far=0.16)
     r = np.array([blur_ring(row, 2) for row in radii])
-    r = r.min(0) * 0.5 + r * 0.5
+    r = r.max(0) * 0.75 + r * 0.25
     rows = []
     for i, t in enumerate(np.linspace(-1, 1, 7)):
         fold = 0.0028 * (1 - np.abs(np.sin(t * 4.1 + 0.8 * np.sin(a) + 0.5)))
@@ -679,14 +685,14 @@ def build(fig, log=print):
     left = join(left)
     out["legs"] = join([left, mirror(left, fig.rig)])
     out["shirt"] = shirt(fig)
-    out["coat"] = coat(fig, [(fig.tights.v, fig.tights.f)])
+    out["coat"] = coat(fig, fig.padded([trousers, out["shirt"]]))
     outer = Surface(out["coat"])
     inner = Surface(out["shirt"])
+    trunk = Surface(out["coat"].keep_faces(out["coat"].data["sleeve"][out["coat"].f].max(axis=1) < 0.4))
     out["collar"] = collar(fig, out["coat"])
     out["pockets"] = pockets(fig, out["coat"])
-    out["sash"], _ = sash(fig, [outer, inner])
-    sash_surface = Surface(out["sash"].keep_faces(np.arange(len(out["sash"].f)) < 1e9))
-    out["belt"] = belt(fig, [Surface(out["sash"]), outer])
+    out["sash"], _ = sash(fig, [trunk, inner])
+    out["belt"] = belt(fig, [Surface(out["sash"].keep_faces(np.arange(len(out["sash"].f)) < SASH_BAND[0])), trunk])
     g = guard(fig)
     out["guards"] = join([g, mirror(g, fig.rig)])
     out["scarf"] = scarf(fig, [outer, Surface(out["collar"])])

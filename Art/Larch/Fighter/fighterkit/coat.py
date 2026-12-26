@@ -5,6 +5,7 @@ import numpy as np
 from .drape import drape
 from .figure import shaped, table
 from .mesh import Mesh
+from .near import Surface
 
 BELT_Z = 1.075
 HEM_Z = 0.430
@@ -23,10 +24,7 @@ def cut(fig):
     m = t.keep_faces(keep)
     loops = sorted(m.boundary_loops(), key=lambda l: m.v[l][:, 2].mean())
     hem = loops[0]
-    arm = np.zeros(len(m.v))
-    for s in "lr":
-        a, _ = fig.along("arm_" + s, m.v)
-        arm = np.maximum(arm, shaped(a, -0.05, 0.35) * (np.sign(m.v[:, 0]) == (1 if s == "l" else -1)))
+    arm = shaped(fig.arm_share(m.w), 0.15, 0.85)
     # room between body and cloth, bridging the hollow of the spine
     torso = table(m.v[:, 2], [(0.98, 0.036), (1.10, 0.046), (1.28, 0.036), (1.42, 0.022), (1.54, 0.015)])
     m.offset(torso * (1 - arm) + 0.020 * arm)
@@ -59,7 +57,8 @@ def cut(fig):
         faces.append(np.stack([b, a, d, c2], axis=1))
         previous = current
     skirt = np.concatenate([np.zeros(len(m.v)), np.repeat(np.arange(1, rows + 1) / rows, len(hem))])
-    m = Mesh(np.concatenate(verts), np.concatenate(faces), data={"skirt": skirt})
+    arm = np.concatenate([arm, np.zeros(rows * len(hem))])
+    m = Mesh(np.concatenate(verts), np.concatenate(faces), data={"skirt": skirt, "sleeve": arm})
     normals_ok(m)
     # cut down the front (and a short vent at the back)
     m = slit(m, lambda p: (np.abs(p[:, 0]) < 1e-3) & (p[:, 1] < -0.02))
@@ -112,7 +111,8 @@ def front_side(m):
     return np.sign(total)
 
 
-def build(fig, colliders, log=print):
+def build(fig, under, log=print):
+    """under: the body with everything worn beneath the coat, as one closed mesh."""
     m = cut(fig)
     side = front_side(m)
     # open the front: the panels slide apart round the body
@@ -126,8 +126,8 @@ def build(fig, colliders, log=print):
     back = (m.v[:, 1] > 0.02) & (m.v[:, 2] < 0.80)
     m.v[back, 0] += side[back] * 0.012 * (0.80 - m.v[back, 2]) / 0.4 * shaped(0.06 - np.abs(m.v[back, 0]), 0, 0.06)
     m = m.subdivide(1)
-    surface = fig.tights_surface
-    m.v, _ = surface.push_out(m.v, 0.010)
+    surface = Surface(under)
+    m.v, _ = surface.push_out(m.v, 0.012)
 
     # What holds the coat: the neck, the cuffs under the guards, and the belt that pulls it in.
     z = m.v[:, 2]
@@ -135,22 +135,20 @@ def build(fig, colliders, log=print):
     pin = 1 - shaped(np.linalg.norm(m.v[:, :2] - neck, axis=1), 0.105, 0.135)
     pin[z < 1.46] = 0
     cuff = np.zeros(len(m.v))
-    sleeve = np.zeros(len(m.v))
+    sleeve = m.data["sleeve"]
     for s in "lr":
         along, radial = fig.along("forearm_" + s, m.v)
         mine = (radial < 0.12) & (np.sign(m.v[:, 0]) == (1 if s == "l" else -1))
         cuff = np.maximum(cuff, np.where(mine, shaped(along, 0.48, 0.56), 0))
-        up, _ = fig.along("arm_" + s, m.v)
-        sleeve = np.maximum(sleeve, np.where(np.sign(m.v[:, 0]) == (1 if s == "l" else -1), shaped(up, 0.1, 0.5), 0))
     skirt = m.data["skirt"]
-    belt = np.where((sleeve < 0.05) & (skirt <= 0), 1 - shaped(np.abs(z - BELT_Z), 0.018, 0.032), 0)
+    belt = np.where((sleeve < 0.3) & (skirt <= 0), 1 - shaped(np.abs(z - BELT_Z), 0.018, 0.032), 0)
     target = m.v.copy()
     gap_, normal, where, _ = surface.signed(m.v)
-    target = np.where((belt > 0)[:, None], where + normal * 0.017, target)
+    target = np.where((belt > 0)[:, None], where + normal * 0.0135, target)
     target = np.where((cuff > 0)[:, None], where + normal * 0.012, target)
     pin = np.maximum.reduce([pin, cuff, belt])
-    m.data.update(sleeve=sleeve, belt=belt, cuff=cuff)
-    m = drape("coat", m, colliders, pin, target, frames=44, settle=16, grow=0.055, mass=0.5, tension=25, compression=25, shear=10,
-              bending=0.7, thickness=0.010, distance=0.004, quality=4, self_distance=0.004, log=log)
+    m.data.update(belt=belt, cuff=cuff)
+    m = drape("coat", m, [(under.v, under.f)], pin, target, frames=44, settle=16, grow=0.055, mass=0.5, tension=25, compression=25, shear=10,
+              bending=0.7, thickness=0.007, distance=0.003, quality=4, self_distance=0.004, log=log)
     m.data["side"] = front_side(m)
     return m

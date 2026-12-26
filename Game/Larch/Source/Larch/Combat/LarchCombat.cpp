@@ -128,8 +128,9 @@ namespace LarchCombat
 
 		DealDamage(Hit.Attacker, Hit.Victim, Hit.Damage);
 		Hit.Victim->ShowImpact(Hit.bHeavy ? ELarchImpact::Heavy : ELarchImpact::Light, Hit.Location, Hit.Direction, Side);
-		const bool bKeepsPulling = !Hit.bHeavy && Hit.Victim->IsCalling();
-		if (!Hit.Victim->IsKnockedOut() && !bKeepsPulling)
+		// A light hit never stops a throw, a call or a shape. Otherwise the smallest shot would rule the game.
+		const bool bGoesOn = !Hit.bHeavy && Hit.Victim->IsCommitted();
+		if (!Hit.Victim->IsKnockedOut() && !bGoesOn)
 		{
 			SendPush(Hit.Attacker, Hit.Victim, Hit.Direction, Hit.PushDistance, Hit.PushTime, Hit.StunTime);
 		}
