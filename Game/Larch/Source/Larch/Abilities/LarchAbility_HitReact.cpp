@@ -1,6 +1,7 @@
 #include "Abilities/LarchAbility_HitReact.h"
 #include "Abilities/Tasks/AbilityTask_ApplyRootMotionConstantForce.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
+#include "Character/LarchCharacter.h"
 #include "Combat/LarchTargetData.h"
 #include "GameFramework/RootMotionSource.h"
 #include "LarchGameplayTags.h"
@@ -24,6 +25,8 @@ ULarchAbility_HitReact::ULarchAbility_HitReact()
 	// Being hit interrupts whatever the character was doing.
 	CancelAbilitiesWithTag.AddTag(LarchTags::Ability_Attack);
 	CancelAbilitiesWithTag.AddTag(LarchTags::Ability_Dash);
+	CancelAbilitiesWithTag.AddTag(LarchTags::Ability_Guard);
+	CancelAbilitiesWithTag.AddTag(LarchTags::Ability_Call);
 
 	FAbilityTriggerData Trigger;
 	Trigger.TriggerTag = LarchTags::Event_HitReact;
@@ -45,6 +48,13 @@ void ULarchAbility_HitReact::ActivateAbility(const FGameplayAbilitySpecHandle Ha
 
 	FVector Direction = Pushback->Direction;
 	Direction.Z = 0.0;
+
+	if (ALarchCharacter* Fighter = GetLarchCharacter())
+	{
+		// A blow that travels forwards for the victim hit them in the back.
+		static const uint8 From[] = { 1, 0, 3, 2 };
+		Fighter->PlayAct(TotalTime >= 0.33f ? ELarchAct::HitHeavy : ELarchAct::HitLight, From[Fighter->DirectionVariant(Direction)]);
+	}
 
 	if (Pushback->Distance > 1.f && PushDuration > 0.01f && Direction.Normalize())
 	{

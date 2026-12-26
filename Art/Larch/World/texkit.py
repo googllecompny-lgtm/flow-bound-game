@@ -105,6 +105,29 @@ def spectral(n, seed, slope=2.0, lo=1.0, hi=None, ax=1.0, ay=1.0):
     return out
 
 
+def line(seed, slope=1.6, lo=1.0, hi=4096.0, size=16384):
+    """The same kind of noise along a line, as a table. Read it with along()."""
+    k = np.arange(size // 2 + 1, dtype=np.float64)
+    r = rng(seed, 88)
+    m = min(4096, size // 2)
+    spec = np.zeros(size // 2 + 1, np.complex128)
+    spec[1:m + 1] = r.standard_normal(m) + 1j * r.standard_normal(m)
+    k[0] = np.inf
+    spec *= k ** -slope * (k >= lo) * np.exp(-(k / hi) ** 4)
+    x = np.fft.irfft(spec, size)
+    return ((x - x.mean()) / max(x.std(), 1e-12)).astype(F)
+
+
+def along(table, t):
+    """Reads a repeating table at t (one repeat = 1)."""
+    n = len(table)
+    a = t * F(n)
+    i = np.floor(a)
+    f = a - i
+    i = i.astype(np.int32) % n
+    return mix(table[i], table[(i + 1) % n], f)
+
+
 def ridged(n, seed, octaves=5, start=4, gain=0.55, sharp=1.0):
     """Sharp creases (paper folds, cracked edges), 0..1."""
     total = np.zeros((n, n), F)
@@ -267,12 +290,14 @@ def cavity(h, sigma_px):
     return blur(h, sigma_px) - h
 
 
-def normal_map(h, metres_per_px, strength=1.0):
-    """DirectX normal map as uint8 [rows, columns, 3]."""
+def normal_map(h, metres_per_px, strength=1.0, stretch=1.0):
+    """DirectX normal map as uint8 [rows, columns, 3]. stretch: how many times longer a pixel is downwards."""
     n = h.shape[0]
     out = np.empty((n, n, 3), np.uint8)
     k = F(strength / metres_per_px)
     gx, gy = grad(h)
+    if stretch != 1.0:
+        gy *= F(1.0 / stretch)
 
     def job(s):
         x = -gx[s] * k
@@ -368,6 +393,11 @@ def flat(n, colour):
     return [np.full((n, n), v, F) for v in hexlin(colour)]
 
 
+def match_mean(col, colour):
+    """Scales a colour so that its average is exactly the given one. Keeps neighbouring materials in tune."""
+    return [c * F(t / max(float(c.mean()), 1e-6)) for c, t in zip(col, hexlin(colour))]
+
+
 def lay(base, over, mask):
     """Puts one colour over another where the mask is 1. over may be a hex colour."""
     if isinstance(over, str):
@@ -451,12 +481,13 @@ class Writer:
         self.entries.append({"name": name, "file": "Textures/%s.png" % name, "kind": kind, "size": int(array.shape[0])})
         print("  %-20s %5d px %6.1f MB" % (name, array.shape[0], os.path.getsize(path) / 1e6), flush=True)
 
-    def surface(self, base, colour, height, metres, rough, metal=None, ao=None, strength=1.0, ao_radius=0.03, ao_strength=1.0):
+    def surface(self, base, colour, height, metres, rough, metal=None, ao=None, strength=1.0, ao_radius=0.03, ao_strength=1.0,
+                stretch=1.0, colour_range=(0.035, 0.78)):
         """The three maps of one material: colour, normal, and occlusion with roughness and metal."""
         n = height.shape[0]
         px = metres / n
-        self.put(base + "_D", "color", pack_colour(colour))
-        self.put(base + "_N", "normal", normal_map(height, px, strength))
+        self.put(base + "_D", "color", pack_colour(colour, *colour_range))
+        self.put(base + "_N", "normal", normal_map(height, px, strength, stretch))
         if ao is None:
             ao = ambient(height, px, ao_radius, ao_strength)
         if metal is None:

@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "GameplayEffectTypes.h"
 #include "Engine/NetSerialization.h"
 #include "LarchProjectile.generated.h"
 
@@ -12,7 +11,7 @@ class UStaticMeshComponent;
 struct FLarchMoveRow;
 
 /**
- * An aimed shot. Flight is rule-driven by the Projectile Movement Component, never by the physics solver.
+ * The splinter that a flick snaps off a held piece: small, fast, straight.
  *
  * Network model:
  *  - The server spawns the real shot and is the only machine that deals damage.
@@ -31,13 +30,10 @@ public:
 	ALarchProjectile();
 
 	/** Call between SpawnActorDeferred and FinishSpawning. */
-	void InitLaunch(const FVector& Origin, const FVector& Direction, const FLarchMoveRow& Row, bool bInCosmeticTwin);
+	void InitLaunch(const FVector& Origin, const FVector& Direction, const FLarchMoveRow& Row, uint8 InSide, bool bInCosmeticTwin);
 
 	/** Server only: move the shot ahead by the shooter's one-way delay, hitting anything on the way. */
 	void AdvanceForLatency(float Seconds);
-
-	/** Server only: the damage this shot applies. */
-	FGameplayEffectSpecHandle DamageSpec;
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void OnRep_Instigator() override;
@@ -62,7 +58,6 @@ protected:
 
 private:
 	void HandleImpact(AActor* HitActor, const FVector& ImpactLocation);
-	void ApplyHitToTarget(AActor* HitActor, const FVector& ImpactLocation, const FVector& TravelDirection);
 	void HideRealShotFromShooter();
 
 	// The launch, replicated once when the actor is created on each machine.
@@ -76,20 +71,16 @@ private:
 	float LaunchSpeed = 0.f;
 
 	UPROPERTY(Replicated)
-	float LaunchGravityScale = 0.f;
+	float LaunchRadius = 10.f;
 
 	UPROPERTY(Replicated)
-	float LaunchRadius = 10.f;
+	uint8 Side = 0;
 
 	/** Server clock at launch, so a machine that learns of the shot late can catch it up. */
 	UPROPERTY(Replicated)
 	double LaunchServerTime = 0.0;
 
-	// Server only.
 	float MaxLifetime = 2.f;
-	float PushbackDistance = 0.f;
-	float PushbackDuration = 0.f;
-	float HitStunTime = 0.f;
 
 	bool bCosmeticTwin = false;
 	bool bImpacted = false;

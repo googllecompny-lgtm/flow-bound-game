@@ -1,21 +1,19 @@
 #include "Combat/LarchProjectile.h"
-#include "Abilities/GameplayAbilityTypes.h"
-#include "AbilitySystemComponent.h"
-#include "AbilitySystemGlobals.h"
+#include "Character/LarchCharacter.h"
+#include "Combat/LarchCombat.h"
 #include "Combat/LarchMoveData.h"
-#include "Combat/LarchTargetData.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "DrawDebugHelpers.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Fx/LarchBurst.h"
 #include "GameFramework/GameStateBase.h"
-#include "GameFramework/Pawn.h"
 #include "GameFramework/ProjectileMovementComponent.h"
-#include "Net/UnrealNetwork.h"
-#include "LarchGameplayTags.h"
 #include "LarchTypes.h"
-#include "UObject/ConstructorHelpers.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Net/UnrealNetwork.h"
+#include "Pieces/LarchPiece.h"
+#include "World/LarchAssets.h"
 
 ALarchProjectile::ALarchProjectile()
 {
@@ -35,18 +33,12 @@ ALarchProjectile::ALarchProjectile()
 	Collision->SetCanEverAffectNavigation(false);
 	SetRootComponent(Collision);
 
-	// Placeholder look: an engine sphere. The effects artist replaces this.
+	// The look is chosen in BeginPlay, when the side is known.
 	Visual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Visual"));
 	Visual->SetupAttachment(Collision);
 	Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Visual->SetGenerateOverlapEvents(false);
 	Visual->SetCastShadow(false);
-
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-	if (SphereMesh.Succeeded())
-	{
-		Visual->SetStaticMesh(SphereMesh.Object);
-	}
 
 	Movement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("Movement"));
 	Movement->SetUpdatedComponent(Collision);
@@ -64,23 +56,19 @@ void ALarchProjectile::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME_CONDITION(ALarchProjectile, LaunchOrigin, COND_InitialOnly);
 	DOREPLIFETIME_CONDITION(ALarchProjectile, LaunchDirection, COND_InitialOnly);
 	DOREPLIFETIME_CONDITION(ALarchProjectile, LaunchSpeed, COND_InitialOnly);
-	DOREPLIFETIME_CONDITION(ALarchProjectile, LaunchGravityScale, COND_InitialOnly);
+	DOREPLIFETIME_CONDITION(ALarchProjectile, Side, COND_InitialOnly);
 	DOREPLIFETIME_CONDITION(ALarchProjectile, LaunchRadius, COND_InitialOnly);
 	DOREPLIFETIME_CONDITION(ALarchProjectile, LaunchServerTime, COND_InitialOnly);
 }
 
-void ALarchProjectile::InitLaunch(const FVector& Origin, const FVector& Direction, const FLarchMoveRow& Row, bool bInCosmeticTwin)
+void ALarchProjectile::InitLaunch(const FVector& Origin, const FVector& Direction, const FLarchMoveRow& Row, uint8 InSide, bool bInCosmeticTwin)
 {
 	LaunchOrigin = Origin;
 	LaunchDirection = Direction.GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
-	LaunchSpeed = FMath::Max(Row.ProjectileSpeed, 100.f);
-	LaunchGravityScale = Row.ProjectileGravityScale;
-	LaunchRadius = FMath::Max(Row.ProjectileRadius, 2.f);
-
+	LaunchSpeed = FMath::Max(Row.Speed, 100.f);
+	LaunchRadius = FMath::Max(Row.Radius, 2.f);
 	MaxLifetime = FMath::Clamp(Row.MaxRange / LaunchSpeed, 0.1f, 10.f);
-	PushbackDistance = Row.PushbackDistance;
-	PushbackDuration = Row.PushbackDuration;
-	HitStunTime = Row.HitStunTime;
+	Side = InSide;
 
 	bCosmeticTwin = bInCosmeticTwin;
 	if (bCosmeticTwin)
@@ -99,8 +87,21 @@ void ALarchProjectile::BeginPlay()
 	Super::BeginPlay();
 
 	Collision->SetSphereRadius(LaunchRadius);
-	Visual->SetRelativeScale3D(FVector(LaunchRadius / 50.f)); // the engine sphere has a 50 cm radius
-	Movement->ProjectileGravityScale = LaunchGravityScale;
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		// A glowing splinter with a tapered tail, 100 cm long at scale 1, pointing the way it flies.
+		UStaticMesh* Splinter = LarchAssets::EffectMesh(TEXT("SM_VFX_TrailCross"));
+		Visual->SetStaticMesh(Splinter ? Splinter : LarchAssets::BasicShape(TEXT("Sphere")));
+		Visual->SetRelativeScale3D(Splinter ? FVector(1.5, 1.1, 1.1) : FVector(0.7, 0.1, 0.1));
+		UMaterialInterface* Parent = LarchAssets::Master(TEXT("M_Larch_Fx"));
+		if (UMaterialInstanceDynamic* Look = UMaterialInstanceDynamic::Create(Parent ? Parent : LarchAssets::BasicMaterial(), this))
+		{
+			Look->SetVectorParameterValue(TEXT("Color"), LarchSides::Glow(Side));
+			Look->SetScalarParameterValue(TEXT("Glow"), 6.f);
+			Look->SetScalarParameterValue(TEXT("Erosion"), 0.12f);
+			Visual->SetMaterial(0, Look);
+		}
+	}
 
 	Movement->OnProjectileStop.AddDynamic(this, &ALarchProjectile::HandleProjectileStop);
 	Collision->OnComponentBeginOverlap.AddDynamic(this, &ALarchProjectile::HandleBeginOverlap);
@@ -177,8 +178,10 @@ void ALarchProjectile::HandleProjectileStop(const FHitResult& ImpactResult)
 
 void ALarchProjectile::HandleBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	// Only characters are hit by overlap, and never the shooter.
-	if (!OtherActor || OtherActor == this || OtherActor == GetInstigator() || !OtherActor->IsA<APawn>())
+	// Fighters and lying pieces of the other side are hit by overlap. Never the shooter's own.
+	const ALarchPiece* Piece = Cast<ALarchPiece>(OtherActor);
+	const ALarchCharacter* Fighter = Cast<ALarchCharacter>(OtherActor);
+	if ((!Piece || Piece->GetSide() == Side) && (!Fighter || Fighter->GetSide() == Side || Fighter->IsKnockedOut()))
 	{
 		return;
 	}
@@ -203,18 +206,29 @@ void ALarchProjectile::HandleImpact(AActor* HitActor, const FVector& ImpactLocat
 	Movement->StopMovementImmediately();
 	SetActorEnableCollision(false);
 
-#if ENABLE_DRAW_DEBUG
-	// Placeholder impact effect, drawn on machines that can see the shot.
-	if (GetNetMode() != NM_DedicatedServer && !IsHidden())
+	if (HitActor && HitActor->IsA<APawn>() == false && GetNetMode() != NM_DedicatedServer && !IsHidden())
 	{
-		DrawDebugSphere(GetWorld(), ImpactLocation, LaunchRadius * 2.5f, 12, FColor::Orange, false, 0.25f);
+		ALarchBurst::PlayImpact(this, ELarchImpact::ShotOnWall, ImpactLocation, TravelDirection, Side);
 	}
-#endif
 
-	const bool bRealShotOnServer = HasAuthority() && !bCosmeticTwin;
-	if (bRealShotOnServer)
+	if (HasAuthority() && !bCosmeticTwin)
 	{
-		ApplyHitToTarget(HitActor, ImpactLocation, TravelDirection);
+		if (ALarchPiece* Piece = Cast<ALarchPiece>(HitActor))
+		{
+			Piece->TakeHit(false);
+		}
+		else if (ALarchCharacter* Victim = Cast<ALarchCharacter>(HitActor))
+		{
+			const FLarchMoveRow& Row = ULarchMoveLibrary::Get(this, TEXT("Flick"));
+			FLarchHit Hit;
+			Hit.Attacker = Cast<ALarchCharacter>(GetInstigator());
+			Hit.Victim = Victim;
+			Hit.Location = ImpactLocation;
+			Hit.Direction = TravelDirection;
+			Hit.Damage = Row.Damage;
+			Hit.TakePushFrom(Row);
+			LarchCombat::Apply(Hit);
+		}
 	}
 
 	SetActorHiddenInGame(true);
@@ -223,50 +237,4 @@ void ALarchProjectile::HandleImpact(AActor* HitActor, const FVector& ImpactLocat
 		// Server copy or twin: remove shortly. A replicated copy stays hidden until the server removes it.
 		SetLifeSpan(0.1f);
 	}
-}
-
-void ALarchProjectile::ApplyHitToTarget(AActor* HitActor, const FVector& ImpactLocation, const FVector& TravelDirection)
-{
-	UAbilitySystemComponent* TargetASC = HitActor ? UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(HitActor) : nullptr;
-	if (!TargetASC)
-	{
-		return; // hit a wall or the floor
-	}
-
-	// 1. Damage.
-	if (DamageSpec.IsValid())
-	{
-		TargetASC->ApplyGameplayEffectSpecToSelf(*DamageSpec.Data.Get());
-	}
-
-	// 2. Pushback and hit-stun, through the hit-reaction ability every character owns.
-	if (PushbackDistance > 0.f || HitStunTime > 0.f)
-	{
-		FVector PushDirection = TravelDirection;
-		PushDirection.Z = 0.0;
-		if (!PushDirection.Normalize())
-		{
-			PushDirection = HitActor->GetActorForwardVector() * -1.0;
-		}
-
-		FLarchTargetData_Pushback* Pushback = new FLarchTargetData_Pushback();
-		Pushback->Direction = PushDirection;
-		Pushback->Distance = PushbackDistance;
-		Pushback->Duration = PushbackDuration;
-		Pushback->StunTime = HitStunTime;
-
-		FGameplayEventData Payload;
-		Payload.EventTag = LarchTags::Event_HitReact;
-		Payload.Instigator = GetInstigator();
-		Payload.Target = HitActor;
-		Payload.TargetData.Add(Pushback);
-		TargetASC->HandleGameplayEvent(Payload.EventTag, &Payload);
-	}
-
-	// 3. The one cue for this hit. Plays nothing until a cue asset is made for the tag.
-	FGameplayCueParameters CueParameters;
-	CueParameters.Location = ImpactLocation;
-	CueParameters.Normal = -TravelDirection;
-	CueParameters.Instigator = GetInstigator();
-	TargetASC->ExecuteGameplayCue(LarchTags::GameplayCue_Hit_Impact.GetTag(), CueParameters);
 }

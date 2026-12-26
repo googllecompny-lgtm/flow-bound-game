@@ -5,7 +5,8 @@ direction its local Z axis should face; its rest matrix follows from those three
 
 Roll rule (the same as docs/art/rig-export-pipeline.md): local Z faces the character's front
 (up for feet and toes). Fingers and hands: local Z faces the palm, so a positive turn about
-local X closes the hand on both sides. Cloth chains: local Z faces away from the body.
+local X closes the hand on both sides. Coat and sash: local Z faces away
+from the body; the cloths on the back (cape, scarf): local Z faces the front.
 """
 
 import bpy
@@ -33,12 +34,12 @@ CHAINS = {
     "sash_back": ("pelvis", [(0.150, 0.110, 1.030), (0.170, 0.158, 0.870), (0.182, 0.186, 0.710), (0.190, 0.204, 0.540)],
                   (0.45, 0.9, 0.0)),
     "scarf": ("spine_03", [(-0.050, 0.110, 1.500), (-0.066, 0.152, 1.390), (-0.078, 0.160, 1.270), (-0.088, 0.158, 1.150)],
-              (0.0, 1.0, 0.0)),
+              (0.0, -1.0, 0.0)),
     # Outfit B: the strip of cloth that hangs from the left shoulder, outer and inner edge.
-    "cape_outer": ("spine_03", [(0.200, 0.075, 1.440), (0.232, 0.125, 1.240), (0.240, 0.150, 1.030), (0.244, 0.165, 0.820),
-                                (0.246, 0.176, 0.620)], (0.35, 1.0, 0.0)),
-    "cape_inner": ("spine_03", [(0.030, 0.105, 1.440), (0.040, 0.150, 1.240), (0.050, 0.165, 1.030), (0.058, 0.180, 0.820),
-                                (0.064, 0.190, 0.620)], (0.0, 1.0, 0.0)),
+    "cape_outer": ("spine_03", [(0.196, 0.082, 1.440), (0.232, 0.118, 1.240), (0.240, 0.150, 1.030), (0.244, 0.165, 0.820),
+                                (0.246, 0.176, 0.620)], (0.0, -1.0, 0.0)),
+    "cape_inner": ("spine_03", [(0.018, 0.108, 1.440), (0.040, 0.143, 1.240), (0.050, 0.165, 1.030), (0.058, 0.180, 0.820),
+                                (0.064, 0.190, 0.620)], (0.0, -1.0, 0.0)),
 }
 
 

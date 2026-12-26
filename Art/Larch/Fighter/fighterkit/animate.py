@@ -66,6 +66,8 @@ class Clip:
 
     def _build(self):
         self._curves = {}
+        if not self.keys:
+            return
         keys = sorted(self.keys, key=lambda item: item[0])
         length = self.duration
         for name in CHANNELS:
