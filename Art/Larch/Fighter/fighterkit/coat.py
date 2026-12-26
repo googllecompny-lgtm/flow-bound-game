@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .drape import simulate
+from .drape import drape
 from .figure import shaped, table
 from .mesh import Mesh
 
@@ -27,8 +27,10 @@ def cut(fig):
     for s in "lr":
         a, _ = fig.along("arm_" + s, m.v)
         arm = np.maximum(arm, shaped(a, -0.05, 0.35) * (np.sign(m.v[:, 0]) == (1 if s == "l" else -1)))
-    # room between body and cloth
-    m.offset(0.030 * (1 - arm) + 0.021 * arm)
+    # room between body and cloth, bridging the hollow of the spine
+    torso = table(m.v[:, 2], [(0.98, 0.036), (1.10, 0.046), (1.28, 0.036), (1.42, 0.022), (1.54, 0.015)])
+    m.offset(torso * (1 - arm) + 0.020 * arm)
+    m.smooth(6, 0.5, mask=(1 - arm) * shaped(m.v[:, 1], -0.03, 0.02))
     # straighten the cut above the hips, then hang the skirt from it, wider towards the hem
     m.v[hem, 2] = 0.985
     ring = m.v[hem].copy()
@@ -147,9 +149,8 @@ def build(fig, colliders, log=print):
     target = np.where((belt > 0)[:, None], where + normal * 0.017, target)
     target = np.where((cuff > 0)[:, None], where + normal * 0.012, target)
     pin = np.maximum.reduce([pin, cuff, belt])
-    m.data.update(sleeve=sleeve, belt=belt, cuff=cuff, pin=pin)
-    m.v = simulate("coat1", m, colliders, pin=pin, target=target, frames=60, settle=20, grow=0.05, mass=0.5, tension=25,
-                   compression=25, shear=10, bending=0.8, thickness=0.010, distance=0.004, quality=5, self_distance=0.010, log=log)
-    m = m.subdivide(1)
+    m.data.update(sleeve=sleeve, belt=belt, cuff=cuff)
+    m = drape("coat", m, colliders, pin, target, frames=44, settle=16, grow=0.055, mass=0.5, tension=25, compression=25, shear=10,
+              bending=0.7, thickness=0.010, distance=0.004, quality=4, self_distance=0.004, log=log)
     m.data["side"] = front_side(m)
     return m

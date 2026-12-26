@@ -157,16 +157,27 @@ class Geo:
         return self
 
     def merge(self, other, matrix=None, offset=None):
+        shift = self.count
         for v, f, uv, m, s, base in zip(other.v, other.f, other.uv, other.m, other.sharp, other.base):
             v = v if matrix is None else v @ np.asarray(matrix).T
             v = v if offset is None else v + np.asarray(offset)
             self.v.append(v)
-            self.f.append(f - base + self.count)
+            self.f.append(f + shift)
             self.uv.append(uv)
             self.m.append(m)
             self.sharp.append(s)
-            self.base.append(self.count)
+            self.base.append(base + shift)
             self.count += len(v)
+        return self
+
+    def share(self, faces, uv, mat, sharp=40.0):
+        """More faces on points that are already there. faces: numbers in this Geo; uv: one per face corner."""
+        self.v.append(np.zeros((0, 3)))
+        self.f.append(np.asarray(faces, np.int64))
+        self.uv.append(np.asarray(uv, np.float64))
+        self.m.append((mat, len(faces)))
+        self.sharp.append(sharp)
+        self.base.append(0)
         return self
 
     def points(self):

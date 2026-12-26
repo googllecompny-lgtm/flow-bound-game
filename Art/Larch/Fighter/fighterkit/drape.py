@@ -33,6 +33,21 @@ def _object(scene, name, verts, faces):
     return obj
 
 
+def drape(name, pattern, colliders, pin, target, fine=14, **options):
+    """Two steps: the whole fall on the coarse pattern, then a short one on a mesh four times as fine for the small creases.
+    Returns the fine mesh; its vertex data and pins come from the pattern."""
+    coarse = simulate(name + "1", pattern, colliders, pin=pin, target=target, **options)
+    rest = pattern.subdivide(1)
+    fallen = pattern.copy()
+    fallen.v = coarse
+    fallen.data["pin"] = pin
+    finer = fallen.subdivide(1)
+    if fine:
+        more = dict(options, frames=fine, settle=1, self_collision=False, quality=max(3, options.get("quality", 5) - 1))
+        finer.v = simulate(name + "2", finer, colliders, pin=np.clip(finer.data["pin"], 0, 1), rest=rest.v, **more)
+    return finer
+
+
 def simulate(name, mesh, colliders, pin=None, target=None, frames=50, settle=12, thickness=0.004, distance=0.003, quality=7,
              mass=0.35, tension=25.0, compression=25.0, shear=10.0, bending=2.0, grow=0.0, self_collision=True, gravity=1.0,
              friction=8.0, damping=8.0, rest=None, self_distance=0.004, cache=True, log=print):

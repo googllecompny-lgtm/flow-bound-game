@@ -130,6 +130,32 @@ class Mesh:
             self.v += (total / degree[:, None] - self.v) * strength[:, None]
         return self
 
+    def relax_border(self, rounds=6, loops=None, pick=None, corner=0.35):
+        """Evens out jagged open edges: border vertices slide towards the middle of their neighbours along the edge.
+        Vertices at sharp corners of the edge (cosine below `corner`, over a longer stretch) can be kept with pick."""
+        for loop in self.boundary_loops() if loops is None else loops:
+            loop = np.array(loop)
+            move = np.ones(len(loop)) if pick is None else pick(self.v[loop]).astype(float)
+            for _ in range(rounds):
+                p = self.v[loop]
+                mean = (np.roll(p, 1, 0) + np.roll(p, -1, 0)) / 2
+                self.v[loop] = p + (mean - p) * 0.6 * move[:, None]
+        unique, degree = self.neighbours()
+        border = np.zeros(len(self.v), dtype=bool)
+        for loop in self.boundary_loops():
+            border[loop] = True
+        near = border.copy()
+        for _ in range(2):
+            near[unique[near[unique[:, 0]], 1]] = True
+            near[unique[near[unique[:, 1]], 0]] = True
+        inside = near & ~border
+        for _ in range(4):
+            total = np.zeros_like(self.v)
+            np.add.at(total, unique[:, 0], self.v[unique[:, 1]])
+            np.add.at(total, unique[:, 1], self.v[unique[:, 0]])
+            self.v[inside] += (total / degree[:, None] - self.v)[inside] * 0.5
+        return self
+
     def offset(self, distance):
         distance = np.asarray(distance, dtype=float)
         self.v = self.v + self.normals() * (distance[:, None] if distance.ndim else distance)

@@ -30,7 +30,7 @@ SCALE_ROWS, SPINE_ROWS, SHELL_ROWS, GLOW_ROWS = (0.0, 0.5), (0.5, 0.62), (0.62, 
 def atlas(rows, u, t):
     """Place in a band of the atlas as a Blender UV (v counts from the bottom there). t: 0 at the band's top row."""
     pad = 0.004
-    t = np.clip(t, 0, 1)
+    u, t = np.broadcast_arrays(u, np.clip(t, 0, 1))
     return np.stack([u, 1 - (rows[0] + pad + (rows[1] - rows[0] - 2 * pad) * t)], -1)
 
 
@@ -204,8 +204,8 @@ def valve(k, seed, spine, open_=False):
     rows, cols = 30, 15
     th = np.linspace(0.10, math.pi - 0.16, rows)[:, None]
     # The seam wanders, and it is widest at the waist.
-    gap_l = 0.052 + 0.040 * np.sin(th) + 0.030 * fbm(np.stack([th * 0 + k, th, th * 0], -1).reshape(-1, 3), 3.1, 5, 3).reshape(-1, 1)
-    gap_r = 0.052 + 0.040 * np.sin(th) + 0.030 * fbm(np.stack([th * 0 + (k + 1) % VALVES + 20, th, th * 0], -1).reshape(-1, 3), 3.1, 5, 3).reshape(-1, 1)
+    gap_l = 0.068 + 0.050 * np.sin(th) + 0.030 * fbm(np.stack([th * 0 + k, th, th * 0], -1).reshape(-1, 3), 3.1, 5, 3).reshape(-1, 1)
+    gap_r = 0.068 + 0.050 * np.sin(th) + 0.030 * fbm(np.stack([th * 0 + (k + 1) % VALVES + 20, th, th * 0], -1).reshape(-1, 3), 3.1, 5, 3).reshape(-1, 1)
     grow = 1 / np.maximum(np.sin(th), 0.25) ** 0.6
     a = mid - half + np.clip(gap_l, 0.025, 0.16) * grow
     b = mid + half - np.clip(gap_r, 0.025, 0.16) * grow
@@ -218,7 +218,7 @@ def valve(k, seed, spine, open_=False):
     outer = body(thb, ph) + n * (lip * 0.0060 * np.sin(thb) ** 0.5 + bump)[..., None]
     inner = body(thb, ph, 0.0130) - n * (lip * -0.002)[..., None]
     uo = ph / TAU * 3 + 0
-    geo.add(outer.reshape(-1, 3), mk.grid_faces(rows, cols, flip=True), atlas(SHELL_ROWS, uo, 0.15 + 0.7 * thb / math.pi).reshape(-1, 2), "MI_Burr", 60)
+    geo.add(outer.reshape(-1, 3), mk.grid_faces(rows, cols, flip=True), atlas(GLOW_ROWS, uo, np.clip(0.10 + 0.62 * (1 - lip), 0, 1)).reshape(-1, 2), "MI_Burr", 60)
     geo.add(inner.reshape(-1, 3), mk.grid_faces(rows, cols), atlas(GLOW_ROWS, uo, 0.12 + (1 - lip) * (0.22 + 0.62 * st(0.5, 2.7, thb))).reshape(-1, 2), "MI_Burr", 60)
     # The broken rim between outside and inside: dark at the lip, lit further in.
     ro = np.concatenate([outer[:, 0], outer[-1, 1:], outer[-2::-1, -1], outer[0, -2:0:-1]])
@@ -344,69 +344,91 @@ def fit(geo, across):
 BED = norm([0.16, 0.10, 0.98])
 
 
+_planes = None
+
+
 def coal_planes():
-    r = rng(71)
-    ps = [((0.30, 0.02, 0.95), 0.078), ((0.25, 0.10, -0.96), 0.074), ((-0.96, 0.12, 0.22), 0.128), ((-0.80, -0.50, -0.30), 0.140),
-          ((0.18, 0.97, 0.12), 0.098), ((0.05, -0.98, -0.10), 0.104), ((0.93, 0.33, 0.12), 0.172), ((0.90, -0.42, -0.08), 0.166),
-          ((-0.30, 0.55, 0.78), 0.105), ((-0.35, -0.45, 0.82), 0.108), ((0.35, 0.62, -0.70), 0.108), ((-0.45, 0.60, -0.66), 0.122)]
-    for _ in range(9):
-        n = norm(r.standard_normal(3))
-        ps.append((n, 0.128 + 0.05 * r.random() + 0.035 * abs(n[0])))
-    return [(norm(n), d) for n, d in ps]
+    """The lump is what is left between many planes: a dozen give the wedge, the rest are breaks on its edges."""
+    global _planes
+    if _planes is None:
+        r = rng(71)
+        ps = [((0.32, 0.02, 0.95), 0.080), ((0.27, 0.10, -0.96), 0.076), ((-0.96, 0.12, 0.22), 0.128), ((-0.80, -0.50, -0.30), 0.138),
+              ((0.18, 0.97, 0.12), 0.098), ((0.05, -0.98, -0.10), 0.104), ((0.93, 0.33, 0.12), 0.176), ((0.90, -0.42, -0.08), 0.170),
+              ((-0.30, 0.55, 0.78), 0.105), ((-0.35, -0.45, 0.82), 0.108), ((0.35, 0.62, -0.70), 0.108), ((-0.45, 0.60, -0.66), 0.122)]
+        ps = [(norm(n), h) for n, h in ps]
+        around, _ = mk.ball(24)
+        for k in range(58):
+            N, H = np.array([p[0] for p in ps]), np.array([p[1] for p in ps])
+            c = around @ N.T
+            pts = around * np.where(c > 0.05, H / np.maximum(c, 0.05), 9.0).min(1)[:, None]
+            n = norm(r.standard_normal(3))
+            bite = r.uniform(0.006, 0.020) if k < 22 else r.uniform(0.0015, 0.0075)
+            ps.append((n, float((pts @ n).max()) - bite))
+        _planes = np.array([p[0] for p in ps]), np.array([p[1] for p in ps])
+    return _planes
 
 
 def coal_shape(d, lit, fine=True):
     """The surface of the lump in direction d (unit vectors). Returns the points and what the texture needs to know."""
     d = np.asarray(d, np.float64)
-    r = np.full(len(d), 9.0)
-    face = np.zeros(len(d), np.int32)
-    for i, (n, h) in enumerate(coal_planes()):
-        c = d @ n
-        t = np.where(c > 0.05, h / np.maximum(c, 0.05), 9.0)
-        face[t < r] = i
-        r = np.minimum(r, t)
-    p = d * r[:, None]
-    # Big broken facets, then small ones: every cell is a flat chip with its own lean.
+    N, H = coal_planes()
+    p = np.empty_like(d)
+    out_dir = np.empty_like(d)
+    gap = np.empty(len(d))
+    for s in range(0, len(d), 40000):
+        q = slice(s, s + 40000)
+        c = d[q] @ N.T
+        t = np.where(c > 0.03, H / np.maximum(c, 0.03), 9.0)
+        near = np.partition(t, 1, axis=1)[:, :2]
+        gap[q] = near[:, 1] - near[:, 0]
+        p[q] = d[q] * near[:, :1]
+        weight = np.exp(-(t - near[:, :1]) / 0.0022)          # over an edge the outward direction turns smoothly
+        out_dir[q] = norm(weight @ N)
+    # Small conchoidal chips: every cell leans its own way, a little.
     lean = norm(rng(72).standard_normal((256, 3)))
     q = p + mk.noise3(p, 14, 73, 2) * 0.006
-    _, e1, c1, v1 = mk.cells(q, 17, 74)
-    _, e2, c2, v2 = mk.cells(q, 48, 75)
-    chip = (v1 * lean[c1]).sum(-1) * 0.30 + (v2 * lean[c2]).sum(-1) * 0.26 + (mk.rand01(c1, 1) - 0.5) * 0.010
+    _, e1, c1, v1 = mk.cells(q, 22, 74)
+    _, e2, c2, v2 = mk.cells(q, 60, 75)
+    lip1, lip2 = st(0.0, 0.0030, e1), st(0.0, 0.0012, e2)
+    chip = (v1 * lean[c1]).sum(-1) * 0.085 * lip1 + (v2 * lean[c2]).sum(-1) * 0.10 * lip2
     # Thin beds, stepped where the lump broke across them.
-    level = (p @ BED + 0.0035 * fbm(p, 9, 76, 2)) / 0.0165
+    level = (p @ BED + 0.0035 * fbm(p, 9, 76, 2)) / 0.0150
     layer = np.floor(level)
     part = level - layer
-    along = np.abs((d * BED).sum(-1))
-    step = (mk.rand01(layer.astype(int) * 37 + 5, 2) - 0.5) * 0.0105 * np.clip(1.25 - 1.5 * along, 0, 1)
-    groove = np.exp(-(np.minimum(part, 1 - part) / 0.075) ** 2) * np.clip(1.2 - 1.5 * along, 0, 1)
-    disp = chip + step - groove * 0.0016
+    along = np.abs((out_dir * BED).sum(-1))
+    across = np.clip(1.25 - 1.5 * along, 0, 1)
+    here, below = mk.rand01(layer.astype(int) * 37 + 5, 2), mk.rand01((layer.astype(int) - 1) * 37 + 5, 2)
+    step = (below + (here - below) * st(0.0, 0.22, part) - 0.5) * 0.0070 * across
+    groove = np.exp(-(np.minimum(part, 1 - part) / 0.075) ** 2) * across
+    disp = chip + step - groove * 0.0011 + 0.0016 * fbm(p, 14, 70, 3)
     if fine:
-        disp = disp + 0.0011 * fbm(p, 60, 77, 4)
+        disp = disp + 0.0008 * fbm(p, 70, 77, 4)
+    edge = np.clip(1 - gap / 0.0035, 0, 1)
     # Cracks: one coarse net, one finer that joins it in places.
     w = p + mk.noise3(p, 10, 78, 2) * 0.011 + mk.noise3(p, 60, 79, 2) * 0.0016
     _, k1, id1, _ = mk.cells(w, 10.5, 80)
     _, k2, id2, _ = mk.cells(w + 3.1, 21, 81)
     vary = 0.5 + 0.5 * fbm(p, 9, 82, 3)
     if lit:
-        w1 = 0.0032 + 0.0034 * np.clip(vary, 0, 1)
-        w2 = 0.0021 * np.clip(vary * 2.4 - 0.55, 0, 1.3)
-        apart = 0.010
+        w1 = 0.0016 + 0.0026 * np.clip(vary, 0, 1)
+        w2 = 0.0014 * np.clip(vary * 2.4 - 0.60, 0, 1.3)
+        apart = 0.0075
     else:
-        w1 = 0.0017 * np.clip(vary * 1.9 - 0.12, 0.25, 1.35)
-        w2 = 0.0011 * np.clip(vary * 2.6 - 1.05, 0, 1.1)
+        w1 = 0.0011 * np.clip(vary * 1.9 - 0.20, 0.12, 1.35)
+        w2 = 0.0008 * np.clip(vary * 2.6 - 1.05, 0, 1.1)
         apart = 0.0
     open1 = 1 - st(0.55, 1.75, k1 / np.maximum(w1, 1e-5))
     open2 = (1 - st(0.5, 1.7, k2 / np.maximum(w2, 1e-5))) * (w2 > 2e-4)
     crack = np.maximum(open1, open2)
-    depth = np.maximum(open1 * (0.019 if lit else 0.0105), open2 * (0.011 if lit else 0.006))
-    round_ = np.exp(-(k1 / (0.0075 if lit else 0.005)) ** 2) * 0.0022
-    out = p + d * (disp - depth - round_)[:, None]
+    depth = np.maximum(open1 * (0.011 if lit else 0.0055), open2 * (0.006 if lit else 0.003))
+    round_ = np.exp(-(k1 / (0.0075 if lit else 0.005)) ** 2) * 0.0018
+    out = p + out_dir * (disp - depth - round_)[:, None]
     if apart:
         # The blocks between the cracks have moved outward, each by its own amount.
-        move = (lean[id1] * 0.35 + d * 0.65) * (0.35 + 0.65 * mk.rand01(id1, 3))[:, None] * apart
+        move = (lean[id1] * 0.30 + out_dir * 0.70) * (0.35 + 0.65 * mk.rand01(id1, 3))[:, None] * apart
         out = out + move * st(0.0, 0.006, k1)[:, None]
     return out, {"crack": crack, "k1": k1, "k2": k2, "w1": w1, "w2": w2, "open1": open1, "open2": open2, "layer": layer, "part": part,
-                 "e1": e1, "e2": e2, "along": along, "p": p, "groove": groove}
+                 "e1": e1, "e2": e2, "edge": edge, "along": along, "p": p, "groove": groove}
 
 
 CHARTS = [(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1)]
@@ -536,7 +558,8 @@ def coal_textures(w, n, lit, mesh_n=80):
         ash = np.clip(ash + near * (0.5 if lit else 0.25) * st(-0.4, 0.6, mott), 0, 1)
         base = base + (np.array([0.150, 0.136, 0.122]) - base) * (ash * 0.55)[..., None]
         rim = np.clip(1 - np.minimum(g["e1"] / 0.0012, g["e2"] / 0.0008 + 0.4), 0, 1)
-        base = base * (1 + 0.9 * rim[..., None])
+        base = base * (1 + 0.25 * rim[..., None])
+        base = base + (np.array([0.115, 0.108, 0.102]) - base) * (g["edge"] * st(-0.5, 0.7, fine + mott) * 0.55)[..., None]
         inside = g["crack"]
         base = base + (np.array([0.045, 0.028, 0.020]) - base) * inside[..., None]
         col[region] = base
@@ -545,9 +568,9 @@ def coal_textures(w, n, lit, mesh_n=80):
         # Glow: hottest at the bottom of the crack, crusted over in spots, a little light on the walls.
         t1 = np.clip(1 - g["k1"] / np.maximum(g["w1"] * 1.15, 1e-5), 0, 1)
         t2 = np.clip(1 - g["k2"] / np.maximum(g["w2"] * 1.15, 1e-5), 0, 1) * (g["w2"] > 2e-4)
-        hot = np.maximum(st(0.05, 0.75, t1), 0.85 * st(0.05, 0.8, t2))
+        hot = np.maximum(st(0.0, 0.95, t1) ** 1.3, 0.85 * st(0.0, 0.95, t2) ** 1.3)
         crust = st(-0.05, 0.45, fbm(pp, 95, 94, 3).reshape(sh) + (0.32 if lit else 0.10))
-        wall = near * (0.13 if lit else 0.05)
+        wall = near ** 2 * (0.022 if lit else 0.008)
         out["e"][region] = np.clip(hot * (0.30 + 0.70 * crust) + wall, 0, 1)
         del P, info, q, g
     w.put(name + "_D", "color", tk.pack_colour([col[..., i] for i in range(3)], 0.012, 0.6))

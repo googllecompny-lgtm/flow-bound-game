@@ -271,10 +271,9 @@ void ALarchBotController::OnKnockedOut(AActor* InstigatorActor)
 
 bool ALarchBotController::IsClear(const FVector& From, const FVector& To, float Radius) const
 {
-	// Level geometry only: characters and shots do not hide anything.
+	// The yard only. Lying pieces are "world dynamic", and neither they nor characters hide anything.
 	FCollisionObjectQueryParams ObjectTypes;
 	ObjectTypes.AddObjectTypesToQuery(ECC_WorldStatic);
-	ObjectTypes.AddObjectTypesToQuery(ECC_WorldDynamic);
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(LarchBotSight), false, Self.Get());
 
 	FHitResult Hit;
