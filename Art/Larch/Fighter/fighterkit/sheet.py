@@ -9,7 +9,10 @@ from . import studio
 
 
 def _label(path, labels, quality=88):
-    from PIL import Image, ImageDraw, ImageFont
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError:                          # a normal Blender has no Pillow: the picture stays without labels
+        return
     image = Image.open(path).convert("RGB")
     draw = ImageDraw.Draw(image)
     for x, y, text, size in labels:

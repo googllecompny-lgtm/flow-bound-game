@@ -532,6 +532,8 @@ def half_mask(fig):
     edge_top = m.v[[v for v in range(len(m.v))]]
     border = np.concatenate([pts[0], pts[1:, -1], pts[-1, ::-1][1:], pts[1:-1, 0][::-1]])
     border, _ = surface.push_out(border, 0.0045)
+    m.mark_edges()
+    m = reduce(m, 0.45)
     out = [m.rim(0.0032, 0.010), tube(spline(border, 90, closed=True), 0.0024, 6, closed=True, up=UP, mat=cord)]
     # two cords round the back of the head, one over and one under the ears
     for z, tilt, fr in ((1.688, 0.10, 0.9), (1.632, -0.05, 0.15)):
@@ -576,7 +578,7 @@ def build(fig, log=print):
     out["mask"] = half_mask(fig)
     for m in (quilt, out["jerkin"], trousers):
         m.mark_edges()
-    out["quilt"] = reduce(quilt, 0.35).rim(0.0060, 0.014)
-    out["jerkin"] = reduce(out["jerkin"], 0.60).rim(0.0048, 0.018)
-    out["trousers"] = reduce(trousers, 0.55)
+    out["quilt"] = reduce(quilt, 0.30).rim(0.0060, 0.014)
+    out["jerkin"] = reduce(out["jerkin"], 0.45).rim(0.0048, 0.018)
+    out["trousers"] = reduce(trousers, 0.38)
     return out

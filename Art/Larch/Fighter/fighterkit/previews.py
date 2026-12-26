@@ -76,7 +76,10 @@ def finish(scene, name, width, height, samples, log):
 
 
 def shrink(path):
-    from PIL import Image
+    try:
+        from PIL import Image
+    except ImportError:
+        return
     quality = 92
     while os.path.getsize(path) > LIMIT and quality > 40:
         picture = Image.open(path).convert("RGB")

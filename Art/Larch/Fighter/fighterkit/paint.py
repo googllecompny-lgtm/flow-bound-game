@@ -21,9 +21,27 @@ def smooth(x, a, b):
     return t * t * (3 - 2 * t)
 
 
+def enlarge(small, size):
+    """Smooth (bicubic) enlargement of a small picture to size x size."""
+    out = small.astype(np.float32)
+    for axis in (0, 1):
+        n = out.shape[axis]
+        at = (np.arange(size, dtype=np.float64) + 0.5) * n / size - 0.5
+        i = np.floor(at).astype(int)
+        t = (at - i).astype(np.float32)
+        weights = (-0.5 * t + t ** 2 - 0.5 * t ** 3, 1 - 2.5 * t ** 2 + 1.5 * t ** 3, 0.5 * t + 2 * t ** 2 - 1.5 * t ** 3,
+                   -0.5 * t ** 2 + 0.5 * t ** 3)
+        total = 0
+        for k, w in enumerate(weights):
+            part = np.take(out, np.clip(i + k - 1, 0, n - 1), axis=axis)
+            part *= w[:, None] if axis == 0 else w[None, :]
+            total = total + part
+        out = total
+    return out
+
+
 def field(size, cell, seed, octaves=1, stretch=(1.0, 1.0)):
     """Smooth random picture, about -1..1, with features `cell` pixels wide."""
-    from PIL import Image
     rng = np.random.default_rng(seed)
     out = np.zeros((size, size), dtype=np.float32)
     total = 0.0
@@ -31,9 +49,8 @@ def field(size, cell, seed, octaves=1, stretch=(1.0, 1.0)):
         c = cell / 2 ** o
         w, h = max(2, int(np.ceil(size / (c * stretch[0]))) + 1), max(2, int(np.ceil(size / (c * stretch[1]))) + 1)
         w, h = min(w, size), min(h, size)
-        small = Image.fromarray(rng.uniform(-1, 1, (h, w)).astype(np.float32))
         amount = 0.55 ** o
-        out += np.asarray(small.resize((size, size), Image.BICUBIC)) * amount
+        out += enlarge(rng.uniform(-1, 1, (h, w)).astype(np.float32), size) * amount
         total += amount
     return out / total * 1.5
 
@@ -403,9 +420,24 @@ def to_bytes(picture, dither=0.0):
 
 
 def save(array, path):
-    from PIL import Image
+    """Writes a PNG with nothing but the standard library (a normal Blender has no Pillow)."""
+    import struct
+    import zlib
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    Image.fromarray(array).save(path, compress_level=3)
+    height, width, channels = array.shape
+    rows = np.zeros((height, width * channels + 1), dtype=np.uint8)
+    flat = array.reshape(height, -1)
+    rows[:, 0] = 2                                            # each row is stored as the difference to the row above
+    rows[0, 1:] = flat[0]
+    rows[1:, 1:] = flat[1:] - flat[:-1]
+
+    def chunk(name, data):
+        return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data) & 0xFFFFFFFF)
+    with open(path, "wb") as handle:
+        handle.write(b"\x89PNG\r\n\x1a\n")
+        handle.write(chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, {3: 2, 4: 6}[channels], 0, 0, 0)))
+        handle.write(chunk(b"IDAT", zlib.compress(rows.tobytes(), 4)))
+        handle.write(chunk(b"IEND", b""))
 
 
 # ---------------------------------------------------------------------------

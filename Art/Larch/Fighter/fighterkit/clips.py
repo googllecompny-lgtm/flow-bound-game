@@ -30,8 +30,8 @@ MENU = pose(
 BRACE = pose(      # behind the held pieces: left shoulder in, forearms up, like holding a door shut
     IDLE, pf=5, pr=0, pu=-15, pyaw=40, ppitch=12, cyaw=36, cpitch=22, croll=4, hyaw=6, hpitch=10, hroll=4,
     lff=36, lfr=-13, rff=-14, rfr=25, rfp=26,
-    lhf=30, lho=3, lhu=4, lef=-0.1, leo=0.55, leu=-0.85, ltw=-5, lfl=14, lcu=0.85, lth=0.8, lce=6, lcf=8,
-    rhf=30, rho=5, rhu=-9, ref=-0.2, reo=0.65, reu=-0.75, rtw=10, rfl=-18, rcu=0.3, rth=0.35, rcf=8)
+    lhf=29, lho=3, lhu=13, lef=-0.1, leo=0.55, leu=-0.85, ltw=-5, lfl=14, lcu=0.85, lth=0.8, lce=6, lcf=8,
+    rhf=30, rho=5, rhu=0, ref=-0.2, reo=0.65, reu=-0.75, rtw=10, rfl=-18, rcu=0.3, rth=0.35, rcf=8)
 
 
 def breathe(depth=1.0, period=3.0, sway=0.6):
@@ -94,8 +94,8 @@ def menu_clip():
 
 #            travel, hips,  stance frames, touch-down ahead, half track width
 RUNS = {
-    "RunF": (0, 0, 5, 50, 5.5), "RunFR": (45, 38, 5, 50, 5.5), "RunR": (90, 63, 5, 51, 5.0), "RunBR": (135, -40, 4, 33, 8.5),
-    "RunB": (180, 0, 4, 33, 9.0), "RunBL": (-135, 40, 4, 33, 8.5), "RunL": (-90, -63, 5, 51, 5.0),
+    "RunF": (0, 0, 5, 50, 5.5), "RunFR": (45, 38, 5, 50, 5.5), "RunR": (90, 63, 5, 54, 5.0), "RunBR": (135, -40, 4, 33, 8.5),
+    "RunB": (180, 0, 4, 33, 9.0), "RunBL": (-135, 40, 4, 33, 8.5), "RunL": (-90, -63, 5, 54, 5.0),
     "RunFL": (-45, -38, 5, 50, 5.5),
 }
 
@@ -340,12 +340,12 @@ def throw_clip():
     settle = pose(IDLE, pf=-4, pr=2, pu=-13, pyaw=40, cyaw=34, cpitch=10, croll=5, rhf=6, rho=32, rhu=-26, rtw=20, lhf=34, lho=14,
                   lhu=-18, lfp=10)
     load = pose(IDLE, pf=-15, pr=7, pu=-24, pyaw=66, ppitch=2, proll=8, cyaw=84, cpitch=14, croll=24, hyaw=16, hpitch=2, hroll=8,
-                lff=18, lfr=-13, lfu=3, lfp=28, lfy=8, rff=-8, rfr=24, rfy=72, rfp=4, rkn=6,
+                lff=18, lfr=-13, lfu=3, lfp=28, lfy=8, rff=-7, rfr=24, rfy=72, rfp=4, rkn=6,
                 rhf=2, rho=36, rhu=-2, ref=-0.55, reo=0.7, reu=-0.65, rtw=-52, rfl=-46, rcu=0.45, rsp=0.7, rth=0.25, rce=4, rcf=-8,
                 lhf=26, lho=38, lhu=4, lef=-0.2, leo=0.4, leu=-0.85, ltw=50, lfl=-6, lcu=0.2, lsp=0.5, lce=6)
     hold = pose(load, pu=-26.5, cyaw=88, croll=26, rhf=0, rhu=-4, lhf=28, lff=22, lfu=7)
     plant = pose(load, pf=9, pr=2, pu=-22, pyaw=26, ppitch=0, proll=2, cyaw=62, cpitch=6, croll=14, hyaw=4, hpitch=2, hroll=2,
-                 lff=58, lfr=-14, lfu=0, lfp=0, lfy=-2, rff=-6, rfr=23, rfy=40, rfp=34,
+                 lff=58, lfr=-14, lfu=0, lfp=0, lfy=-2, rff=-7, rfr=24, rfy=40, rfp=34,
                  rhf=0, rho=38, rhu=6, rfl=-58, lhf=30, lho=34, lhu=-2)
     drive = pose(plant, pf=20, pr=-2, pu=-16, pyaw=-2, cyaw=16, cpitch=7, croll=-2, rfy=18, rfp=52, rhf=16, rho=26, rhu=16, ref=-0.3,
                  reo=0.95, reu=-0.25, rtw=-10, rfl=-50, rce=14, lhf=14, lho=34, lhu=-20, lef=-0.6)
@@ -363,7 +363,7 @@ def throw_clip():
                 keys=[(0, IDLE), (0.09, settle), (0.23, load), (0.31, hold), (0.375, plant), (0.415, drive), (0.45, release),
                       (0.54, follow), (0.66, stay), (0.82, recover), (0.95 + 1 / 60, IDLE)],
                 shift={"hips": -0.018, "chest": -0.006, "legs": -0.012, "wrist": 0.006, "fingers": 0.010, "head": 0.0},
-                contacts=[("l", 12, 20), ("r", 0, 8)], about="wind-up over the back leg, step, hips, chest, arm")
+                contacts=[("l", 13, 19), ("r", 0, 8)], about="wind-up over the back leg, step, hips, chest, arm")
 
 
 # --- hauling -----------------------------------------------------------------------------
@@ -433,7 +433,7 @@ def guard_clips():
     loop = Clip("GuardLoop", 1.2, True, keys=[(0, BRACE)], layer=hold, contacts=[("l", 0, 36), ("r", 0, 36)],
                 about="shoulder in, forearms up, weight pushing forwards")
     jolt = pose(BRACE, pf=-7, pu=-20, pyaw=46, ppitch=6, cyaw=46, cpitch=12, croll=8, hyaw=2, hpitch=18, hroll=6, rfp=8,
-                lhf=20, lho=4, lhu=2, rhf=20, rho=6, rhu=-10, lfl=4, lce=12, rce=10)
+                lhf=20, lho=4, lhu=11, rhf=20, rho=6, rhu=-1, lfl=4, lce=12, rce=10)
     back = pose(BRACE, pf=7, pu=-16, cpitch=24)
     hit = Clip("GuardHit", 0.3, keys=[(0, BRACE), (0.055, jolt), (0.19, back), (0.3, BRACE)],
                shift={"arms": -0.006, "chest": 0.008, "head": 0.02, "legs": 0.01}, contacts=[("l", 0, 9), ("r", 0, 9)],
@@ -461,8 +461,8 @@ def shove_clip():
                 ltw=66, rtw=66, lfl=-56, rfl=-56, lcu=0.02, rcu=0.02, lsp=0.6, rsp=0.6, lth=0.05, rth=0.05, lcf=14, rcf=14)
     hold = pose(push, pf=18, cpitch=27, lhf=50, rhf=50, lfl=-44, rfl=-44)
     recover = pose(mix(hold, IDLE, 0.6), lff=36, lfu=2)
-    return Clip("Shove", 0.5, key=0.16, keys=[(0, IDLE), (0.075, coil), (0.16, push), (0.225, hold), (0.37, recover), (0.5, IDLE)],
-                shift={"hips": -0.02, "legs": -0.02, "chest": -0.01, "wrist": 0.0}, contacts=[("l", 5, 9)],
+    return Clip("Shove", 0.5, key=0.16, keys=[(0, IDLE), (0.075, coil), (0.16, push), (0.225, hold), (0.285, hold), (0.39, recover), (0.5, IDLE)],
+                shift={"hips": -0.02, "legs": -0.02, "chest": -0.01, "wrist": 0.0}, contacts=[("l", 5, 7)],
                 about="both palms, the whole weight behind them")
 
 
@@ -495,10 +495,10 @@ def piece_clips():
                  leo=0.75, leu=-0.6, reo=0.75, reu=-0.6)
     rise = pose(sink, pf=-3, pu=-9, ppitch=-2, cyaw=8, cpitch=-2, hpitch=-3, lhf=26, lho=44, lhu=0, rhf=20, rho=46, rhu=-2, lef=-0.5,
                 leo=0.7, leu=-0.5, ref=-0.5, reo=0.7, reu=-0.5, ltw=-20, rtw=-20, lfl=0, rfl=0, lce=6, rce=6)
-    spread = pose(rise, pf=-6, pu=-7, ppitch=-6, cpitch=-15, hpitch=-6, lhf=2, lho=62, lhu=10, rhf=-4, rho=62, rhu=8, lcf=-12, rcf=-12,
+    spread = pose(rise, pf=-6, pu=-7, ppitch=-6, cpitch=-15, hpitch=-6, lhf=2, lho=59, lhu=8, rhf=-4, rho=59, rhu=6, lcf=-12, rcf=-12,
                   ltw=10, rtw=10, lfl=-26, rfl=-26, lcu=0.15, rcu=0.15, rfp=10, lce=10, rce=10)
-    top = pose(spread, pu=-6, cpitch=-18, lhf=0, lhu=14, rhf=-6, rhu=12)
-    slam = pose(IDLE, pf=8, pr=0, pu=-29, pyaw=14, ppitch=20, cyaw=0, cpitch=38, hyaw=0, hpitch=6, lff=38, lfr=-20, rff=-12, rfr=28,
+    top = pose(spread, pu=-6, cpitch=-18, lhf=0, lhu=12, rhf=-6, rhu=10)
+    slam = pose(IDLE, pf=8, pr=0, pu=-29, pyaw=14, ppitch=20, cyaw=0, cpitch=38, hyaw=0, hpitch=6, lff=38, lfr=-20, rff=-10, rfr=28,
                 rfp=34, lkn=8, rkn=8, lhf=39, lho=5, lhu=-17, rhf=39, rho=5, rhu=-17, lef=-0.2, leo=0.95, leu=-0.3, ref=-0.2,
                 reo=0.95, reu=-0.3, ltw=-6, rtw=-6, lfl=8, rfl=8, lcu=0.9, rcu=0.9, lth=0.8, rth=0.8, lsp=0, rsp=0, lcf=14, rcf=14)
     press = pose(slam, pu=-33, cpitch=43, hpitch=10, lhf=35, rhf=35, lhu=-22, rhu=-22)
@@ -551,7 +551,7 @@ def hit_clips():
 def knockout_clip():
     struck = pose(IDLE, pf=-8, pu=-12, pyaw=36, ppitch=0, cyaw=30, cpitch=-14, croll=10, hyaw=22, hpitch=-20, hroll=14, lfp=-6, lhf=26, lho=40,
                   lhu=-8, rhf=16, rho=48, rhu=-14, lcu=0.15, rcu=0.15, lsp=0.6, rsp=0.6)
-    totter = pose(IDLE, pf=-20, pr=2, pu=-22, pyaw=38, ppitch=4, cyaw=34, cpitch=18, croll=8, hyaw=16, hpitch=30, hroll=10, lff=28, lfr=-15,
+    totter = pose(IDLE, pf=-20, pr=2, pu=-22, pyaw=38, ppitch=4, cyaw=34, cpitch=18, croll=8, hyaw=16, hpitch=30, hroll=10, lff=30, lfr=-15,
                   lfp=0, rff=-34, rfr=22, rfy=44, rfp=24, lhf=26, lho=30, lhu=-40, rhf=10, rho=38, rhu=-42, lcu=0.35, rcu=0.35, lfl=16, rfl=16)
     buckle = pose(totter, pf=-34, pr=5, pu=-52, pyaw=42, ppitch=-6, cyaw=38, cpitch=16, croll=12, hyaw=20, hpitch=34, lkn=14, rkn=20, lfp=2,
                   rfp=36, rff=-30, lhf=24, lho=38, lhu=-34, rhf=-4, rho=48, rhu=-36)
@@ -575,8 +575,8 @@ def end_clips():
     gather = pose(MENU, pf=0, pr=2, pu=-5, pyaw=10, ppitch=0, cyaw=8, cpitch=10, croll=2, hpitch=16, hyaw=6, rff=6, rfr=16, rfy=24, rfp=0, lff=26,
                   lfr=-15, lfy=-8, lhf=26, lho=4, lhu=-34, lef=-0.4, leo=0.85, leu=-0.3, ltw=-30, lfl=10, lcu=0.35, rhf=24, rho=6, rhu=-30,
                   ref=-0.4, reo=0.85, reu=-0.3, rtw=-20, rfl=10, rcu=0.35)
-    tall = pose(MENU, pf=0, pr=1.5, pu=-3, pyaw=8, cyaw=3, cpitch=-3, croll=1, hyaw=0, hpitch=-3, hroll=0, rff=8, rfr=15, rfy=20, lff=24, lfr=-16,
-                lfy=-10, lhf=12, lho=27, lhu=-46, lef=-0.6, leo=0.7, leu=-0.2, ltw=20, lfl=6, lcu=0.35, rhf=20, rho=20, rhu=-36, ref=-0.6, reo=0.7,
+    tall = pose(MENU, pf=0, pr=1.5, pu=-3, pyaw=8, cyaw=3, cpitch=-3, croll=1, hyaw=0, hpitch=-3, hroll=0, rff=6, rfr=16, rfy=24, rfp=0, lff=26, lfr=-15,
+                lfy=-8, lhf=12, lho=27, lhu=-46, lef=-0.6, leo=0.7, leu=-0.2, ltw=20, lfl=6, lcu=0.35, rhf=20, rho=20, rhu=-36, ref=-0.6, reo=0.7,
                 reu=-0.2, rtw=16, rcu=0.4)
     nod = pose(tall, hpitch=21, cpitch=3)
     final = pose(tall, hpitch=0, cpitch=0, rhf=8, rho=28, rhu=-48)

@@ -686,7 +686,7 @@ def scarf(fig, below):
     tail = tail.rim(0.003, 0.010)
     tail.w = chain_weights(fig, tail.v, {"scarf": bones}, line[0, 2], 0.03,
                            hold=np.repeat(single(rig, spine_03=0.8, neck_01=0.2)[None], len(tail.v), 0))
-    return join([m] + rolls + [tail])
+    return reduce(join([m] + rolls + [tail]), 0.55)
 
 
 def arm_tie(fig, coat_mesh):
@@ -755,7 +755,7 @@ def build(fig, log=print):
     # one coat with thickness at its open edges
     whole = out["coat"]
     whole.mark_edges()
-    out["coat"] = reduce(whole, 0.56).rim(0.0042, 0.022, rows=2)
+    out["coat"] = reduce(whole, 0.40).rim(0.0042, 0.022, rows=2)
     trousers.mark_edges()
-    out["trousers"] = reduce(trousers, 0.55)
+    out["trousers"] = reduce(trousers, 0.38)
     return out

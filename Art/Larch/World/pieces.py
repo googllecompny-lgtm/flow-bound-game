@@ -234,7 +234,7 @@ def valve(k, seed, spine, coarse=False):
     q = np.array([0.0, 0.10, 0.22, 0.34])
     uv = np.stack([atlas(GLOW_ROWS, along[j], q[i]), atlas(GLOW_ROWS, along[j + 1], q[i]),
                    atlas(GLOW_ROWS, along[j + 1], q[i + 1]), atlas(GLOW_ROWS, along[j], q[i + 1])], 1)
-    geo.add(band.reshape(-1, 3), f, uv, "MI_Burr", 50)
+    geo.add(band.reshape(-1, 3), f[:, ::-1], uv[:, ::-1], "MI_Burr", 50)      # reversed, so that the rim faces outward
 
     # Scales in rows from the stalk to the tip, like tiles on a roof.
     row_th = np.linspace(math.pi - 0.50, 0.42, 9)

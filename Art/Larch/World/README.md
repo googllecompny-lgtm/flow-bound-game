@@ -6,7 +6,7 @@ Everything the players see around the two fighters is made by the Python scripts
 
 ```
 python Art/Larch/World/build_world.py -- --textures --meshes      # all Unreal needs
-python Art/Larch/World/build_world.py -- --previews               # the five pictures
+python Art/Larch/World/build_world.py -- --previews               # the five pictures, 20 to 40 minutes on two threads
 python Art/Larch/World/build_world.py -- --previews hero4k        # one 3840 x 2160 picture
 python Art/Larch/World/check_world.py --fbx                       # checks, and reads some FBX files back
 ```
@@ -37,3 +37,23 @@ It writes to `Art/Export/Larch/World/` (not in Git): `Textures/`, `Meshes/`, `ma
 - **`yard.json` has two extra keys:** `CornerCut` (the yard's corners are cut off 490 cm from the corner, so a square wall at `HalfX`, `HalfY` leaves four small triangles behind the kerb), and `Sun` (the light the yard was composed for; neither fighter looks into it).
 - `SM_Yard_Ground` has one flat box as its hull, top at Z = 0. Its cracks are at most 2 cm deep inside the kerb.
 
+## What was checked, on 26 December 2026
+
+In a Linux cloud session with Blender 5.2.6 as a Python module. Nothing here has been imported into Unreal, and the scripts have not been run on Windows. They use no Linux-only paths or commands.
+
+- The tiling textures were looked at lit, whole and in a full-size crop; the maps of the pieces on the pieces themselves. The main props were rendered close up one by one. The hurdle, stone stack, second basket and second rope coil, third windbreak, stakes, corner stone and the two smaller plants were only seen in the wider pictures.
+- `check_world.py`: every file that the manifest names is there and has the stated size, every material finds its textures, every mesh finds its materials, all placements use listed meshes, nothing stands on the fighting ground except what belongs there, the two blocks mirror each other by half a turn.
+- `check_world.py --fbx`: ground, a kerb stone, the block, both kinds of piece and a windbreak were read back. Size in centimetres, pivot, slot names, UVs and hull names are right. The fighting ground lies between 1.1 cm above and 2.3 cm below zero, cracks included.
+- Which way the faces look was worked out for all closed parts, because Unreal hides faces from behind and Blender does not. It found one fault, the seams of the burr, which is mended.
+
+## Known weaknesses
+
+- **The clay repeats every 5 metres.** The large modelled cracks and the macro texture hide it well from the player's height; from high above it can be seen.
+- **Where the ground mesh meets the flats** (about 13 m outside the kerb) the open cracks simply end in dust. It is out of reach and hardly seen from the yard.
+- **Range strips and dust skins lie only millimetres above uneven plates**, so single plate edges may poke through or flicker at a distance.
+- **The cloth is stiff:** it was hung once and does not move. Marker strips would gain most from a wind effect in the material.
+- **The buttes share five shapes**, turned and scaled. Someone who looks for it will find the same rock twice.
+- **The burrs in the baskets and on the bench are simplified** and look reddish without their glow.
+- **Wood on round poles is smooth close up:** knots and grain are drawn, only a few are modelled.
+- **The sky, the sun and the haze in the pictures are Blender's.** In Unreal they must be made by the level.
+- About 22 million triangles are placed in all. That is meant for Nanite; without it the props need simpler versions.
