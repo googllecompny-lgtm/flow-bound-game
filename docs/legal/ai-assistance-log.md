@@ -45,6 +45,10 @@ One row per shipped or shippable item, or per batch of files made the same way. 
 | 2026-12-25 | `SM_VFX_*` (17 meshes) | Claude (Anthropic), writing `Art/VFX/make_meshes.py` and `kit_meshes.py` | The owner / not yet reviewed by an artist | Computed from formulas. No model as input | No | Not yet |
 | 2026-12-25 | `SM_Arena_*` (10 meshes) and the layout `Arena_Greybox_01` | Claude (Anthropic), writing the scripts and data in `Art/Arena/` | The owner / not yet play-tested | Sized from the character's movement numbers. No existing arena as a model | No | Not yet |
 | 2026-12-25 | `SK_TestMannequin`, `A_TestMannequin_*` (one mesh, three clips) | Claude (Anthropic), writing `Art/Characters/charpipe/mannequin.py` | The owner / not yet reviewed by an animator | Built and keyed by code. No capture, no reference footage | No | No; test only |
+| 2026-12-26 | World of Larch: all `SM_`, `T_` and `MI_` files of `Art/Larch/World`, the layout `Yard_01.json` | Claude (Anthropic), writing the scripts in `Art/Larch/World` | The owner / not yet reviewed by an artist | Computed: noise, formulas and modelling by code with fixed seeds. No picture, scan or model as input | No | Meant for the game; not yet built |
+| 2026-12-26 | Fighters of Larch: `SK_Fighter_A`, `SK_Fighter_B`, their textures, all `A_Fighter_` clips | Claude (Anthropic), writing the scripts in `Art/Larch/Fighter` | The owner / not yet reviewed by an artist or animator | Body: the CC0 base mesh and shapes of MakeHuman (see [README](README.md)). Clothes, textures and movement: made by code. No capture, no reference footage | No | Meant for the game; not yet built |
+| 2026-12-26 | 17 sounds `S_` | Claude (Anthropic), writing `Art/Larch/Sound/make_sounds.py` | The owner / not yet heard by a person | Computed from noise and tones. No recording as input | No | Meant for the game; not yet built |
+| 2026-12-26 | Interface texts, names of moves and elements, code name in `Game/Larch` | Claude (Anthropic) | The owner / not yet confirmed | From the project's own design drafts | No | Meant for the game; the names need the owner's decision |
 
 ## What the team must record from now on
 

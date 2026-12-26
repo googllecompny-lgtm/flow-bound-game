@@ -22,7 +22,27 @@ Stop everything that is running. Then follow section 7 of docs/handoff/HOW-TO-WO
 Tell me in plain words where everything stands: what is finished and checked, what is half-finished, what is waiting for me, and what you would do next. Read docs/handoff/README.md and check it against the repository before you answer.
 ```
 
-## 4. Build again and try the bot (Windows PC)
+## 4. Start the real game for the first time (Windows PC)
+
+The next step of the whole project. It needs a Windows PC with Unreal Engine 5.9, Visual Studio with "Game development with C++", and Python 3.13. Without a session you can also run the one command yourself; it is in [Game/Larch/README.md](../../Game/Larch/README.md).
+
+```text
+Bring the game Larch to life in the real engine. Read docs/handoff/README.md, Game/Larch/README.md and docs/game/GAME.md. Run tools/larch/larch.ps1 art, build, import, test and smoke one after the other, and fix what is wrong until each passes. Then start it with "play", run "shots", and look at the pictures as an art director would: light, exposure, materials, the fighters, the marks, the interface at 3840 x 2160. Fix what is off, then compare the bot's behaviour with tools/larch/duel-bench/README.md. Do not commit any .uasset file. Update the notes and push after every step.
+```
+
+## 4b. The first build gave errors and there is no session on that PC
+
+```text
+I ran tools/larch/larch.ps1 <build | import | test | smoke> on my PC. Here is what it printed: <paste>. Fix it in Game/Larch or tools/larch, run tools/compile-check/check.sh --game and the other checks named in CLAUDE.md, update the notes and push.
+```
+
+## 4c. After playing
+
+```text
+I played Larch. What I noticed: <how it feels, what is unclear, what looks wrong, what broke>. Sort it into bugs, tuning and wishes, fix the bugs, change numbers in LarchMoves.csv or LarchBotLevels.csv where that is enough and check them with tools/larch/duel-bench, and tell me what you would do about the wishes. Update the notes and push.
+```
+
+## 4d. The spike's bot in the engine (only if the spike is still wanted)
 
 The bot was reviewed and corrected in a cloud session on 26 December 2026. The corrected code passes the compile check but has not been built or run in Unreal. This needs the Windows PC with Unreal Engine 5.9 and Visual Studio.
 
@@ -46,7 +66,9 @@ The review of the arena code and the bot is done. Use this again after the next 
 Run an independent logic review of the C++ under Spike/ArenaSpike/Source that changed since commit <commit>. Use docs/handoff/review-brief.md as the brief, give the reviewer the path of the engine source (an installed engine has it), and have it report only; it must not edit. Then fix what it confirms, build and test with tools/unreal/unreal.ps1 (on Linux: tools/compile-check/check.sh, and tools/bot-bench/bench.py table when the bot changed), update the notes and push.
 ```
 
-## 7. After the owner has chosen the identity
+## 7. Confirm or change the identity and the name
+
+Larch was started with option A ("three pieces") and the code name Larch as working choices. If both are fine, say only: "Option A and the name Larch are confirmed; record it." To change them:
 
 ```text
 I choose identity option <A with the changes | B | C> from docs/design/identity-options.md, and the code name <name>. Record both decisions in SESSION.md. Then: (1) have one agent that did not write the proposals review the chosen version for originality against existing games, with web search, the way docs/design/identity/review-originality.md did; (2) list what must change in docs/design/differentiation-sheet-DRAFT.md because of that review and make the changes, keeping it marked as a draft; (3) plan the short test of the option's core rule in the spike and show me the plan before building anything. Update the notes and push.
