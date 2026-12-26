@@ -198,7 +198,7 @@ def box(count, modes):
     return answer / (1 + (30 / f) ** 4)
 
 
-LUTE = ((104, 5, .7), (213, 6, .45), (287, 8, .55), (415, 9, .5), (640, 7, .4), (980, 6, .25))
+LUTE = ((104, 5, .7), (213, 6, .22), (287, 8, .55), (415, 9, .5), (640, 7, .4), (980, 6, .25))
 VIOL = ((92, 4, .7), (181, 5, .4), (262, 7, .6), (390, 7, .45), (575, 6, .35), (860, 5, .2))
 
 
@@ -366,7 +366,7 @@ def duel_low():
     air(s, BARS * BAR, 90, 500)
 
     for bar, note, bars, level in ((0, "D2", 4, 1), (0, "A2", 4, .5), (4, "D2", 4, 1), (4, "C3", 4, .32), (6, "A2", 2, .4), (8, "Bb1", 2, 1), (8, "F2", 2, .6),
-                                   (10, "C2", 2, 1), (10, "G2", 2, .6), (12, "G2", 2, .9), (12, "D3", 2, .35), (14, "A1", 2, 1), (14, "E3", 2, .3)):
+                                   (10, "C2", 2, 1), (10, "G2", 2, .42), (12, "G2", 2, .75), (12, "D3", 2, .35), (14, "A1", 2, 1), (14, "E3", 2, .3)):
         s.put("bow", bow(rng, pitch(note), bars * BAR + 1.0, 1.2, 1.4, 850), bar * BAR - .5, level, .3 if level < .7 else -.1, 0)
 
     # The pulse: the big drum on one and on four, as somebody circling shifts his weight. Around those
@@ -391,7 +391,7 @@ def duel_low():
 
     # The figure again, low and short of breath: two notes, three, moved with the bass, and left open.
     for bar, beat, note, force in ((2, 0, "D3", .6), (2, 1.5, "A3", .7), (5, 0, "D3", .55), (5, 1.5, "A3", .6), (6, 0, "E4", .7), (6, 3, "C4", .42),
-                                   (8, 0, "Bb2", .6), (9, 0, "F3", .6), (9, 1.5, "D4", .62), (10, 3, "G3", .5), (11, 0, "D4", .66), (11, 3, "C4", .45),
+                                   (8, 0, "Bb2", .6), (9, 0, "F3", .6), (9, 1.5, "D4", .62), (10, 3, "G3", .42), (11, 0, "D4", .66), (11, 3, "C4", .45),
                                    (12, 0, "G2", .6), (13, 0, "D3", .5), (13, 3, "G3", .45), (14, 0, "A2", .6), (14, 1.5, "E3", .62), (14, 3, "D4", .45)):
         s.put("string", string(rng, pitch(note), force, 3.4, .85), bar * BAR + beat * BEAT, 1, .12, .012)
 
@@ -457,8 +457,8 @@ def duel_high():
         s.put("bow", bow(rng, pitch(note), bars * BAR + 1.2, 1.8, 1.2, 1300, 2, BEAT / 4), bar * BAR - .4, 1, -.3, 0)
         s.put("bow", bow(rng, pitch(note) / 2, bars * BAR + 1.2, 1.8, 1.2, 900, 2, BEAT / 4), bar * BAR - .4, .7, .3, 0)
 
-    sound = s.mix({"hand": (0, .4, None, 5), "big": (-3.5, .35, None, 5.5), "string": (-3, .35, LUTE, 4), "iron": (-9, .5, None, 3), "bow": (-10, .5, VIOL, 1.5)}, 6.0)
-    return level_to(sound, -18, 10 ** (-5 / 20)), s
+    sound = s.mix({"hand": (0, .4, None, 5), "big": (-4.5, .35, None, 5.5), "string": (-3, .35, LUTE, 4), "iron": (-9, .5, None, 3), "bow": (-10, .5, VIOL, 1.5)}, 6.0)
+    return level_to(sound, -18, 10 ** (-4 / 20)), s
 
 
 def duel():

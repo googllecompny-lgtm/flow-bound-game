@@ -1,4 +1,4 @@
 ---,ReactionTime,AimErrorDegrees,TurnRateDegrees,ShotPause,DashInterval,ThrowChance,GuardChance,TrickChance,PreferredDistance,DistanceSlack
-Easy,0.6,4.2,170,1.0,12,0.35,0.25,0.25,1300,350
+Easy,0.8,5.5,150,1.5,14,0.3,0.2,0.2,1300,350
 Normal,0.36,2.1,300,0.45,7,0.45,0.55,0.55,1150,300
 Hard,0.22,0.9,520,0.15,4.5,0.55,0.85,0.9,1000,250

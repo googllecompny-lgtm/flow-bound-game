@@ -46,7 +46,19 @@ void ALarchPlayerController::BeginPlay()
 		{
 			Settings->ChooseForThisPC();
 		}
-		Settings->ApplySettings(true); // a size given on the command line wins over the saved one
+		int32 Asked = INDEX_NONE; // -LarchPreset=0 to 4: Low to Cinematic, for this run only
+		if (FParse::Value(FCommandLine::Get(), TEXT("LarchPreset="), Asked) && Asked >= 0 && Asked <= 4)
+		{
+			const ELarchPreset Saved = Settings->GetPreset();
+			Settings->ApplyPreset(static_cast<ELarchPreset>(Asked));
+			Settings->ApplyNonResolutionSettings();
+			Settings->ApplyResolutionSettings(true);
+			UE_LOG(LogLarch, Log, TEXT("Graphics: preset %d for this run, %d is saved."), Asked, static_cast<int32>(Saved));
+		}
+		else
+		{
+			Settings->ApplySettings(true); // a size given on the command line wins over the saved one
+		}
 	}
 	Hud = SNew(SLarchHud).Owner(this);
 	Viewport->AddViewportWidgetContent(Hud.ToSharedRef(), 0);

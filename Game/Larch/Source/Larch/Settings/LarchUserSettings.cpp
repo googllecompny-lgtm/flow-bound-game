@@ -52,7 +52,11 @@ void ULarchUserSettings::ChooseForThisPC()
 	// A short benchmark. 100 is about a GTX 1060 in the engine's own scale.
 	RunHardwareBenchmark(10, 1.f, 1.f);
 	const float Graphics = GetLastGPUBenchmarkResult();
-	ApplyPreset(Graphics <= 0.f ? ELarchPreset::Medium : Graphics < 130.f ? ELarchPreset::Low : Graphics < 260.f ? ELarchPreset::Medium : Graphics < 600.f ? ELarchPreset::High : ELarchPreset::Ultra);
+	// What is left of it for every 1920 x 1080 dots of the screen. Measured: an RTX 3050 laptop card scores 177 and
+	// draws High at 65 pictures a second at that size. The other limits are guesses around that.
+	const FIntPoint Size = GetScreenResolution();
+	const float Share = Graphics * (1920.f * 1080.f) / FMath::Max(static_cast<float>(Size.X) * Size.Y, 1.f);
+	ApplyPreset(Graphics <= 0.f ? ELarchPreset::Medium : Share < 110.f ? ELarchPreset::Low : Share < 165.f ? ELarchPreset::Medium : Share < 480.f ? ELarchPreset::High : ELarchPreset::Ultra);
 	bHasChosen = true;
 	UE_LOG(LogLarch, Log, TEXT("Graphics: benchmark %.0f, preset %d, %d x %d."), Graphics, static_cast<int32>(Preset), GetScreenResolution().X, GetScreenResolution().Y);
 }
