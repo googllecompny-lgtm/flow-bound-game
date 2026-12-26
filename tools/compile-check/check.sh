@@ -4,6 +4,7 @@
 #   tools/compile-check/check.sh                 check Spike/ArenaSpike as it is now
 #   tools/compile-check/check.sh --only Dash     only translation units whose path contains "Dash"
 #   tools/compile-check/check.sh --no-sync       check the scratch copy as it is (used to plant test errors)
+#   tools/compile-check/check.sh --game          check the game, Game/Larch, instead of the spike
 #   tools/compile-check/check.sh --project DIR   check another copy of the project folder
 #
 # What it does: copies the project into the scratch area, runs the engine's build tool so
@@ -25,8 +26,9 @@ while [ $# -gt 0 ]; do
 	case "$1" in
 		--only) ONLY="$2"; shift 2 ;;
 		--no-sync) SYNC=0; shift ;;
+		--game) NAME=Larch; PROJECT="$(cd "$HERE/../.." && pwd)/Game/$NAME"; LABEL="Game/$NAME"; shift ;;
 		--project) PROJECT="$(cd "$2" && pwd)"; LABEL="$2"; shift 2 ;;
-		-h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+		-h|--help) sed -n '2,14p' "$0"; exit 0 ;;
 		*) echo "unknown option: $1" >&2; exit 2 ;;
 	esac
 done
@@ -36,8 +38,8 @@ die() { printf '[check] ERROR: %s\n' "$*" >&2; exit 2; }
 
 [ -f "$UE_CHECK_UBT" ] || die "the engine's build tool is not built yet: run tools/compile-check/setup.sh"
 WORK="$UE_CHECK_SCRATCH/work/$NAME"
-OUT="$UE_CHECK_SCRATCH/out"
-DIAG="$UE_CHECK_SCRATCH/diag"
+OUT="$UE_CHECK_SCRATCH/out/$NAME"
+DIAG="$UE_CHECK_SCRATCH/diag/$NAME"
 LOGS="$UE_CHECK_SCRATCH/logs"
 mkdir -p "$WORK" "$OUT" "$LOGS"
 rm -rf "$DIAG"; mkdir -p "$DIAG"
