@@ -18,7 +18,7 @@ ALarchSky::ALarchSky()
 	Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
 	Sun->SetupAttachment(GetRootComponent());
 	Sun->SetMobility(EComponentMobility::Movable);
-	Sun->SetRelativeRotation(FRotator(-17.f, 68.f, 0.f));
+	Sun->SetRelativeRotation(FRotator(-10.f, -118.f, 0.f)); // the art is made for this sun: 10 degrees high, seen towards yaw 62
 	Sun->Intensity = 11.f;
 	Sun->bUseTemperature = true;
 	Sun->Temperature = 5200.f;

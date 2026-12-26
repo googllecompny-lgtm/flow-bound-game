@@ -47,6 +47,14 @@ void ALarchPlayerController::BeginPlay()
 	Viewport->AddViewportWidgetContent(Menu.ToSharedRef(), 10);
 	SetMenuInput(false);
 	bTakesShots = FParse::Param(FCommandLine::Get(), TEXT("LarchShots"));
+	FParse::Value(FCommandLine::Get(), TEXT("LarchShotCount="), ShotsWanted);
+	FParse::Value(FCommandLine::Get(), TEXT("LarchShotEvery="), ShotEvery);
+#if !UE_BUILD_SHIPPING
+	if (FParse::Param(FCommandLine::Get(), TEXT("LarchPilot")))
+	{
+		Pilot = MakeUnique<FLarchPilot>();
+	}
+#endif
 	if (USoundBase* Wind = LarchAssets::Sound(TEXT("S_Wind")))
 	{
 		UGameplayStatics::PlaySound2D(this, Wind, 0.45f); // the file is marked as a loop when it is imported
@@ -108,10 +116,21 @@ void ALarchPlayerController::PlayerTick(float DeltaTime)
 		}
 	}
 	LastCount = Count;
-	if (bTakesShots && ShownPhase == ELarchPhase::Fighting)
+	if (bTakesShots)
 	{
-		TakeShots(GetWorld()->GetTimeSeconds() - PhaseSince);
+		TakeShots(DeltaTime);
 	}
+#if !UE_BUILD_SHIPPING
+	if (Pilot)
+	{
+		Pilot->Tick(*this, ShownPhase == ELarchPhase::Fighting && !bMenuOpen, DeltaTime);
+		if (bResultShown && !bPilotAsked)
+		{
+			AskForRematch(); // a pilot never has enough
+		}
+		bPilotAsked = bResultShown;
+	}
+#endif
 	if (ShownPhase == ELarchPhase::MatchOver && !bResultShown && GetWorld()->GetTimeSeconds() - PhaseSince > 2.4f)
 	{
 		bResultShown = true;
@@ -119,17 +138,23 @@ void ALarchPlayerController::PlayerTick(float DeltaTime)
 	}
 }
 
-void ALarchPlayerController::TakeShots(float SecondsFighting)
+void ALarchPlayerController::TakeShots(float DeltaTime)
 {
-	static constexpr float When[] = { 1.5f, 4.f, 7.f, 11.f };
-	if (ShotsTaken < UE_ARRAY_COUNT(When) && SecondsFighting >= When[ShotsTaken])
+	// Not while the first shaders are still being made: those pictures would be grey.
+	ShotWait -= DeltaTime;
+	if (ShotWait > 0.f)
 	{
-		// Every other picture shows the interface as well.
-		const FString Name = FPaths::ProjectSavedDir() / FString::Printf(TEXT("LarchShots/%s_%d.png"), *FDateTime::Now().ToString(), ShotsTaken + 1);
-		FScreenshotRequest::RequestScreenshot(Name, ShotsTaken % 2 == 1, false);
+		return;
+	}
+	ShotWait = ShotEvery;
+	if (ShotsTaken < ShotsWanted)
+	{
+		// Every other picture shows the interface as well. In the menu all of them do.
+		const FString Name = FPaths::ProjectSavedDir() / FString::Printf(TEXT("LarchShots/%s_%02d.png"), *FDateTime::Now().ToString(), ShotsTaken + 1);
+		FScreenshotRequest::RequestScreenshot(Name, ShotsTaken % 2 == 0 || ShownPhase == ELarchPhase::Menu, false);
 		++ShotsTaken;
 	}
-	else if (ShotsTaken == UE_ARRAY_COUNT(When) && SecondsFighting > When[ShotsTaken - 1] + 3.f)
+	else
 	{
 		QuitGame();
 	}
@@ -166,6 +191,7 @@ void ALarchPlayerController::CloseMenu()
 {
 	if (Menu.IsValid() && ShownPhase != ELarchPhase::Menu)
 	{
+		SetPause(false);
 		Menu->SetVisibility(EVisibility::Collapsed);
 		SetMenuInput(false);
 	}
@@ -183,7 +209,11 @@ void ALarchPlayerController::TogglePause()
 	}
 	else
 	{
-		OpenMenu(SLarchMenu::PagePause); // a duel does not stop for it
+		OpenMenu(SLarchMenu::PagePause);
+		if (GetNetMode() == NM_Standalone)
+		{
+			SetPause(true); // against the bot the duel waits; against a player it cannot
+		}
 	}
 }
 

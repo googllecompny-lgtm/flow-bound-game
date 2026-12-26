@@ -80,6 +80,10 @@ def main():
                     with open(log, encoding="utf-8", errors="replace") as text:
                         print("".join(text.readlines()[-25:]))
                     sys.exit("build_art: %s ended with code %s. Everything it said: %s" % (command[0], code, log))
+        # Read again first: another build_art for another part may have finished meanwhile.
+        if os.path.exists(STAMPS):
+            with open(STAMPS, encoding="utf-8") as handle:
+                stamps = json.load(handle)
         stamps[name] = mark
         with open(STAMPS, "w", encoding="utf-8") as handle:
             json.dump(stamps, handle, indent=1)

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "Match/LarchPilot.h"
 #include "LarchTypes.h"
 #include "LarchPlayerController.generated.h"
 
@@ -58,8 +59,19 @@ private:
 	bool bFirstLook = true;
 	int32 LastCount = 0;
 
-	/** With -LarchShots on the command line: saves four pictures of a match and closes (tools/larch/larch.ps1 shots). */
-	void TakeShots(float SecondsFighting);
+	/**
+	 * With -LarchShots on the command line: saves pictures of a match and closes (tools/larch/larch.ps1 shots).
+	 * -LarchShotCount= and -LarchShotEvery= (seconds) set how many and how often.
+	 */
+	void TakeShots(float DeltaTime);
 	bool bTakesShots = false;
+	int32 ShotsWanted = 8;
+	float ShotEvery = 1.5f;
+	float ShotWait = 1.5f;
 	int32 ShotsTaken = 0;
+#if !UE_BUILD_SHIPPING
+	/** With -LarchPilot: plays without a person, for tests. */
+	TUniquePtr<FLarchPilot> Pilot;
+	bool bPilotAsked = false;
+#endif
 };

@@ -351,7 +351,7 @@ TSharedRef<SWidget> SLarchMenu::MakeHowTo()
 
 TSharedRef<SWidget> SLarchMenu::MakePause()
 {
-	return MakePage(LOCTEXT("PauseTitle", "PAUSE"), LOCTEXT("PauseLine", "The duel goes on meanwhile."), [this](SVerticalBox& Box)
+	return MakePage(LOCTEXT("PauseTitle", "PAUSE"), LOCTEXT("PauseLine", "Against the bot the duel waits for you. Against a player it goes on."), [this](SVerticalBox& Box)
 	{
 		AddButton(Box, LOCTEXT("Resume", "Go on"), [this]() { if (Owner.IsValid()) { Owner->CloseMenu(); } }, true);
 		AddButton(Box, LOCTEXT("HowTo", "How to play"), [this]() { Go(PageHowTo); });

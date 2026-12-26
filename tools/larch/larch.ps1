@@ -5,14 +5,17 @@ Everything for the game Larch on a Windows PC, one word per job.
   powershell -ExecutionPolicy Bypass -File tools\larch\larch.ps1 play     start the game
 
   art      make the models, textures, animations and sounds with Blender's Python module
-           (needs Python 3.13; the first time it sets up its own folder %LOCALAPPDATA%\LarchTools)
+           (needs Python 3.13; the first time it sets up its own folder %LOCALAPPDATA%\LarchTools,
+           unless the project has a folder .venv\larch with that Python)
   build    compile the game (needs Visual Studio with the workload "Game development with C++")
   import   bring the art into the project and check every file
   test     run the game's automatic tests
-  smoke    play a match for -Seconds with no window and report every error line
+  smoke    play a match for -Seconds with no window and report every error line. An autopilot presses
+           the player's keys, so both fighters fight
   all      art, build, import, test, smoke
   play     start the game in a window; add -Width 3840 -Height 2160 for 4K, -Fullscreen for full screen
-  shots    start a match and save four pictures at -Width x -Height (default 3840 x 2160)
+  shots    play a match without a person and save -Count pictures at -Width x -Height (default 3840 x 2160);
+           with -Options "?Menu=1" pictures of the main menu
   package  make a version that runs without Unreal, in Game\Larch\Saved\Package
 
 The engine is looked for in this order: -Engine, the variable UE_ROOT, the Epic launcher's record,
@@ -25,6 +28,9 @@ param(
 	# Start straight into a match, for example -Options "?Play=1?Opponent=Bot?BotLevel=Hard". Without it: the main menu.
 	[string]$Options = '',
 	[int]$Seconds = 60,
+	# For "shots": how many pictures, and the seconds between two of them.
+	[int]$Count = 8,
+	[double]$Every = 1.5,
 	[int]$Width = 0,
 	[int]$Height = 0,
 	[switch]$Fullscreen,
@@ -82,6 +88,9 @@ function Invoke-Limited([string]$File, [string]$Arguments, [int]$Limit) {
 
 function Get-ArtPython {
 	if ($script:Python) { return $script:Python }
+	# A folder of the project wins: .venv\larch, which Git ignores.
+	$exe = Join-Path $Root '.venv\larch\Scripts\python.exe'
+	if (Test-Path $exe) { return $exe }
 	$home2 = Join-Path $env:LOCALAPPDATA 'LarchTools'
 	$exe = Join-Path $home2 'Scripts\python.exe'
 	if (-not (Test-Path $exe)) {
@@ -118,7 +127,10 @@ function Invoke-Build {
 
 function Invoke-Import {
 	Find-Engine
-	$python = if ($Python) { $Python } elseif (Test-Path "$env:LOCALAPPDATA\LarchTools\Scripts\python.exe") { "$env:LOCALAPPDATA\LarchTools\Scripts\python.exe" } else { 'python' }
+	$python = if ($Python) { $Python } else {
+		@((Join-Path $Root '.venv\larch\Scripts\python.exe'), "$env:LOCALAPPDATA\LarchTools\Scripts\python.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+	}
+	if (-not $python) { $python = 'python' }
 	$arguments = @((Join-Path $Root 'tools\larch\import_larch.py'), '--engine', $Engine)
 	if ($Force) { $arguments += '--force' }
 	& $python @arguments | Out-Host
@@ -147,7 +159,7 @@ function Invoke-Smoke {
 	Find-Engine
 	$log = Join-Path $LogDir 'smoke.log'
 	$match = if ($Options) { $Options } else { '?Play=1?Opponent=Bot?BotLevel=Hard' }
-	$code = Invoke-Limited (Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe') "`"$Project`" `"$Map$match`" -game -unattended -nullrhi -nosound -nosplash -nopause -stdout -abslog=`"$log`"" $Seconds
+	$code = Invoke-Limited (Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe') "`"$Project`" `"$Map$match`" -game -unattended -nullrhi -nosound -nosplash -nopause -stdout -LarchPilot -abslog=`"$log`"" $Seconds
 	$bad = Show-Trouble $log
 	Write-Host "smoke: ended with '$code' after $(Get-Seconds) s, $bad crash or ensure lines, whole log in $log"
 	return ($bad -eq 0 -and $code -eq 'time limit')
@@ -193,7 +205,7 @@ switch ($Action) {
 		New-Item -ItemType Directory -Force $folder | Out-Null
 		$before = @(Get-ChildItem $folder -Filter *.png).Count
 		$match = if ($Options) { $Options } else { '?Play=1?Opponent=Bot?BotLevel=Normal' }
-		$code = Invoke-Limited (Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor.exe') "`"$Project`" `"$Map$match`" -game -LarchShots $(Get-Window 3840 2160) -abslog=`"$log`"" 1800
+		$code = Invoke-Limited (Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor.exe') "`"$Project`" `"$Map$match`" -game -LarchShots -LarchShotCount=$Count -LarchShotEvery=$Every $(if ($Options -notmatch 'Menu') { '-LarchPilot' }) $(Get-Window 3840 2160) -abslog=`"$log`"" 1800
 		$made = @(Get-ChildItem $folder -Filter *.png).Count - $before
 		Write-Host "shots: $made pictures in $folder, exit code $code, $(Get-Seconds) s"
 		$ok = $made -gt 0
