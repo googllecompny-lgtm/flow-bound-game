@@ -151,7 +151,7 @@ void ALarchPlayerController::PlayerTick(float DeltaTime)
 #if !UE_BUILD_SHIPPING
 	if (Pilot)
 	{
-		Pilot->Tick(*this, ShownPhase == ELarchPhase::Fighting && !bMenuOpen, DeltaTime);
+		Pilot->Tick(*this, ShownPhase == ELarchPhase::Fighting && !bMenuOpen, Lesson ? Lesson->GetStep() : -1, DeltaTime);
 		if (bResultShown && !bPilotAsked)
 		{
 			AskForRematch(); // a pilot never has enough

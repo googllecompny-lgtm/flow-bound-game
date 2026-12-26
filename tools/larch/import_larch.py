@@ -451,14 +451,19 @@ def make_masters():
     g.use_for(usage.MATUSAGE_INSTANCED_STATIC_MESHES)
     g.finish()
 
-    # Marks: flat and bright, with a dark edge so that they read on pale clay and on dark cloth alike.
+    # Marks: a bright edge and a thin body one can see through, so that a line does not hide the fighter behind it.
+    # Fades away close to the camera. A dark rim makes it read on pale clay and on dark cloth alike.
     g = Graph("M_Larch_Mark")
-    g.set(shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True)
+    g.set(shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=False)
     centred = g.one(unreal.MaterialExpressionAbs, g.minus(g.uv(), 0.5))
-    edge = g.saturate(g.times(g.minus(g.two(unreal.MaterialExpressionMax, g.pick(centred, "r"), g.pick(centred, "g")), 0.44), 40))
+    reach = g.two(unreal.MaterialExpressionMax, g.pick(centred, "r"), g.pick(centred, "g"))
+    rim = g.saturate(g.times(g.minus(reach, 0.47), 60))
+    line = g.saturate(g.times(g.minus(reach, 0.36), 14))
     strength = g.number("Glow", 1)
-    body = g.plus(g.times((g.colour("Color", 0.66, 0.06, 0.004), "RGB"), 2.2), g.times((g.colour("GlowColor", 1, 0.45, 0.12), "RGB"), g.times(strength, 0.9)))
-    g.out(g.times(body, g.mix(1.0, 0.06, edge)), prop.MP_EMISSIVE_COLOR)
+    body = g.plus(g.times((g.colour("Color", 0.66, 0.06, 0.004), "RGB"), 1.5), g.times((g.colour("GlowColor", 1, 0.45, 0.12), "RGB"), g.times(strength, 0.8)))
+    g.out(g.times(body, g.mix(1.0, 0.05, rim)), prop.MP_EMISSIVE_COLOR)
+    near = g.saturate(g.times(g.minus(g.node(unreal.MaterialExpressionPixelDepth), 140.0), 0.006))
+    g.out(g.times(g.mix(g.number("Body", 0.34), 0.95, line), near), prop.MP_OPACITY)
     g.use_for(usage.MATUSAGE_INSTANCED_STATIC_MESHES)
     g.finish()
 

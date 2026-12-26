@@ -66,6 +66,14 @@ void ULarchUserSettings::ApplyNonResolutionSettings()
 		Audio->SetTransientPrimaryVolume(FMath::Clamp(MasterVolume, 0.f, 1.f));
 	}
 	FApp::SetUnfocusedVolumeMultiplier(0.f);
+
+	// Temporal Super Resolution makes the sharpest picture, but on a small card it alone costs a third of the time
+	// for one (5.3 ms on an RTX 3050 laptop at 1920 x 1080). Low and Medium use the older, cheap way.
+	static IConsoleVariable* Smoothing = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod"));
+	if (Smoothing)
+	{
+		Smoothing->Set(Preset <= ELarchPreset::Medium ? 2 : 4, ECVF_SetByCode);
+	}
 }
 
 float ULarchUserSettings::GetLookSpeed()

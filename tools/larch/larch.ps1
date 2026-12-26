@@ -31,6 +31,8 @@ param(
 	# For "shots": how many pictures, and the seconds between two of them.
 	[int]$Count = 8,
 	[double]$Every = 1.5,
+	# For "shots": more words for the game's command line, for example -Extra "-LarchProfile".
+	[string]$Extra = '',
 	[int]$Width = 0,
 	[int]$Height = 0,
 	[switch]$Fullscreen,
@@ -207,7 +209,7 @@ switch ($Action) {
 		New-Item -ItemType Directory -Force $folder | Out-Null
 		$before = @(Get-ChildItem $folder -Filter *.png).Count
 		$match = if ($Options) { $Options } else { '?Play=1?Opponent=Bot?BotLevel=Normal' }
-		$code = Invoke-Limited (Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor.exe') "`"$Project`" `"$Map$match`" -game -LarchShots -LarchShotCount=$Count -LarchShotEvery=$Every $(if ($Options -notmatch 'Menu') { '-LarchPilot' }) $(if (-not $Window) { '-RenderOffscreen' }) $(Get-Window 3840 2160) -abslog=`"$log`"" 1800
+		$code = Invoke-Limited (Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor.exe') "`"$Project`" `"$Map$match`" -game -LarchShots -LarchShotCount=$Count -LarchShotEvery=$Every $(if ($Options -notmatch 'Menu') { '-LarchPilot' }) $(if (-not $Window) { '-RenderOffscreen' }) $(Get-Window 3840 2160) $Extra -abslog=`"$log`"" 1800
 		$made = @(Get-ChildItem $folder -Filter *.png).Count - $before
 		Write-Host "shots: $made pictures in $folder, exit code $code, $(Get-Seconds) s"
 		$ok = $made -gt 0

@@ -33,7 +33,7 @@ namespace
 			{ LOCTEXT("K4", "E"), LOCTEXT("G4", "Throw a piece, then go to it."), LOCTEXT("W4", "You fly to the piece and pick it up. Good for getting close, or away."), 1 },
 			{ LOCTEXT("K5", "R"), LOCTEXT("G5", "One piece on the ground: strike the point."), LOCTEXT("W5", "The circle round the piece bursts. The dashed marks show where, a moment before."), 1 },
 			{ LOCTEXT("K6", "R"), LOCTEXT("G6", "Two pieces, some steps apart: draw the line."), LOCTEXT("W6", "It stands for a few seconds and hurts whoever crosses it."), 1 },
-			{ LOCTEXT("K7", "R"), LOCTEXT("G7", "Three pieces round the dummy: close the triangle."), LOCTEXT("W7", "The strongest move there is. In a duel the small triangle below must fill up first."), 1 },
+			{ LOCTEXT("K7", "R"), LOCTEXT("G7", "Three pieces round the dummy: close the triangle."), LOCTEXT("W7", "Six metres or more between them. Too close? Hold Q and start over. In a duel the small triangle at the bottom must fill up first."), 1 },
 			{ LOCTEXT("K8", "SHIFT"), LOCTEXT("G8", "Dash twice."), LOCTEXT("W8", "Nothing hits you while you dash. You have two; they come back by themselves."), 2 },
 			{ LOCTEXT("K9", "CTRL or F"), LOCTEXT("G9", "Hold your guard for a second."), LOCTEXT("W9", "It holds as long as a piece is in your hand. Three thrown pieces mean no guard at all."), 1 } };
 		static_assert(UE_ARRAY_COUNT(Steps) == Count_, "One line for every step");

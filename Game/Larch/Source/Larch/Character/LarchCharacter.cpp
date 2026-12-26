@@ -52,6 +52,7 @@ ALarchCharacter::ALarchCharacter(const FObjectInitializer& ObjectInitializer)
 
 	// The mesh faces +Y in its own space, feet at the bottom of the capsule.
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetMesh()->SetLightingChannels(true, true, false); // the second is the soft light beside the camera (World/LarchSky)
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0.0, 0.0, -LarchNumbers::CapsuleHalfHeight), FRotator(0.f, -90.f, 0.f));
 	GetMesh()->SetAnimationMode(EAnimationMode::AnimationCustomMode);
 	GetMesh()->bEnableUpdateRateOptimizations = false;

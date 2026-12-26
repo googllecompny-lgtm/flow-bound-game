@@ -6,6 +6,8 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "Larch.h"
 #include "LarchTypes.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -23,6 +25,7 @@
 void FLarchYardLayout::SetDefaults()
 {
 	Half = FVector2D(1800.0, 1300.0);
+	CornerCut = 0.0;
 	Spawns[0] = FTransform(FRotator(0.f, 0.f, 0.f), FVector(-1300.0, 0.0, 0.0));
 	Spawns[1] = FTransform(FRotator(0.f, 180.f, 0.f), FVector(1300.0, 0.0, 0.0));
 	Placements.Reset();
@@ -72,6 +75,7 @@ bool FLarchYardLayout::Parse(const FString& JsonText, FString& OutProblem)
 
 	Half.X = FMath::Clamp(Number(*Root, TEXT("HalfX"), Half.X), 600.0, 10000.0);
 	Half.Y = FMath::Clamp(Number(*Root, TEXT("HalfY"), Half.Y), 600.0, 10000.0);
+	CornerCut = FMath::Clamp(Number(*Root, TEXT("CornerCut"), 0.0), 0.0, Half.GetMin());
 	const TArray<TSharedPtr<FJsonValue>>* Rows = nullptr;
 	if (Root->TryGetArrayField(TEXT("Spawns"), Rows) && Rows->Num() >= 2)
 	{
@@ -120,7 +124,7 @@ bool FLarchYardLayout::Parse(const FString& JsonText, FString& OutProblem)
 
 ALarchYard::ALarchYard()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
 	bReplicates = true;
 	bAlwaysRelevant = true;
 	NetDormancy = DORM_DormantAll;
@@ -142,7 +146,7 @@ ALarchYard::ALarchYard()
 	Floor = MakeBox(TEXT("Floor"));
 	Floor->InitBoxExtent(FVector(20000.0, 20000.0, 100.0));
 	SetRootComponent(Floor);
-	for (int32 Index = 0; Index < 4; ++Index)
+	for (int32 Index = 0; Index < 8; ++Index) // four sides, four cut corners
 	{
 		UBoxComponent* Wall = MakeBox(*FString::Printf(TEXT("Wall%d"), Index));
 		Wall->SetupAttachment(Floor);
@@ -217,10 +221,21 @@ void ALarchYard::PlaceBoxes()
 	SetBox(Walls[2], FVector(0.0, Half.Y + Thick, High), FRotator::ZeroRotator, FVector(Half.X + 2.0 * Thick, Thick, High));
 	SetBox(Walls[3], FVector(0.0, -Half.Y - Thick, High), FRotator::ZeroRotator, FVector(Half.X + 2.0 * Thick, Thick, High));
 
+	for (int32 Corner = 0; Corner < 4; ++Corner)
+	{
+		// The middle of the cut edge, and from there outwards.
+		const FVector Sign(Corner & 1 ? 1.0 : -1.0, Corner & 2 ? 1.0 : -1.0, 0.0);
+		const FVector Out = Sign.GetSafeNormal();
+		const FVector Edge(Sign.X * (Half.X - Layout.CornerCut * 0.5), Sign.Y * (Half.Y - Layout.CornerCut * 0.5), High);
+		SetBox(Walls[4 + Corner], Edge + Out * Thick, Out.Rotation(), FVector(Thick, Layout.CornerCut * UE_INV_SQRT_2 + Thick, High));
+	}
+
 	int32 Used = 0;
 	for (const FLarchPlacement& One : Layout.Placements)
 	{
-		if (Used < Blocks.Num() && One.bPlay && One.bBlocks && One.Size.GetMin() > 1.0)
+		// Only what is made to stand on or hide behind. The ground itself is the floor's box, and the kerb lies behind the walls.
+		const bool bIsBlock = One.bPlay && One.bBlocks && One.Size.Z > 60.0 && One.Size.X < 1000.0 && One.Size.Y < 1000.0;
+		if (Used < Blocks.Num() && bIsBlock)
 		{
 			const FVector Extent = One.Size * One.Place.GetScale3D() * 0.5;
 			SetBox(Blocks[Used], One.Place.GetLocation() + FVector(0.0, 0.0, Extent.Z), One.Place.Rotator(), Extent);
@@ -275,8 +290,13 @@ void ALarchYard::BuildLook()
 	{
 		if (UStaticMesh* Mesh = LarchAssets::WorldMesh(One.Mesh))
 		{
-			FindInstances(Mesh, One.bFar)->AddInstance(One.Place, true);
+			UInstancedStaticMeshComponent* Group = FindInstances(Mesh, One.bFar);
+			const int32 Index = Group->AddInstance(One.Place, true);
 			++Shown;
+			if (!One.bFar && !One.bPlay && One.Size.Z * One.Place.GetScale3D().Z > 50.0)
+			{
+				Beside.Add({ Group, Index, One.Place, static_cast<float>(One.Size.Size2D() * 0.5 * One.Place.GetScale3D().X), false });
+			}
 		}
 		else
 		{
@@ -287,6 +307,38 @@ void ALarchYard::BuildLook()
 	if (Missing.Contains(TEXT("SM_Yard_Ground")) || Shown == 0)
 	{
 		BuildStandIns();
+	}
+}
+
+void ALarchYard::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	const APlayerController* Player = GetNetMode() != NM_DedicatedServer ? GetWorld()->GetFirstPlayerController() : nullptr;
+	const APawn* Fighter = Player ? Player->GetPawn() : nullptr;
+	if (!Fighter || !Player->PlayerCameraManager)
+	{
+		return;
+	}
+	// Whoever stands with the back to the edge has the camera outside the yard, among posts and canvas.
+	// What stands between the camera and the fighter goes away for as long as it does.
+	const FVector Eye = Player->PlayerCameraManager->GetCameraLocation();
+	const FVector2D From(Eye), To(Fighter->GetActorLocation());
+	const bool bOutside = FMath::Abs(Eye.X) > Layout.Half.X - 60.0 || FMath::Abs(Eye.Y) > Layout.Half.Y - 60.0
+		|| FMath::Abs(Eye.X) + FMath::Abs(Eye.Y) > Layout.Half.X + Layout.Half.Y - Layout.CornerCut - 80.0;
+	for (FBeside& One : Beside)
+	{
+		const FVector2D Place(One.Place.GetLocation());
+		const bool bHide = bOutside && FVector2D::Distance(FMath::ClosestPointOnSegment2D(Place, From, To), Place) < One.Reach + 45.0;
+		if (bHide != One.bHidden && One.Instances.IsValid())
+		{
+			One.bHidden = bHide;
+			FTransform Shown = One.Place;
+			if (bHide)
+			{
+				Shown.SetScale3D(FVector(0.001));
+			}
+			One.Instances->UpdateInstanceTransform(One.Index, Shown, true, true, true);
+		}
 	}
 }
 

@@ -6,11 +6,15 @@
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/VolumetricCloudComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInterface.h"
+#include "Scalability.h"
 
 ALarchSky::ALarchSky()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostUpdateWork; // after the camera has moved
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 
 	// The sun stands low and to the side, so that every crack in the ground and every fold has a shadow,
@@ -19,7 +23,7 @@ ALarchSky::ALarchSky()
 	Sun->SetupAttachment(GetRootComponent());
 	Sun->SetMobility(EComponentMobility::Movable);
 	Sun->SetRelativeRotation(FRotator(-10.f, -118.f, 0.f)); // the art is made for this sun: 10 degrees high, seen towards yaw 62
-	Sun->Intensity = 11.f;
+	Sun->Intensity = 13.f;
 	Sun->bUseTemperature = true;
 	Sun->Temperature = 5200.f;
 	Sun->LightSourceAngle = 0.8f;
@@ -31,6 +35,21 @@ ALarchSky::ALarchSky()
 	Sun->BloomScale = 0.12f;
 	Sun->VolumetricScatteringIntensity = 1.6f;
 
+	Fill = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Fill"));
+	Fill->SetupAttachment(GetRootComponent());
+	Fill->SetMobility(EComponentMobility::Movable);
+	Fill->SetUsingAbsoluteRotation(true);
+	Fill->Intensity = 3.2f;
+	Fill->bUseTemperature = true;
+	Fill->Temperature = 7200.f;
+	Fill->SetCastShadows(false);
+	Fill->bAtmosphereSunLight = false;
+	Fill->ForwardShadingPriority = -1;
+	Fill->VolumetricScatteringIntensity = 0.f;
+	Fill->IndirectLightingIntensity = 0.f;
+	Fill->LightingChannels.bChannel0 = false;
+	Fill->LightingChannels.bChannel1 = true;
+
 	Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Atmosphere"));
 	Atmosphere->SetupAttachment(GetRootComponent());
 
@@ -38,7 +57,7 @@ ALarchSky::ALarchSky()
 	SkyLight->SetupAttachment(GetRootComponent());
 	SkyLight->SetMobility(EComponentMobility::Movable);
 	SkyLight->bRealTimeCapture = true;
-	SkyLight->Intensity = 1.1f;
+	SkyLight->Intensity = 1.5f;
 
 	Dust = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Dust"));
 	Dust->SetupAttachment(GetRootComponent());
@@ -78,6 +97,28 @@ ALarchSky::ALarchSky()
 	Look.AmbientOcclusionIntensity = 0.6f;
 	Look.bOverride_Sharpen = true;
 	Look.Sharpen = 0.35f;
+}
+
+void ALarchSky::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	// The clouds were the dearest thing in the picture: 6.7 of 15 ms on an RTX 3050 laptop. A third of the steps through
+	// them looks nearly the same from the ground.
+	const int32 Quality = Scalability::GetQualityLevels().EffectsQuality;
+	if (Quality != CloudQuality)
+	{
+		CloudQuality = Quality;
+		const float Steps = Quality >= 3 ? 1.f : Quality == 2 ? 0.6f : 0.3f;
+		Clouds->SetViewSampleCountScale(Steps);
+		Clouds->SetReflectionViewSampleCountScale(Steps * 0.5f);
+	}
+
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (Player && Player->PlayerCameraManager)
+	{
+		// From over the camera's left shoulder.
+		Fill->SetWorldRotation(FRotator(-24.f, Player->PlayerCameraManager->GetCameraRotation().Yaw + 32.f, 0.f));
+	}
 }
 
 void ALarchSky::BeginPlay()

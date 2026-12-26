@@ -24,7 +24,8 @@ public class Larch : ModuleRules
 			"Slate",      // the interface is written in code
 			"SlateCore",
 			"ApplicationCore",
-			"RHI"         // how long the graphics card takes, for the log of a test run
+			"RenderCore", // how long drawing takes, for the log of a test run
+			"RHI"         // and the graphics card
 		});
 
 		// Lets every file include headers by their path from the module root,

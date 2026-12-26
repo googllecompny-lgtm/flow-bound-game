@@ -19,6 +19,7 @@ All of it is centred on D, the note of the drawn cord in S_Line.
 A loop is written on a circle: whatever sounds past the end is added to the beginning, the room too.
 """
 import argparse
+import functools
 import os
 import sys
 import wave
@@ -78,29 +79,32 @@ def bow(rng, frequency, length, attack=2.5, release=3.0, dark=900.0, players=2, 
     which is enough for it, and then filled in."""
     count = int(RATE * length / 3)
     t = np.arange(count) * 3 / RATE
+    slow = np.linspace(0, length, int(length * 200))        # the hand is worked out 200 times a second
 
     def drift(every, size):
         points = max(4, int(length / every) + 3)
-        return np.interp(t, np.linspace(0, length, points), rng.standard_normal(points)) * size
+        return np.interp(slow, np.linspace(0, length, points), rng.standard_normal(points)) * size
 
-    swell = np.sin(np.pi / 2 * np.clip(t / attack, 0, 1)) ** 2 * np.sin(np.pi / 2 * np.clip((length - t) / release, 0, 1)) ** 2
+    swell = np.sin(np.pi / 2 * np.clip(slow / attack, 0, 1)) ** 2 * np.sin(np.pi / 2 * np.clip((length - slow) / release, 0, 1)) ** 2
     pressure = np.clip(swell * (1 + drift(.7, .10)), 0, 1.4)
     if tremble:
-        pressure *= .62 + .38 * np.abs(np.sin(np.pi * t / tremble + drift(.5, .12))) ** .8
-    total = np.zeros(count)
-    for _ in range(players):
-        cents = rng.uniform(-3.5, 3.5) + drift(.9, 2.0)
-        step = np.exp(2j * np.pi * (np.cumsum(frequency * 2 ** (cents / 1200)) * 3 / RATE + rng.random()))
-        turn = step.copy()
+        pressure *= .62 + .38 * np.abs(np.sin(np.pi * slow / tremble + drift(.5, .12))) ** .8
+    total = np.zeros(count, dtype=np.float32)
+    for player in range(players):
+        weight = .55 ** player                              # unequal, so that two never silence each other
+        cents = np.interp(t, slow, rng.uniform(-3.5, 3.5) + drift(.9, 2.0))
+        turn = 2 * np.pi * (np.cumsum(frequency * 2 ** (cents / 1200)) * 3 / RATE + rng.random())
+        partial, before, twice = np.sin(turn).astype(np.float32), np.zeros(count, np.float32), (2 * np.cos(turn)).astype(np.float32)
         for n in range(1, 41):
             hertz = n * frequency
             if hertz > 5000:
                 break
-            colour = np.exp(-hertz / (dark * (.55 + .75 * pressure)))
-            total += turn.imag / n ** .75 * colour * (1 + drift(.45, .22))
-            turn *= step
+            colour = np.exp(-hertz / (dark * (.55 + .75 * pressure))) / n ** .75 * (1 + drift(.45, .22)) * pressure
+            total += weight * partial * np.interp(t, slow, colour).astype(np.float32)
+            partial, before = twice * partial - before, partial
     total /= np.abs(total).max() + 1e-9
-    tone, press = (np.fft.irfft(np.fft.rfft(part), count * 3) * 3 for part in (total * pressure, pressure ** 2))
+    tone = np.fft.irfft(np.fft.rfft(total), count * 3) * 3
+    press = np.interp(np.arange(count * 3) / RATE, slow, pressure ** 2)
     hair = noise(rng, count * 3 / RATE + .001, 350, 3000, -.5)[:count * 3]
     return (tone + .06 * hair * press).astype(np.float32)
 
@@ -123,10 +127,10 @@ def skin(rng, frequency, force=.7, rim=.2, fall=.5, slack=1.0):
     return edge(sound) * force
 
 
-def big(rng, force=.8, frequency=61.0, fall=1.0):
-    """The large slack drum: a skin with weight under it."""
-    sound = skin(rng, frequency * rng.uniform(.99, 1.01), force, rng.uniform(.03, .14), fall, 1.5)
-    weight = thump(fall, frequency * 1.9, frequency * .92, fall * .7) * .45 * force
+def big(rng, force=.8, frequency=73.4, fall=1.0):
+    """The large slack drum: a skin with weight under it. Tuned to a note of the scale, D unless told otherwise."""
+    sound = skin(rng, frequency * rng.uniform(.994, 1.006), force, rng.uniform(.03, .14), fall, 1.5)
+    weight = thump(fall, frequency * 1.9, frequency, fall * .7) * .45 * force
     sound[:len(weight)] += weight[:len(sound)]
     return edge(sound)
 
@@ -194,16 +198,17 @@ def box(count, modes):
     return answer / (1 + (30 / f) ** 4)
 
 
-LUTE = ((104, 5, .7), (196, 7, .8), (287, 8, .55), (415, 9, .5), (640, 7, .4), (980, 6, .25))
-VIOL = ((92, 4, .7), (170, 6, .7), (262, 7, .6), (390, 7, .45), (575, 6, .35), (860, 5, .2))
+LUTE = ((104, 5, .7), (213, 6, .45), (287, 8, .55), (415, 9, .5), (640, 7, .4), (980, 6, .25))
+VIOL = ((92, 4, .7), (181, 5, .4), (262, 7, .6), (390, 7, .45), (575, 6, .35), (860, 5, .2))
 
 
+@functools.lru_cache(maxsize=1)
 def weighting(count):
     """The ear's weighting for loudness in broadcast (ITU-R BS.1770, 48 kHz), as a curve over frequency."""
     z = np.exp(-2j * np.pi * np.fft.rfftfreq(count, 1 / RATE) / RATE)
     shelf = (1.53512485958697 - 2.69169618940638 * z + 1.19839281085285 * z ** 2) / (1 - 1.69065929318241 * z + .73248077421585 * z ** 2)
     low = (1 - 2 * z + z ** 2) / (1 - 1.99004745483398 * z + .99007225036621 * z ** 2)
-    return shelf * low
+    return np.abs(shelf * low)
 
 
 def loudness(sound):
@@ -232,7 +237,7 @@ class Score:
         self.rng = np.random.default_rng(seed)
         self.strokes = []
 
-    def put(self, layer, sound, at, level=1.0, side=0.0, loose=.006):
+    def put(self, layer, sound, at, level=1.0, side=0.0, loose=.004):
         """side: -1 left to 1 right. The far ear hears it a little later and softer."""
         if layer not in self.layers:
             self.layers[layer] = np.zeros((2, self.size), dtype=np.float32)
@@ -254,7 +259,8 @@ class Score:
                 start = 0 if self.loop else self.size
 
     def mix(self, plan, dip=4.0):
-        """plan: layer -> (loudness against the others in dB, share of the room, body). Leaves a hollow of
+        """plan: layer -> (loudness against the others in dB, share of the room, body, how near). Near is
+        what a close ear gains above 450 Hz, in dB for each octave. Leaves a hollow of
         `dip` dB around 2.4 kHz, where the blows of the duel are heard."""
         f = np.maximum(np.fft.rfftfreq(self.size, 1 / RATE), 1.0)
         shape = 10 ** (-dip / 20 * np.exp(-(np.log2(f / 2450) / .85) ** 2)) / (1 + (28 / f) ** 6) / np.sqrt(1 + (f / 9000) ** 4)
@@ -263,8 +269,10 @@ class Score:
         rooms = [rooms[0], rooms[0] * (1 - apart) + rooms[1] * apart]
         total = np.zeros((2, self.size))
         for name, layer in self.layers.items():
-            level, wet, body = plan[name]
-            tone = shape if body is None else shape * box(self.size, body)
+            level, wet, body, near = plan[name]
+            tone = shape * (1 + (np.minimum(f, 7000) / 450) ** 2) ** (near / 12.04)
+            if body is not None:
+                tone = tone * box(self.size, body)
             sides = np.stack([np.fft.irfft(np.fft.rfft(layer[ear]) * tone * (1 + wet * rooms[ear]), self.size) for ear in (0, 1)])
             total += sides * 10 ** ((level - loudness(sides)) / 20)
         self.layers = {}
@@ -317,10 +325,11 @@ def menu():
     rng = s.rng
     air(s, length)
 
-    # Six breaths of twelve seconds. The bow changes under the figure, never with it.
+    # Six breaths of twelve seconds. The bow changes under the figure, never with it, and lets one low note
+    # go before the next: two of them close together would growl.
     for at, note, lasts, level in ((-2.0, "D2", 17, 1), (-1.0, "A2", 13, .45), (11.5, "D2", 15, .9), (13.0, "A2", 13, .5),
-                                   (24.0, "D2", 14, 1), (25.5, "E3", 10, .16), (35.0, "C2", 15, 1), (36.0, "G2", 13, .5),
-                                   (47.0, "Bb1", 15, 1), (48.0, "F2", 13, .6), (50.0, "D3", 9, .22), (59.0, "G2", 9, .45), (59.5, "D2", 10, .9)):
+                                   (24.0, "D2", 11.8, 1), (25.5, "E3", 10, .16), (35.0, "C2", 12.8, 1), (36.0, "G2", 12.5, .5),
+                                   (47.0, "Bb1", 13.3, 1), (48.0, "F2", 12, .6), (50.0, "D3", 9, .22), (59.0, "G2", 9, .45), (59.5, "D2", 12.5, .9)):
         s.put("bow", bow(rng, pitch(note), lasts, 4.0, 5.0, 750), at, level, {"A": .3, "E": -.35, "G": .3, "F": .3}.get(note[0], -.12), 0)
 
     # (pulse, note, force): one, two, three; answered from below; opened widest; called back.
@@ -336,15 +345,15 @@ def menu():
     for at, note, force in ((1, "D2", .5), (21, "D2", .4), (31, "C2", .5), (40.5, "Bb1", .5)):     # the thumb, just before
         s.put("string", string(rng, pitch(note), force, 6.0, .8), at * pulse - .05, .8, -.2, .012)
 
-    for at, force in ((.95, .55), (30.95, .5), (31.7, .28), (40.45, .6)):
-        s.put("skin", big(rng, force, 58, 1.5), at * pulse, 1, 0)
-    for at, hertz, force in ((14.5, 372, .5), (25.5, 330, .5), (26, 372, .32), (36.5, 330, .45), (55.75, 372, .4), (56.25, 330, .3)):
+    for at, force, note in ((.95, .5, "D2"), (30.95, .45, "C2"), (31.7, .28, "C2"), (40.45, .55, "Bb1")):
+        s.put("skin", big(rng, force, pitch(note), 1.5), at * pulse, 1, 0)
+    for at, hertz, force in ((14.5, 392, .5), (25.5, 330, .5), (26, 392, .32), (36.5, 330, .45), (55.75, 392, .4), (56.25, 330, .3)):
         s.put("wood", wood(rng, hertz, force, .2), at * pulse, 1, .45, .02)
     for at, force in ((8.5, .35), (28.5, .3), (46.5, .42)):
         s.put("iron", iron(rng, 293.7 / 1.483, force, 4.0), at * pulse, 1, -.5, .03)
 
-    sound = s.mix({"bow": (-6.5, .5, VIOL), "string": (0, .5, LUTE), "skin": (-6, .6, None), "wood": (-13, .8, None),
-                   "iron": (-13, .7, None), "air": (-19, 0, None)}, 2.0)
+    sound = s.mix({"bow": (-6.5, .5, VIOL, 1.5), "string": (0, .5, LUTE, 4), "skin": (-9, .6, None, 4.5), "wood": (-13, .8, None, 3),
+                   "iron": (-13, .7, None, 3), "air": (-19, 0, None, 0)}, 2.0)
     return level_to(sound, -20), s
 
 
@@ -358,7 +367,7 @@ def duel_low():
 
     for bar, note, bars, level in ((0, "D2", 4, 1), (0, "A2", 4, .5), (4, "D2", 4, 1), (4, "C3", 4, .32), (6, "A2", 2, .4), (8, "Bb1", 2, 1), (8, "F2", 2, .6),
                                    (10, "C2", 2, 1), (10, "G2", 2, .6), (12, "G2", 2, .9), (12, "D3", 2, .35), (14, "A1", 2, 1), (14, "E3", 2, .3)):
-        s.put("bow", bow(rng, pitch(note), bars * BAR + 2.2, 1.6, 2.4, 850), bar * BAR - .9, level, .3 if level < .7 else -.1, 0)
+        s.put("bow", bow(rng, pitch(note), bars * BAR + 1.0, 1.2, 1.4, 850), bar * BAR - .5, level, .3 if level < .7 else -.1, 0)
 
     # The pulse: the big drum on one and on four, as somebody circling shifts his weight. Around those
     # two, each bar says something else. (beat, force)
@@ -368,14 +377,14 @@ def duel_low():
              [(0, .95), (3, .65)], [(0, .8), (2.5, .3), (3, .6)], [(0, .9), (3, .6), (4, .4)], [(0, .7), (3, .4)]]
     for bar, strokes in enumerate(pulse):
         for beat, force in strokes:
-            s.put("big", big(rng, force * rng.uniform(.93, 1.07), 61, 1.05), bar * BAR + beat * BEAT, 1, rng.uniform(-.06, .06))
+            s.put("big", big(rng, force * rng.uniform(.93, 1.07), pitch("D2"), 1.05), bar * BAR + beat * BEAT, 1, rng.uniform(-.06, .06))
 
     # A smaller drum, far to the side, only answers. Its own bars are mostly silence.
     for bar, beat, force, rim in ((1, 2, .4, .5), (3, 2, .5, .3), (3, 2.5, .3, .6), (5, 4, .5, .5), (5, 4.5, .35, .7), (7, 1.5, .4, .4), (7, 2, .5, .4),
                                   (9, 2, .5, .5), (11, 2, .4, .6), (11, 2.25, .3, .7), (11, 2.5, .5, .3), (13, 4, .5, .4), (13, 4.5, .4, .6), (14, 2, .4, .5), (15, 1.5, .4, .4)):
-        s.put("hand", skin(rng, 131, force, rim, .34), bar * BAR + beat * BEAT, 1, .42)
-    for bar, beat, hertz, force in ((2, 2, 372, .5), (4, 1.5, 330, .5), (4, 2, 372, .4), (6, 2, 372, .55), (7, 4.5, 330, .4), (8, 1.5, 372, .5), (10, 1, 330, .5),
-                                    (10, 1.5, 330, .35), (10, 2.5, 372, .5), (12, 2, 372, .55), (13, 1.5, 330, .4), (14, 1.5, 372, .45), (15, 4, 330, .35)):
+        s.put("hand", skin(rng, pitch("D3"), force, rim, .34), bar * BAR + beat * BEAT, 1, .42)
+    for bar, beat, hertz, force in ((2, 2, 392, .5), (4, 1.5, 330, .5), (4, 2, 392, .4), (6, 2, 392, .55), (7, 4.5, 330, .4), (8, 1.5, 392, .5), (10, 1, 330, .5),
+                                    (10, 1.5, 330, .35), (10, 2.5, 392, .5), (12, 2, 392, .55), (13, 1.5, 330, .4), (14, 1.5, 392, .45), (15, 4, 330, .35)):
         s.put("wood", wood(rng, hertz, force, .17), bar * BAR + beat * BEAT, 1, -.45, .01)
     for bar, beat, force in ((0, 0, .4), (5, 1, .3), (8, 0, .5), (12, 3, .4)):
         s.put("iron", iron(rng, 293.7 / 1.483, force, 3.0), bar * BAR + beat * BEAT, 1, -.55, .01)
@@ -386,9 +395,9 @@ def duel_low():
                                    (12, 0, "G2", .6), (13, 0, "D3", .5), (13, 3, "G3", .45), (14, 0, "A2", .6), (14, 1.5, "E3", .62), (14, 3, "D4", .45)):
         s.put("string", string(rng, pitch(note), force, 3.4, .85), bar * BAR + beat * BEAT, 1, .12, .012)
 
-    sound = s.mix({"big": (0, .45, None), "bow": (-5, .4, VIOL), "string": (-5, .4, LUTE), "hand": (-8, .6, None), "wood": (-12, .7, None),
-                   "iron": (-13, .6, None), "air": (-21, 0, None)}, 5.0)
-    return level_to(sound, -20, 10 ** (-4 / 20)), s
+    sound = s.mix({"big": (-2, .45, None, 5.5), "bow": (-5, .4, VIOL, 1.5), "string": (-5, .4, LUTE, 4), "hand": (-8, .6, None, 5), "wood": (-12, .7, None, 3),
+                   "iron": (-13, .6, None, 3), "air": (-21, 0, None, 0)}, 5.0)
+    return level_to(sound, -20, 10 ** (-5 / 20)), s
 
 
 def duel_high():
@@ -396,51 +405,60 @@ def duel_high():
     rng = s.rng
     half = BEAT / 2
 
-    # Ten half beats to a bar, leaned on as 3 + 3 + 2 + 2. Two hands on two drums; a dot is a rest, a
-    # small letter a light stroke. L: the low drum, H: the high one.
-    grids = {"a": "L.h.lhL.lhh.L.hhH.lh", "b": "L.hhl.L.hhl.L.h.Hhlh", "c": "L.h.hhL.l.hhLh..H.hh", "d": "L.hhlhL.hhlhL.H.LhHh",
-             "e": "L.....L.h...L.h.H...", "f": "L.h.LhL.LhH.LhHhLhHh", "g": "L.h.lhL.lhH.L.L.H..."}
-    for bar, name in enumerate("abacabcdeabcbadg"):
-        for index, stroke in enumerate(grids["f" if bar == 11 else name]):
+    # Ten half beats to a bar, never leaned on the same way for long: 4 + 2 + 3 + 1, or 3 + 3 + 3 + 1 in the
+    # bars where a stroke of Low falls there. The last half beat always pushes into the next bar.
+    turn = [6 if bar in (2, 5, 6, 9, 14) else 8 for bar in range(BARS)]        # the second lean, in quarters of a beat
+
+    # Two hands on two drums; a dot is a rest, a small letter a light stroke. L: the low drum, H: the high one.
+    grids = {"a": "L.h.lhh.L.lhL.h.lhH.", "b": "L.hhl.h.L.hhL.l.hhHh", "c": "L.h.hhL.l.hhH..hl.Lh", "d": "L.hhlhL.h.lhL.hhl.Hh",
+             "e": "L.......L.h.L.....H.", "f": "L.h.LhLhL.LhL.LhLhHH", "g": "L.h.lhh.L.h.L.....H."}
+    for bar, name in enumerate("abcabdcbedafbacg"):
+        for index, stroke in enumerate(grids[name]):
             if stroke == ".":
                 continue
             low, hard = stroke in "Ll", stroke.isupper()
-            force = (.85 if hard else .42) * rng.uniform(.86, 1.12) * (1.06 if index == 0 else 1)
+            force = (.85 if hard else .42) * rng.uniform(.86, 1.12) * (1.06 if index == 0 else 1) * (.91, .95, 1, 1.05)[bar % 4]
             rim = rng.uniform(.1, .3) if hard else rng.uniform(.45, .8)
-            s.put("hand", skin(rng, (98 if low else 147) * rng.uniform(.985, 1.015), force, rim, .42 if low else .3),
+            s.put("hand", skin(rng, pitch("A2" if low else "D3") * rng.uniform(.988, 1.012), force, rim, .42 if low else .3),
                   bar * BAR + index * half / 2, 1, -.35 if low else .35)
-        for index, force in ((0, .9), (6, .7), (12, .6), (16, .5)) if bar % 4 < 3 else ((0, .9), (6, .7), (12, .8), (14, .6), (16, .7)):
-            s.put("big", big(rng, force * rng.uniform(.92, 1.08), 69, .6), bar * BAR + index * half / 2, 1, 0)
+        # The big drum fills the gaps that the pulse of Low leaves, and only leans on its first beat.
+        strokes = [(0, .4), (turn[bar], .9)]
+        if bar not in (1, 3, 6, 10, 11):           # there Low has this one itself
+            strokes.append((18, .72))
+        if bar % 4 == 3:
+            strokes.append((10, .5))
+        for index, force in strokes:
+            s.put("big", big(rng, force * rng.uniform(.92, 1.08), pitch("D2"), .6), bar * BAR + index * half / 2, 1, 0)
 
-    # Iron: held short on the turn of the bar, let ring at the head of a phrase.
+    # Iron: held short on the leans, let ring at the head of a phrase. Its two lowest partials are the notes
+    # A and E, or G and D, when it rings; D and A, or C and G, when it is held.
     for bar in range(BARS):
         if bar % 4 == 0:
-            s.put("iron", iron(rng, 220.0, .8, 2.4), bar * BAR, 1, -.4)
-        strokes = {0: ((6, .55),), 1: ((6, .5), (16, .6)), 2: ((12, .6),), 3: ((6, .5), (12, .6), (16, .75))}[bar % 4]
-        for index, force in strokes:
-            s.put("iron", iron(rng, (311.1, 277.2)[index == 16], force * rng.uniform(.9, 1.1), 1.8, .72), bar * BAR + index * half / 2, .8, .5)
+            s.put("iron", iron(rng, 220.0 if bar < 8 else 198.0, .8, 2.4), bar * BAR, 1, -.4)
+        for index, force in {0: ((turn[bar], .55),), 1: ((turn[bar], .5), (18, .6)), 2: ((12, .6),), 3: ((turn[bar], .5), (12, .6), (18, .75))}[bar % 4]:
+            s.put("iron", iron(rng, 264.1 if index == 18 else 296.7, force * rng.uniform(.9, 1.1), 1.8, .72), bar * BAR + index * half / 2, .8, .5)
 
     # The string figure, stopped with the side of the hand: the root insisted on, its neighbours tried in turn.
     steps = {"D": ("D3", "E3", "F3", "A3"), "Bb": ("Bb2", "C3", "D3", "F3"), "C": ("C3", "D3", "E3", "G3"), "G": ("G2", "A2", "Bb2", "D3"), "A": ("A2", "Bb2", "D3", "E3")}
-    shapes = ((0, 0, 2, 0, 0, 1, 0, 0, 3, 1), (0, 0, 2, 0, 0, 1, 0, 2, 1, None), (0, 0, 2, 0, 0, 3, 0, 0, 2, 1), (0, None, 2, 0, 1, 2, 0, 3, 2, 1))
+    shapes = ((0, 0, 2, 0, 0, 1, 0, 0, 1, 3), (0, 0, 2, 0, 0, 1, 0, 2, None, 1), (0, 0, 2, 0, 0, 3, 0, 0, 2, 1), (0, None, 2, 0, 1, 2, 0, 3, 2, 1))
     for bar in range(BARS):
         notes = steps[HARMONY[bar]]
         for index, step in enumerate(shapes[(bar + bar // 8) % 4]):
             if step is None:
                 continue
-            leant = index in (0, 3, 6, 8)
+            leant = index in (0, turn[bar] // 2, 6, 9)
             force = (.8 if leant else .5) * rng.uniform(.88, 1.1)
             s.put("string", string(rng, pitch(notes[step]), force, 1.3 if leant else rng.uniform(.55, .8), .85), bar * BAR + index * half, 1, .1)
-            if index == 0 or (index == 8 and bar % 2):
+            if index == 0 or (index == 9 and bar % 2):
                 s.put("string", string(rng, pitch(notes[step]) * 2, force * .7, 1.0, .8), bar * BAR + index * half + .012, .7, .25)
 
     # A bowed line that climbs one step with every phrase, trembling.
-    for bar, note, bars in ((0, "A3", 4), (4, "C4", 4), (8, "D4", 2), (10, "D4", 2), (12, "D4", 2), (14, "E4", 2)):
+    for bar, note, bars in ((0, "A3", 4), (4, "C4", 4), (8, "D4", 2), (10, "E4", 2), (12, "F4", 2), (14, "G4", 2)):
         s.put("bow", bow(rng, pitch(note), bars * BAR + 1.2, 1.8, 1.2, 1300, 2, BEAT / 4), bar * BAR - .4, 1, -.3, 0)
         s.put("bow", bow(rng, pitch(note) / 2, bars * BAR + 1.2, 1.8, 1.2, 900, 2, BEAT / 4), bar * BAR - .4, .7, .3, 0)
 
-    sound = s.mix({"hand": (0, .4, None), "big": (-3, .35, None), "string": (-3, .35, LUTE), "iron": (-9, .5, None), "bow": (-10, .5, VIOL)}, 6.0)
-    return level_to(sound, -18, 10 ** (-3 / 20)), s
+    sound = s.mix({"hand": (0, .4, None, 5), "big": (-3.5, .35, None, 5.5), "string": (-3, .35, LUTE, 4), "iron": (-9, .5, None, 3), "bow": (-10, .5, VIOL, 1.5)}, 6.0)
+    return level_to(sound, -18, 10 ** (-5 / 20)), s
 
 
 def duel():
@@ -462,16 +480,16 @@ def ending(name):
         for at, note, force in ((.02, "D3", .6), (.21, "A3", .7), (.42, "D2", .7), (.42, "D3", .7), (.43, "E4", .85)):
             s.put("string", string(rng, pitch(note), force, 2.3), at, 1, .1, .004)
         for at, force in ((.02, .5), (.42, .95)):
-            s.put("skin", big(rng, force, 61, 1.0), at, 1, 0, .003)
+            s.put("skin", big(rng, force, pitch("D2"), 1.0), at, 1, 0, .003)
         for at, force in ((.21, .4), (.315, .5)):
-            s.put("hand", skin(rng, 147, force, .5, .3), at, 1, .35, .003)
-        s.put("iron", iron(rng, 293.7 / 1.483, .6, 2.1), .42, 1, -.4, .003)
+            s.put("hand", skin(rng, pitch("D3"), force, .5, .3), at, 1, .35, .003)
+        s.put("iron", iron(rng, 220.0, .6, 2.1), .42, 1, -.4, .003)
         s.put("bow", bow(rng, pitch("D2"), 2.3, .4, 1.7, 900), .3, 1, -.1, 0)
         s.put("bow", bow(rng, pitch("A2"), 2.2, .4, 1.6, 900), .35, .6, .3, 0)
     elif name == "MU_RoundLost":       # the same steps down, stopped by the hand
         for at, note, force in ((.02, "E4", .6), (.30, "D4", .5), (.66, "G2", .7), (.68, "D3", .4)):
             s.put("string", string(rng, pitch(note), force, 1.1 if note[-1] == "4" else 2.2, .8), at, 1, .1, .004)
-        s.put("skin", big(rng, .75, 55, 1.2), .66, 1, 0, .003)
+        s.put("skin", big(rng, .75, pitch("Bb1"), 1.2), .66, 1, 0, .003)
         s.put("wood", wood(rng, 330, .5, .2), 1.14, 1, -.4, .003)
         s.put("bow", bow(rng, pitch("G2"), 2.2, .5, 1.6, 650), .4, 1, 0, 0)
     elif name == "MU_Victory":         # point, line, triangle, and the whole of it let ring
@@ -479,23 +497,24 @@ def ending(name):
                                 (3.40, "D2", .75), (3.41, "D3", .7), (3.425, "A3", .7), (3.44, "D4", .85), (4.15, "E4", .4)):
             s.put("string", string(rng, pitch(note), force, 4.0), at, 1, {"2": -.2, "3": -.05, "4": .2}[note[-1]], .006)
         for at, force in ((.02, .7), (.77, .7), (1.145, .5), (1.90, .75), (2.275, .55), (2.65, .7), (3.02, .45), (3.40, 1.0)):
-            s.put("skin", big(rng, force, 61, 1.2), at, 1, 0, .004)
+            s.put("skin", big(rng, force, pitch("D2"), 1.2), at, 1, 0, .004)
         for at, force in ((1.52, .35), (2.46, .4), (2.84, .45), (3.02, .55), (3.21, .6)):
-            s.put("hand", skin(rng, 147, force, .5, .32), at, 1, .35, .004)
+            s.put("hand", skin(rng, pitch("D3"), force, .5, .32), at, 1, .35, .004)
         for at, force, fall in ((1.90, .35, 2.0), (3.40, .75, 3.8)):
-            s.put("iron", iron(rng, 293.7 / 1.483, force, fall), at, 1, -.4, .004)
+            s.put("iron", iron(rng, 220.0, force, fall), at, 1, -.4, .004)
         for note, level, side in (("D2", 1, -.1), ("A2", .6, .3), ("D3", .4, -.3)):
             s.put("bow", bow(rng, pitch(note), 6.9, 3.2, 3.4, 950), .3, level, side, 0)
     else:                              # three notes called back one after another; the last does not come home
         for at, note, force in ((.02, "E4", .65), (.95, "D4", .55), (2.05, "G3", .55), (3.35, "Bb2", .6), (3.38, "F3", .4), (4.9, "A2", .42)):
             s.put("string", string(rng, pitch(note), force, 3.0 if note[-1] == "4" else 3.8, .8), at, 1, .1, .012)
         for at, force in ((.02, .5), (3.35, .75), (4.88, .35)):
-            s.put("skin", big(rng, force, 55, 1.5), at, 1, 0, .006)
+            s.put("skin", big(rng, force, pitch("Bb1"), 1.5), at, 1, 0, .006)
         s.put("wood", wood(rng, 330, .4, .22), 2.6, 1, -.4, .006)
         s.put("bow", bow(rng, pitch("G2"), 3.9, 1.2, 1.6, 650), .1, .7, .1, 0)
         s.put("bow", bow(rng, pitch("Bb1"), 4.3, 1.2, 3.0, 650), 2.8, 1, -.1, 0)
-    sound = s.mix({"string": (0, .5, LUTE), "skin": (-1.5, .5, None), "hand": (-6, .6, None), "wood": (-10, .7, None), "iron": (-9, .6, None), "bow": (-7, .4, VIOL)}, 3.0)
+    sound = s.mix({"string": (0, .5, LUTE, 4), "skin": (-1.5, .5, None, 4.5), "hand": (-6, .6, None, 5), "wood": (-10, .7, None, 3), "iron": (-9, .6, None, 3), "bow": (-7, .4, VIOL, 1.5)}, 3.0)
     sound = sound[:, :s.count]
+    sound[:, :240] *= np.linspace(0, 1, 240)
     fade = int(RATE * min(1.2, length * .22))
     sound = sound * np.concatenate((np.ones(s.count - fade), np.cos(np.linspace(0, np.pi / 2, fade)) ** 2))
     return level_to(sound, -18 if name in ("MU_RoundWon", "MU_Victory") else -20, loop=False), s

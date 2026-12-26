@@ -23,6 +23,8 @@ struct FLarchPlacement
 struct LARCH_API FLarchYardLayout
 {
 	FVector2D Half = FVector2D(1800.0, 1300.0);
+	/** How much the four corners are cut off, along both sides. 0: a plain rectangle. */
+	double CornerCut = 0.0;
 	FTransform Spawns[2];
 	TArray<FLarchPlacement> Placements;
 
@@ -35,7 +37,7 @@ struct LARCH_API FLarchYardLayout
  * The place where the duel happens.
  *
  * The server spawns one and it is replicated, but nothing in it is: every machine reads the same
- * layout file. What characters can touch is a few boxes with fixed names (the floor, four invisible
+ * layout file. What characters can touch is a few boxes with fixed names (the floor, eight invisible
  * walls, the low blocks), made in the constructor, so that server and client agree on what somebody
  * stands on. Everything that is only there to be seen is built on each machine and touches nothing.
  */
@@ -54,9 +56,21 @@ public:
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
 
 private:
 	static constexpr int32 MaxBlocks = 6;
+
+	/** Something beside the yard that can get between the camera and the fighter. */
+	struct FBeside
+	{
+		TWeakObjectPtr<UInstancedStaticMeshComponent> Instances;
+		int32 Index = 0;
+		FTransform Place;
+		float Reach = 0.f;
+		bool bHidden = false;
+	};
+	TArray<FBeside> Beside;
 
 	void ReadLayout();
 	void PlaceBoxes();

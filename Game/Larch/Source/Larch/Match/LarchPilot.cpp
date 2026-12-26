@@ -4,13 +4,17 @@
 
 #include "Character/LarchCharacter.h"
 #include "DynamicRHI.h"
+#include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "InputKeyEventArgs.h"
 #include "Larch.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Pieces/LarchPiece.h"
 #include "Pieces/LarchPieceSet.h"
+#include "RenderTimer.h"
 
 namespace
 {
@@ -20,7 +24,7 @@ namespace
 	}
 }
 
-void FLarchPilot::Tick(APlayerController& Player, bool bFighting, float DeltaSeconds)
+void FLarchPilot::Tick(APlayerController& Player, bool bFighting, int32 LessonStep, float DeltaSeconds)
 {
 	Report(Player, DeltaSeconds);
 	const ALarchCharacter* Mine = Cast<ALarchCharacter>(Player.GetPawn());
@@ -42,12 +46,95 @@ void FLarchPilot::Tick(APlayerController& Player, bool bFighting, float DeltaSec
 	// Looks at the other one's chest, not perfectly.
 	const double Now = Player.GetWorld()->GetTimeSeconds();
 	const FVector Eye = Player.PlayerCameraManager ? Player.PlayerCameraManager->GetCameraLocation() : Mine->GetActorLocation();
-	FRotator Wanted = (Other->GetActorLocation() - Eye).Rotation();
-	Wanted.Yaw += 1.6f * FMath::Sin(Now * 1.7);
+	const bool bLearns = LessonStep >= 0 && LessonStep < 10;
+	FRotator Wanted = ((bLearns ? Learn(Player, *Mine, *Other, LessonStep) : Other->GetActorLocation()) - Eye).Rotation();
+	Wanted.Yaw += bLearns ? 0.f : 0.7f * FMath::Sin(Now * 1.7);
 	Player.SetControlRotation(FMath::RInterpTo(Player.GetControlRotation(), FRotator(Wanted.Pitch, Wanted.Yaw, 0.f), DeltaSeconds, 7.f));
 
-	Walk(Player);
-	Act(Player, *Mine, *Other);
+	if (!bLearns)
+	{
+		Walk(Player);
+		Act(Player, *Mine, *Other);
+	}
+}
+
+FVector FLarchPilot::Learn(APlayerController& Player, const ALarchCharacter& Mine, const ALarchCharacter& Dummy, int32 Step)
+{
+	const double Now = Player.GetWorld()->GetTimeSeconds();
+	const FVector Chest = Dummy.GetActorLocation();
+	const FVector Feet = Chest - FVector(0.0, 0.0, LarchNumbers::CapsuleHalfHeight);
+	const FVector Way = (Chest - Mine.GetActorLocation()).GetSafeNormal2D();
+	const FVector Side(-Way.Y, Way.X, 0.0);
+	const double Distance = FVector::Dist2D(Chest, Mine.GetActorLocation());
+	const TArray<ALarchPiece*> Lying = Mine.GetPieces()->GetLodged();
+	const bool bReady = Now >= NextAct;
+	auto Do = [&](const FKey& Key, float HoldSeconds, float Wait) { Press(Player, Key, HoldSeconds); NextAct = Now + Wait; };
+
+	// Everything is done from about nine metres.
+	if (Distance > 1000.0) { Press(Player, EKeys::W, 0.1f); return Chest; }
+	if (Distance < 700.0) { Press(Player, EKeys::S, 0.1f); }
+
+	switch (Step)
+	{
+	case 0: Press(Player, FMath::Fmod(Now, 2.0) < 1.0 ? EKeys::A : EKeys::D, 0.1f); return Chest;
+	case 1: if (bReady) { Do(EKeys::LeftMouseButton, 0.05f, 0.6f); } return Chest;
+	case 2: if (bReady) { Do(EKeys::RightMouseButton, 0.05f, 2.f); } return Chest;
+	case 3:
+	{
+		// Beside the dummy to a place behind it, then sideways until the dummy stands on the way back.
+		const FVector Goal = Feet + Way * 550.0 + Side * 130.0;
+		for (const ALarchPiece* Piece : Lying)
+		{
+			const FVector Place = Piece->GetRestPlace();
+			const bool bBehind = FVector::DotProduct(Place - Chest, Way) > 150.0;
+			const double Off = FVector::DotProduct(FMath::ClosestPointOnSegment(Chest, Place, Mine.GetActorLocation()) - Chest, Side);
+			if (!bBehind || FMath::Abs(Off) < 22.0)
+			{
+				if (bReady) { Do(EKeys::Q, 0.8f, 2.f); }
+			}
+			else
+			{
+				Press(Player, Off > 0.0 ? EKeys::A : EKeys::D, 0.05f);
+			}
+			return Chest;
+		}
+		if (bReady && Mine.GetPieces()->NumHeld() > 0) { Do(EKeys::RightMouseButton, 0.05f, 2.f); }
+		return Goal;
+	}
+	case 4: if (bReady) { Do(Lying.Num() > 0 ? EKeys::E : EKeys::RightMouseButton, 0.05f, 2.f); } return Lying.Num() > 0 ? Lying[0]->GetRestPlace() : Chest;
+	case 5: if (bReady) { Do(Lying.Num() == 1 ? EKeys::R : Lying.Num() > 1 ? EKeys::Q : EKeys::RightMouseButton, Lying.Num() > 1 ? 1.2f : 0.05f, 2.2f); } return Lying.Num() == 1 ? Lying[0]->GetRestPlace() : Chest;
+	default: break;
+	case 8: if (bReady) { Do(EKeys::LeftShift, 0.05f, 0.8f); } return Chest;
+	case 9: Press(Player, EKeys::F, 1.6f); return Chest;
+	}
+
+	// The line and the triangle: pieces side by side, four and a half metres from the dummy; the third one behind it.
+	const int32 Needed = Step == 6 ? 2 : 3;
+	const FVector Corners[] = { Feet - Side * 420.0 - Way * 150.0, Feet + Side * 420.0 - Way * 150.0, Feet + Way * 480.0 + Side * 60.0 };
+	const FVector Goal = Corners[Throws % Needed];
+	if (Lying.Num() >= Needed)
+	{
+		if (bReady)
+		{
+			FString Where;
+			for (const ALarchPiece* Piece : Lying) { Where += TEXT(" ") + (Piece->GetRestPlace() - Feet).ToCompactString(); }
+			UE_LOG(LogLarch, Log, TEXT("Pilot: shape with pieces at%s from the dummy."), *Where);
+			// When the shape did not come about the first time, take them all back and lay them out anew.
+			Do(Throws > 0 ? EKeys::R : EKeys::Q, Throws > 0 ? 0.05f : 1.4f, 2.5f);
+			Throws = 0;
+		}
+		return Feet;
+	}
+	const FVector Eye = Player.PlayerCameraManager->GetCameraLocation();
+	const bool bLooksThere = FVector::DotProduct((Goal - Eye).GetSafeNormal(), Player.GetControlRotation().Vector()) > 0.9996;
+	if (bReady && bLooksThere && Mine.GetPieces()->NumHeld() > 0)
+	{
+		Do(EKeys::RightMouseButton, 0.05f, 0.65f); // it is let go after 0.45 s, where the view points then
+		++Throws;
+		HoldLookUntil = Now + 0.55;
+		HeldLook = Goal;
+	}
+	return Now < HoldLookUntil ? HeldLook : Goal;
 }
 
 void FLarchPilot::Walk(APlayerController& Player)
@@ -126,6 +213,8 @@ void FLarchPilot::Report(const APlayerController& Player, float DeltaSeconds)
 	const double Now = Player.GetWorld()->GetRealTimeSeconds();
 	FrameSeconds += DeltaSeconds;
 	GpuSeconds += FPlatformTime::ToSeconds(RHIGetGPUFrameCycles());
+	GameSeconds += FPlatformTime::ToSeconds(GGameThreadTime);
+	DrawSeconds += FPlatformTime::ToSeconds(FMath::Max(GRenderThreadTime, GRHIThreadTime));
 	WorstFrame = FMath::Max(WorstFrame, static_cast<double>(DeltaSeconds));
 	++Frames;
 	if (Now < NextReport)
@@ -139,11 +228,16 @@ void FLarchPilot::Report(const APlayerController& Player, float DeltaSeconds)
 		{
 			Keys += FString::Printf(TEXT(" %s %d"), *One.Key.ToString(), One.Value);
 		}
-		UE_LOG(LogLarch, Log, TEXT("Pilot: %d frames, mean %.1f ms (%.0f per second), graphics card %.1f ms, worst %.0f ms. Keys:%s"),
-			Frames, 1000.0 * FrameSeconds / Frames, Frames / FrameSeconds, 1000.0 * GpuSeconds / Frames, 1000.0 * WorstFrame, *Keys);
+		UE_LOG(LogLarch, Log, TEXT("Pilot: %d frames, mean %.1f ms (%.0f per second): game %.1f ms, drawing %.1f ms, graphics card %.1f ms, worst %.0f ms. Keys:%s"),
+			Frames, 1000.0 * FrameSeconds / Frames, Frames / FrameSeconds, 1000.0 * GameSeconds / Frames, 1000.0 * DrawSeconds / Frames, 1000.0 * GpuSeconds / Frames, 1000.0 * WorstFrame, *Keys);
+	}
+	if (NextReport > 0.0 && !bProfiled && FParse::Param(FCommandLine::Get(), TEXT("LarchProfile")))
+	{
+		bProfiled = true;
+		GEngine->Exec(Player.GetWorld(), TEXT("ProfileGPU")); // the table goes to the log
 	}
 	NextReport = Now + 10.0;
-	FrameSeconds = GpuSeconds = WorstFrame = 0.0;
+	FrameSeconds = GpuSeconds = WorstFrame = GameSeconds = DrawSeconds = 0.0;
 	Frames = 0;
 }
 
