@@ -37,3 +37,6 @@ Art/**/*.jpg        filter=lfs diff=lfs merge=lfs -text
 
 # Shell scripts need Unix line endings everywhere, also when checked out on Windows
 *.sh text eol=lf
+*.bat text eol=crlf
+*.ps1 text
+*.py  text

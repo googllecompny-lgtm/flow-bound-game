@@ -39,6 +39,7 @@ ALarchPiece::ALarchPiece()
 	SetRootComponent(Body);
 
 	Visual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Visual"));
+	Visual->SetLightingChannels(true, true, false);
 	Visual->SetupAttachment(Body);
 	Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Visual->SetGenerateOverlapEvents(false);

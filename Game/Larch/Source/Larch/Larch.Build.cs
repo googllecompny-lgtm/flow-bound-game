@@ -23,7 +23,9 @@ public class Larch : ModuleRules
 			"Json",       // reads the yard's layout file
 			"Slate",      // the interface is written in code
 			"SlateCore",
-			"ApplicationCore"
+			"ApplicationCore",
+			"RenderCore", // how long drawing takes, for the log of a test run
+			"RHI"         // and the graphics card
 		});
 
 		// Lets every file include headers by their path from the module root,

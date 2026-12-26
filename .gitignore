@@ -40,3 +40,7 @@ _work/
 # Generated art outputs: rebuilt from the scripts under Art/. Whether to store them (Git LFS) is undecided.
 Art/Export/
 Art/Source/
+
+# What tools/larch/import_larch.py makes in the game project. It makes it again from the art.
+Game/Larch/Content/Larch/
+Game/Larch/Content/VFX/

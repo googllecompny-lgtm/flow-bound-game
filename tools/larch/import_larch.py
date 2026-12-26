@@ -179,8 +179,9 @@ def host_main():
     if os.path.exists(result):
         os.remove(result)
     log = os.path.join(OUT, "editor.log")
+    # -AllowCommandletRendering and not -nullrhi: without a graphics device Unreal refuses to compile materials.
     # One string, because Unreal wants the quotes round the value of -script and not round the whole argument.
-    command = '"%s" "%s" -run=pythonscript -script="%s" -unattended -nullrhi -nosound -nosplash -nopause -abslog="%s"' % (
+    command = '"%s" "%s" -run=pythonscript -script="%s" -unattended -AllowCommandletRendering -nosound -nosplash -nopause -abslog="%s"' % (
         editor, PROJECT, os.path.abspath(__file__).replace(os.sep, "/"), log.replace(os.sep, "/"))
     if os.name != "nt":
         import shlex
@@ -450,14 +451,19 @@ def make_masters():
     g.use_for(usage.MATUSAGE_INSTANCED_STATIC_MESHES)
     g.finish()
 
-    # Marks: flat and bright, with a dark edge so that they read on pale clay and on dark cloth alike.
+    # Marks: a bright edge and a thin body one can see through, so that a line does not hide the fighter behind it.
+    # Fades away close to the camera. A dark rim makes it read on pale clay and on dark cloth alike.
     g = Graph("M_Larch_Mark")
-    g.set(shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True)
+    g.set(shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=False)
     centred = g.one(unreal.MaterialExpressionAbs, g.minus(g.uv(), 0.5))
-    edge = g.saturate(g.times(g.minus(g.two(unreal.MaterialExpressionMax, g.pick(centred, "r"), g.pick(centred, "g")), 0.44), 40))
+    reach = g.two(unreal.MaterialExpressionMax, g.pick(centred, "r"), g.pick(centred, "g"))
+    rim = g.saturate(g.times(g.minus(reach, 0.47), 60))
+    line = g.saturate(g.times(g.minus(reach, 0.36), 14))
     strength = g.number("Glow", 1)
-    body = g.plus(g.times((g.colour("Color", 0.66, 0.06, 0.004), "RGB"), 2.2), g.times((g.colour("GlowColor", 1, 0.45, 0.12), "RGB"), g.times(strength, 0.9)))
-    g.out(g.times(body, g.mix(1.0, 0.06, edge)), prop.MP_EMISSIVE_COLOR)
+    body = g.plus(g.times((g.colour("Color", 0.66, 0.06, 0.004), "RGB"), 1.5), g.times((g.colour("GlowColor", 1, 0.45, 0.12), "RGB"), g.times(strength, 0.8)))
+    g.out(g.times(body, g.mix(1.0, 0.05, rim)), prop.MP_EMISSIVE_COLOR)
+    near = g.saturate(g.times(g.minus(g.node(unreal.MaterialExpressionPixelDepth), 140.0), 0.006))
+    g.out(g.times(g.mix(g.number("Body", 0.34), 0.95, line), near), prop.MP_OPACITY)
     g.use_for(usage.MATUSAGE_INSTANCED_STATIC_MESHES)
     g.finish()
 
@@ -515,8 +521,15 @@ def make_instances(track, folder, manifest):
         unreal.EditorAssetLibrary.save_loaded_asset(instance)
 
 
+def count_hulls(mesh):
+    """Simple collision shapes of a mesh. Read from the mesh itself: the editor's own helper for this
+    (StaticMeshEditorSubsystem) does not exist while a script runs without the full editor."""
+    body = mesh.get_editor_property("body_setup")
+    shapes = body.get_editor_property("agg_geom") if body else None
+    return sum(len(shapes.get_editor_property(kind)) for kind in ("convex_elems", "box_elems", "sphere_elems", "sphyl_elems")) if shapes else 0
+
+
 def import_static_meshes(track, folder, manifest):
-    editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     for row in manifest.get("static_meshes", []):
         path = os.path.join(EXPORT, "Larch", track, row["file"])
         target = "%s/Meshes/%s" % (folder, row["name"])
@@ -538,7 +551,7 @@ def import_static_meshes(track, folder, manifest):
                 close = all(abs(a - b) <= max(1.0, 0.02 * abs(b)) for a, b in zip(size, want))
                 check(row["name"], "size in cm", [round(v, 1) for v in want], [round(v, 1) for v in size], close)
             if row.get("collision") == "hulls":
-                hulls = editor.get_convex_collision_count(mesh) + editor.get_simple_collision_count(mesh)
+                hulls = count_hulls(mesh)
                 check(row["name"], "has collision hulls", "1 or more", hulls, hulls > 0)
         mesh = unreal.load_asset(target)
         for index, slot in enumerate(mesh.get_editor_property("static_materials") if mesh else []):
@@ -648,7 +661,7 @@ def import_sounds():
                 task.set_editor_property(key, value)
             unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
             sound = unreal.load_asset("/Game/Larch/Sound/" + stem)
-            if check(stem, "imports", "SoundWave", type(sound).__name__, isinstance(sound, unreal.SoundWave)) and stem == "S_Wind":
+            if check(stem, "imports", "SoundWave", type(sound).__name__, isinstance(sound, unreal.SoundWave)) and stem in ("S_Wind", "MU_Menu", "MU_Duel_Low", "MU_Duel_High"):
                 sound.set_editor_property("looping", True)
                 unreal.EditorAssetLibrary.save_loaded_asset(sound)
 

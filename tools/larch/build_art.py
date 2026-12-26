@@ -23,7 +23,7 @@ STAMPS = os.path.join(EXPORT, "Larch", "built.json")
 
 # Name: folders whose scripts make it, the commands, and a file that is there when it has been made.
 STEPS = {
-    "sounds": (["Art/Larch/Sound"], [["Art/Larch/Sound/make_sounds.py"]], "Larch/Sound/S_Land.wav"),
+    "sounds": (["Art/Larch/Sound"], [["Art/Larch/Sound/make_sounds.py"], ["Art/Larch/Sound/make_music.py"]], "Larch/Sound/S_Land.wav"),
     "effects": (["Art/VFX"], [["Art/VFX/make_textures.py"], ["Art/VFX/make_meshes.py"]], "VFX/SM_VFX_Ring.fbx"),
     "world": (["Art/Larch/World"], [["Art/Larch/World/build_world.py", "--textures", "--meshes"], ["Art/Larch/World/check_world.py"]], "Larch/World/yard.json"),
     "fighter": (["Art/Larch/Fighter", "Art/Characters/charpipe"], [["Art/Larch/Fighter/build_fighter.py"]], "Larch/Fighter/manifest.json"),
@@ -80,6 +80,10 @@ def main():
                     with open(log, encoding="utf-8", errors="replace") as text:
                         print("".join(text.readlines()[-25:]))
                     sys.exit("build_art: %s ended with code %s. Everything it said: %s" % (command[0], code, log))
+        # Read again first: another build_art for another part may have finished meanwhile.
+        if os.path.exists(STAMPS):
+            with open(STAMPS, encoding="utf-8") as handle:
+                stamps = json.load(handle)
         stamps[name] = mark
         with open(STAMPS, "w", encoding="utf-8") as handle:
             json.dump(stamps, handle, indent=1)

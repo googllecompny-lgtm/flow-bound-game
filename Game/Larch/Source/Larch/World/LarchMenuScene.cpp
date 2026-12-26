@@ -11,8 +11,9 @@
 
 namespace
 {
-	const FVector FigurePlace[2] = { FVector(-120.0, 40.0, 0.0), FVector(260.0, 230.0, 0.0) };
-	const float FigureYaw[2] = { -96.f, -118.f };
+	// The camera looks along -Y with the sun behind it, so +X is to the right in the picture. The menu covers the left part.
+	const FVector FigurePlace[2] = { FVector(210.0, 20.0, 0.0), FVector(352.0, -200.0, 0.0) };
+	const float FigureYaw[2] = { 82.f, 116.f };
 }
 
 ALarchMenuScene::ALarchMenuScene()
@@ -27,6 +28,7 @@ ALarchMenuScene::ALarchMenuScene()
 		USkeletalMeshComponent* Body = CreateDefaultSubobject<USkeletalMeshComponent>(*FString::Printf(TEXT("Figure%d"), Figure));
 		Body->SetupAttachment(GetRootComponent());
 		Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Body->SetLightingChannels(true, true, false);
 		Body->SetRelativeLocationAndRotation(FigurePlace[Figure], FRotator(0.f, FigureYaw[Figure] - 90.f, 0.f));
 		Figures.Add(Body);
 	}
@@ -35,6 +37,7 @@ ALarchMenuScene::ALarchMenuScene()
 		UStaticMeshComponent* Piece = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Piece%d"), Index));
 		Piece->SetupAttachment(GetRootComponent());
 		Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Piece->SetLightingChannels(true, true, false);
 		Pieces.Add(Piece);
 	}
 }
@@ -105,7 +108,7 @@ void ALarchMenuScene::Tick(float DeltaSeconds)
 	PlacePieces(1);
 	// A slow drift, never the same twice. The figures stand to the right, the menu to the left.
 	const float Now = GetWorld()->GetTimeSeconds();
-	const FVector Eye(-250.0 + 30.0 * FMath::Sin(Now * 0.11f), -640.0 + 20.0 * FMath::Sin(Now * 0.07f), 128.0 + 9.0 * FMath::Sin(Now * 0.13f));
-	const FVector LookAt(-210.0, 120.0, 118.0);
+	const FVector Eye(130.0 + 30.0 * FMath::Sin(Now * 0.11f), 660.0 + 20.0 * FMath::Sin(Now * 0.07f), 128.0 + 9.0 * FMath::Sin(Now * 0.13f));
+	const FVector LookAt(140.0, -120.0, 104.0);
 	Camera->SetRelativeLocationAndRotation(Eye, (LookAt - Eye).Rotation());
 }

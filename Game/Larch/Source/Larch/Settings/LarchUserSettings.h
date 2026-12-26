@@ -58,6 +58,11 @@ public:
 	float HitFlash = 1.f;
 	UPROPERTY(Config)
 	float MasterVolume = 0.8f;
+	UPROPERTY(Config)
+	float MusicVolume = 0.6f;
+	/** The list of keys at the edge of the picture. H switches it. */
+	UPROPERTY(Config)
+	bool bShowKeys = true;
 
 private:
 	UPROPERTY(Config)

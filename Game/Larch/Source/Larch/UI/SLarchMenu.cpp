@@ -175,7 +175,8 @@ TSharedRef<SWidget> SLarchMenu::MakeMain()
 	return MakePage(LOCTEXT("Title", "LARCH"), LOCTEXT("TitleLine", "Three pieces each. What you throw, you cannot hide behind.  (Working title)"), [this](SVerticalBox& Box)
 	{
 		AddButton(Box, LOCTEXT("Duel", "Duel"), [this]() { Go(PageDuel); }, true);
-		AddButton(Box, LOCTEXT("Train", "Training"), [this]() { StartDuel(true, false); });
+		AddButton(Box, LOCTEXT("Learn", "Learn the moves"), [this]() { StartDuel(true, false, true); });
+		AddButton(Box, LOCTEXT("Train", "Free training"), [this]() { StartDuel(true, false); });
 		AddButton(Box, LOCTEXT("Join", "Join over the network"), [this]() { Go(PageJoin); });
 		AddButton(Box, LOCTEXT("HowTo", "How to play"), [this]() { Go(PageHowTo); });
 		AddButton(Box, LOCTEXT("Settings", "Settings"), [this]() { Go(PageSettings); });
@@ -292,7 +293,8 @@ TSharedRef<SWidget> SLarchMenu::MakeSettings()
 			{ LOCTEXT("Fov", "Field of view"), &ULarchUserSettings::FieldOfView, 70.f, 100.f, 2.f, false },
 			{ LOCTEXT("Shake", "Camera shake"), &ULarchUserSettings::CameraShake, 0.f, 1.f, 0.25f, true },
 			{ LOCTEXT("Flash", "Hit flashes"), &ULarchUserSettings::HitFlash, 0.f, 1.f, 0.25f, true },
-			{ LOCTEXT("Volume", "Volume"), &ULarchUserSettings::MasterVolume, 0.f, 1.f, 0.1f, true } };
+			{ LOCTEXT("Volume", "Volume"), &ULarchUserSettings::MasterVolume, 0.f, 1.f, 0.1f, true },
+			{ LOCTEXT("Music", "Music"), &ULarchUserSettings::MusicVolume, 0.f, 1.f, 0.1f, true } };
 		for (const FSlide& Slide : Slides)
 		{
 			AddChoice(Box, Slide.Name, [Settings, Slide]()
@@ -331,7 +333,8 @@ TSharedRef<SWidget> SLarchMenu::MakeHowTo()
 			{ LOCTEXT("K6", "R"), LOCTEXT("V6", "Use what lies there: one piece strikes a point, two a line, three a triangle") },
 			{ LOCTEXT("K7", "Shift"), LOCTEXT("V7", "Dash. Nothing hits you meanwhile") },
 			{ LOCTEXT("K8", "Space"), LOCTEXT("V8", "Jump, and again in the air") },
-			{ LOCTEXT("K9", "V"), LOCTEXT("V9", "Look over the other shoulder") } };
+			{ LOCTEXT("K9", "V"), LOCTEXT("V9", "Look over the other shoulder") },
+			{ LOCTEXT("K10", "H"), LOCTEXT("V10", "Show or hide the list of keys during a duel") } };
 		for (const TPair<FText, FText>& Row : Rows)
 		{
 			Box.AddSlot().AutoHeight().Padding(0.f, 7.f)
@@ -351,7 +354,7 @@ TSharedRef<SWidget> SLarchMenu::MakeHowTo()
 
 TSharedRef<SWidget> SLarchMenu::MakePause()
 {
-	return MakePage(LOCTEXT("PauseTitle", "PAUSE"), LOCTEXT("PauseLine", "The duel goes on meanwhile."), [this](SVerticalBox& Box)
+	return MakePage(LOCTEXT("PauseTitle", "PAUSE"), LOCTEXT("PauseLine", "Against the bot the duel waits for you. Against a player it goes on."), [this](SVerticalBox& Box)
 	{
 		AddButton(Box, LOCTEXT("Resume", "Go on"), [this]() { if (Owner.IsValid()) { Owner->CloseMenu(); } }, true);
 		AddButton(Box, LOCTEXT("HowTo", "How to play"), [this]() { Go(PageHowTo); });
@@ -408,7 +411,7 @@ FReply SLarchMenu::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Key)
 	return SCompoundWidget::OnKeyDown(Geometry, Key);
 }
 
-void SLarchMenu::StartDuel(bool bTraining, bool bOpenToNetwork)
+void SLarchMenu::StartDuel(bool bTraining, bool bOpenToNetwork, bool bLesson)
 {
 	if (!Owner.IsValid())
 	{
@@ -418,6 +421,7 @@ void SLarchMenu::StartDuel(bool bTraining, bool bOpenToNetwork)
 	auto Name = [](ELarchElement Element) { return Element == ELarchElement::Burr ? TEXT("Burr") : TEXT("Coal"); };
 	FString Options = FString::Printf(TEXT("?Element=%s?OpponentElement=%s?BotLevel=%s"), Name(MyElement), Name(OtherElement), Levels[Level]);
 	Options += bTraining ? TEXT("?Training=1?Opponent=Dummy") : bOpenToNetwork ? TEXT("?listen?Opponent=None") : TEXT("?Opponent=Bot");
+	Options += bLesson ? TEXT("?Lesson=1") : TEXT("");
 	Owner->StartMatch(Options);
 }
 

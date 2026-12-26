@@ -52,7 +52,7 @@ private:
 
 	void Go(int32 Page);
 	void Back();
-	void StartDuel(bool bTraining, bool bOpenToNetwork);
+	void StartDuel(bool bTraining, bool bOpenToNetwork, bool bLesson = false);
 
 	TWeakObjectPtr<ALarchPlayerController> Owner;
 	TSharedPtr<SWidgetSwitcher> Pages;
