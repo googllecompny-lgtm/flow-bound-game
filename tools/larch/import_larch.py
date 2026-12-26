@@ -592,7 +592,9 @@ def import_sounds():
                 task.set_editor_property(key, value)
             unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
             sound = unreal.load_asset("/Game/Larch/Sound/" + stem)
-            check(stem, "imports", "SoundWave", type(sound).__name__, isinstance(sound, unreal.SoundWave))
+            if check(stem, "imports", "SoundWave", type(sound).__name__, isinstance(sound, unreal.SoundWave)) and stem == "S_Wind":
+                sound.set_editor_property("looping", True)
+                unreal.EditorAssetLibrary.save_loaded_asset(sound)
 
 
 def editor_main():

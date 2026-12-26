@@ -8,6 +8,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Fx/LarchBurst.h"
 #include "Fx/LarchMarks.h"
 #include "GameFramework/GameStateBase.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -359,7 +360,15 @@ void ALarchPiece::OnMoveChanged()
 		return;
 	}
 	RefreshMeshes();
-	if (IsLodged() && Holder)
+	if (Move.State == ELarchPieceState::Flying && Move.bHurts)
+	{
+		ALarchBurst::PlaySound(this, TEXT("S_Throw"), Move.From);
+	}
+	else if (Move.State == ELarchPieceState::Returning)
+	{
+		ALarchBurst::PlaySound(this, TEXT("S_Call"), Move.From);
+	}
+	else if (IsLodged() && Holder)
 	{
 		Holder->PlayImpactHere(ELarchImpact::PieceLodged, Move.To, FVector::UpVector, GetSide());
 	}

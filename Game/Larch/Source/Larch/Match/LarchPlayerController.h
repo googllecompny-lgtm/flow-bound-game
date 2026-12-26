@@ -56,4 +56,10 @@ private:
 	bool bResultShown = false;
 	bool bMenuOpen = false;
 	bool bFirstLook = true;
+	int32 LastCount = 0;
+
+	/** With -LarchShots on the command line: saves four pictures of a match and closes (tools/larch/larch.ps1 shots). */
+	void TakeShots(float SecondsFighting);
+	bool bTakesShots = false;
+	int32 ShotsTaken = 0;
 };

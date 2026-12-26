@@ -9,9 +9,14 @@
 #include "Match/LarchGameMode.h"
 #include "Match/LarchGameState.h"
 #include "Match/LarchPlayerState.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Paths.h"
 #include "Settings/LarchUserSettings.h"
+#include "Sound/SoundBase.h"
 #include "UI/SLarchHud.h"
 #include "UI/SLarchMenu.h"
+#include "UnrealClient.h"
+#include "World/LarchAssets.h"
 #include "World/LarchMenuScene.h"
 
 ALarchPlayerController::ALarchPlayerController()
@@ -41,6 +46,11 @@ void ALarchPlayerController::BeginPlay()
 	Menu->SetVisibility(EVisibility::Collapsed);
 	Viewport->AddViewportWidgetContent(Menu.ToSharedRef(), 10);
 	SetMenuInput(false);
+	bTakesShots = FParse::Param(FCommandLine::Get(), TEXT("LarchShots"));
+	if (USoundBase* Wind = LarchAssets::Sound(TEXT("S_Wind")))
+	{
+		UGameplayStatics::PlaySound2D(this, Wind, 0.45f); // the file is marked as a loop when it is imported
+	}
 }
 
 void ALarchPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -88,10 +98,39 @@ void ALarchPlayerController::PlayerTick(float DeltaTime)
 			CloseMenu(); // a rematch has begun
 		}
 	}
+	const int32 Count = ShownPhase == ELarchPhase::Countdown ? FMath::CeilToInt32(State->GetSecondsLeft()) : 0;
+	if (Count != LastCount && Count > 0)
+	{
+		if (USoundBase* Tick = LarchAssets::Sound(TEXT("S_Tick")))
+		{
+			UGameplayStatics::PlaySound2D(this, Tick, 0.6f);
+		}
+	}
+	LastCount = Count;
+	if (bTakesShots && ShownPhase == ELarchPhase::Fighting)
+	{
+		TakeShots(GetWorld()->GetTimeSeconds() - PhaseSince);
+	}
 	if (ShownPhase == ELarchPhase::MatchOver && !bResultShown && GetWorld()->GetTimeSeconds() - PhaseSince > 2.4f)
 	{
 		bResultShown = true;
 		OpenMenu(SLarchMenu::PageResult);
+	}
+}
+
+void ALarchPlayerController::TakeShots(float SecondsFighting)
+{
+	static constexpr float When[] = { 1.5f, 4.f, 7.f, 11.f };
+	if (ShotsTaken < UE_ARRAY_COUNT(When) && SecondsFighting >= When[ShotsTaken])
+	{
+		// Every other picture shows the interface as well.
+		const FString Name = FPaths::ProjectSavedDir() / FString::Printf(TEXT("LarchShots/%s_%d.png"), *FDateTime::Now().ToString(), ShotsTaken + 1);
+		FScreenshotRequest::RequestScreenshot(Name, ShotsTaken % 2 == 1, false);
+		++ShotsTaken;
+	}
+	else if (ShotsTaken == UE_ARRAY_COUNT(When) && SecondsFighting > When[ShotsTaken - 1] + 3.f)
+	{
+		QuitGame();
 	}
 }
 
