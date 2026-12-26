@@ -1,8 +1,8 @@
 # Handoff notes: state of the work and how to pick it up
 
-Last updated: 25 December 2026, 15:02 UTC.
+Last updated: 26 December 2026, 07:53 UTC.
 
-**Nothing is running.** The owner stopped the work on 25 December 2026 at about 15:00 UTC, in the middle of two pieces. The short version is the next section. Two companion files: [HOW-TO-WORK.md](HOW-TO-WORK.md) is the working method step by step, including how to keep these notes; [PROMPTS.md](PROMPTS.md) holds ready-made prompts to paste.
+**In flight right now** (26 December 2026, a cloud session on the branch `claude/beautiful-pascal-2jm5li`, started from the merged state of pull request 3): the logic review of the arena code and the practice bot with fixes for what it finds, the bot's chapter in `Spike/README.md`, and the two missing art documents. No Unreal Engine here, so nothing that needs the engine is being done. Two companion files: [HOW-TO-WORK.md](HOW-TO-WORK.md) is the working method step by step, including how to keep these notes; [PROMPTS.md](PROMPTS.md) holds ready-made prompts to paste.
 
 The owner's account can run out of usage in the middle of a step, so this file is kept current, and the working tree is committed and pushed automatically about every ten minutes while a session works (`tools/handoff/auto_checkpoint.sh`). The branch can therefore contain half-finished files. This file says which, and what to do next.
 

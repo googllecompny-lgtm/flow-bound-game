@@ -9,6 +9,7 @@
 # branch that is checked out. Files that .gitattributes sends to Git LFS are left out,
 # because committing them as ordinary files would be hard to undo.
 # To pause it, create the file .git/checkpoint.pause; delete the file to resume.
+# Extra lines for the end of its commit messages can be given in CHECKPOINT_TRAILER.
 set -u
 INTERVAL_MIN="${1:-10}"
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -33,7 +34,8 @@ while true; do
 	git commit -q \
 		-m "Auto-checkpoint $(date -u +%H:%M) UTC: ${COUNT} files, work in progress" \
 		-m "Made by tools/handoff/auto_checkpoint.sh. Files may be half-finished. docs/handoff/README.md says what was being worked on." \
-		-m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" || continue
+		-m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>${CHECKPOINT_TRAILER:+
+$CHECKPOINT_TRAILER}" || continue
 
 	for attempt in 1 2 3 4; do
 		git push -q origin "$BRANCH" && break
