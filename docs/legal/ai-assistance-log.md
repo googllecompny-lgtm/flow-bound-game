@@ -12,7 +12,7 @@ A few terms:
 
 ## Statement for the work so far
 
-On 24 and 25 December 2026, an AI assistant (Claude, by Anthropic) wrote the scripts, the generated meshes, the generated textures, the preview pictures, the test animation, the program code and the documents in this repository, at the owner's direction.
+From 24 to 26 December 2026, an AI assistant (Claude, by Anthropic) wrote the scripts, the generated meshes, the generated textures, the preview pictures, the test animation, the program code and the documents in this repository, at the owner's direction.
 
 How the art was made matters, so it is said exactly. **No image, 3D, audio or motion generator was used.** The assistant wrote ordinary programs (Python, partly run inside Blender). The programs compute the meshes, textures and test clips from numbers and formulas in the scripts, and give the same result each time they run. Whether a store counts art made this way as AI-generated is a question for the store's current wording. Until someone has checked, treat it as yes.
 

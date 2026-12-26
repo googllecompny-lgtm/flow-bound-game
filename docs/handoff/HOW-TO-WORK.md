@@ -5,7 +5,7 @@ This is the working method the first account's session used, written so that a s
 ## 1. Once, in a new account (the owner does this)
 
 1. Connect GitHub to the new Claude account and give the Claude GitHub App access to the repository.
-2. Start a cloud session on the repository, branch `claude/vibrant-gauss-s40gwf`. Pull request 1 is open for that branch.
+2. Start a cloud session on the repository. Which branch is newest is in [README.md](README.md), under "Start here in a new account".
 3. In the environment's network settings, allow the hosts listed under "Start here in a new account" in [README.md](README.md).
 4. Paste the first prompt from [PROMPTS.md](PROMPTS.md).
 
@@ -90,6 +90,7 @@ Repeat this for each item of "What to do next" in [README.md](README.md).
 | Python tools | Unit tests, and running each documented command once | Nothing beyond the tested cases |
 | Blender scripts | Run them with the `bpy` module, re-import one exported file, open every render and judge it | Whether a normal Blender program starts them the same way; anything in Unreal |
 | C++ in the spike | `tools/compile-check/check.sh` after every change; read the engine source for every behaviour relied on | Linking, running, the Windows compiler, the editor target |
+| The practice bot | `tools/bot-bench/bench.py table` before and after the change, and compare | Anything in the engine; it is a model |
 | Network and ability logic | A separate review from `docs/handoff/review-brief.md`, by an agent that did not write the code | Anything only a play test shows |
 | Design documents | A judge that did not write them, with a stated lens (originality; production and play) | Whether the design is fun |
 
@@ -142,7 +143,7 @@ Do this whenever the owner says stop, and before a session ends.
    ```
 
    ```bash
-   git fetch origin claude/vibrant-gauss-s40gwf && git rev-parse HEAD origin/claude/vibrant-gauss-s40gwf
+   git fetch origin "$(git branch --show-current)" && git rev-parse HEAD FETCH_HEAD
    ```
 
    The first must print nothing. The second must print the same value twice.

@@ -160,7 +160,7 @@ Not tested here. Since Unreal Engine 5.5, FBX files are imported through the Int
    - **UV channels:** two. Light Map Coordinate Index must be 1; set it if it is not. Lightmap resolution 64 or higher.
    - **Normals:** flat faces on the blocks, a smooth side on the pillar and the ball.
 5. Check the axes with the ramp: drop `SM_Arena_Ramp` at the origin with no rotation. It must rise towards +X (the red arrow). If it does not, the axis assumption of these scripts is wrong for your import settings: report it before building the arena.
-6. Build the arena. Each placement is one Static Mesh Actor: location (X, Y, Z) and rotation yaw exactly as in the JSON file, scale 1. Until the C++ loader exists this can be done by hand for a first test or with a small editor script. Place a Player Start at each spawn, raised by the capsule's half-height, with the spawn's yaw.
+6. Build the arena. The learning spike does this by itself: with the ten meshes in `/Game/Arena/Kit`, press Play ([Spike/README.md](../../Spike/README.md), "Swapping in the real kit meshes later"). By hand, each placement is one Static Mesh Actor: location (X, Y, Z) and rotation yaw exactly as in the JSON file, scale 1, and a Player Start at each spawn, raised by the capsule's half-height, with the spawn's yaw.
 7. Check in play, in both net modes:
    - A single jump gets onto every low piece; a single jump does not get onto a tall block or the pillar from the floor **or from a low piece**; a double jump does.
    - Walking up the ramp and the steps is smooth; walking across the seams between floor tiles and between the terrace's three platforms does not catch.
@@ -174,4 +174,4 @@ Not tested here. Since Unreal Engine 5.5, FBX files are imported through the Int
 - The checker's model of jumping is the textbook arc described in `arena_metrics.py`. Whether Unreal's capsule (which has a round bottom) can catch a ledge a little above that arc is not known until someone tries.
 - `build_arena.py` has no automated tests of its own. It checks its own output on every run (closed meshes, convex hulls, lightmap rectangles, pivots, the FBX read-back and the re-import) and exits with code 1 if any check fails.
 - The collision of the floor is 84 separate boxes. If characters catch on the seams in Unreal, replace it with one blocking volume.
-- There is no Unreal-side loader for the layout file yet.
+- The learning spike has a loader that builds the arena from this file ([Spike/README.md](../../Spike/README.md), "The arena"). It uses plain boxes until the kit is imported.

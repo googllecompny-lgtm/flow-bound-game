@@ -47,4 +47,4 @@ The other two actions are `test` and `play`. The head of the file explains the o
 python tools/unreal/import_art.py --project-dir "C:/some/empty/folder"
 ```
 
-is meant to make a small Unreal project in that folder, import the art and print what was measured. **It has never been run:** the work was stopped before its first try, so expect to fix it first. Choose a folder outside the repository. The assets it makes are never committed; the command makes them again.
+is meant to make a small Unreal project in that folder, import the art and print what was measured. **It has never been run,** so expect to fix something first. On 26 December 2026 every Unreal class, function, property and choice it names was looked up in the 5.9.0 source and found, its way of starting Unreal was compared with the source of the command it uses (a folder name with a space in it is fine), and the files it imports were rebuilt from scratch. What only a run can show is whether the importer does what those settings promise. Choose a folder outside the repository. The assets it makes are never committed; the command makes them again.
