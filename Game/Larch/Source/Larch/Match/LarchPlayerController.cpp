@@ -38,7 +38,7 @@ void ALarchPlayerController::BeginPlay()
 		{
 			Settings->ChooseForThisPC();
 		}
-		Settings->ApplySettings(false);
+		Settings->ApplySettings(true); // a size given on the command line wins over the saved one
 	}
 	Hud = SNew(SLarchHud).Owner(this);
 	Viewport->AddViewportWidgetContent(Hud.ToSharedRef(), 0);
@@ -85,6 +85,7 @@ void ALarchPlayerController::PlayerTick(float DeltaTime)
 		bFirstLook = false;
 		ShownPhase = State->Phase;
 		PhaseSince = GetWorld()->GetTimeSeconds();
+		const bool bAsksForRematch = bResultShown;
 		bResultShown = false;
 		if (ShownPhase == ELarchPhase::Menu)
 		{
@@ -93,12 +94,12 @@ void ALarchPlayerController::PlayerTick(float DeltaTime)
 			Hud->SetVisibility(EVisibility::Collapsed);
 			OpenMenu(SLarchMenu::PageMain);
 		}
-		else if (ShownPhase == ELarchPhase::Countdown && bMenuOpen)
+		else if (ShownPhase != ELarchPhase::MatchOver && bAsksForRematch && bMenuOpen)
 		{
 			CloseMenu(); // a rematch has begun
 		}
 	}
-	const int32 Count = ShownPhase == ELarchPhase::Countdown ? FMath::CeilToInt32(State->GetSecondsLeft()) : 0;
+	const int32 Count = ShownPhase == ELarchPhase::Countdown ? FMath::Clamp(FMath::CeilToInt32(State->GetSecondsLeft()), 1, 3) : 0;
 	if (Count != LastCount && Count > 0)
 	{
 		if (USoundBase* Tick = LarchAssets::Sound(TEXT("S_Tick")))

@@ -33,6 +33,7 @@ public:
 	virtual float GetMaxAcceleration() const override;
 	virtual bool CanAttemptJump() const override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
+	virtual bool ClientUpdatePositionAfterServerUpdate() override;
 	virtual class FNetworkPredictionData_Client* GetPredictionData_Client() const override;
 
 private:

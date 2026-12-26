@@ -93,6 +93,52 @@ def write_png(path, width, height, pixel):
         handle.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
+# What the instances may set on each parent. make_masters() builds exactly these; check_manifest() compares.
+COMMON = ({"BaseColor", "Normal", "ORM"}, {"Tiling", "NormalStrength", "RoughnessScale"}, {"Tint"})
+MASTER_INPUTS = {
+    "Surface": COMMON, "Cloth": COMMON, "Hair": COMMON,
+    "Ground": (COMMON[0] | {"Macro", "Height"}, COMMON[1] | {"MacroTiling", "MacroStrength", "HeightCm"}, COMMON[2]),
+    "Skin": (COMMON[0], COMMON[1] | {"Subsurface"}, COMMON[2]),
+    "Eye": (COMMON[0], COMMON[1] | {"Wet"}, COMMON[2]),
+    "Piece": (COMMON[0] | {"Emissive"}, COMMON[1] | {"Glow"}, COMMON[2] | {"GlowColor"}),
+}
+
+
+def check_manifest(track):
+    """Everything that can be seen to be wrong before Unreal starts. Returns a list of sentences."""
+    folder = os.path.join(EXPORT, "Larch", track)
+    manifest = read_json(os.path.join(folder, "manifest.json"))
+    if not manifest:
+        return ["%s: no manifest yet" % track]
+    wrong = []
+    for kind in ("textures", "static_meshes", "skeletal_meshes", "animations"):
+        names = [row["name"] for row in manifest.get(kind, [])]
+        wrong += ["%s: %s twice in %s" % (track, name, kind) for name in sorted(set(names)) if names.count(name) > 1]
+        for row in manifest.get(kind, []):
+            if not os.path.exists(os.path.join(folder, row["file"])):
+                wrong.append("%s: %s is missing" % (track, row["file"]))
+            if os.path.splitext(os.path.basename(row["file"]))[0] != row["name"]:
+                wrong.append("%s: %s has another name than its file" % (track, row["name"]))
+    textures = {row["name"]: row["kind"] for row in manifest.get("textures", [])}
+    materials = {row["name"] for row in manifest.get("materials", [])}
+    kinds = {"BaseColor": ("color",), "Normal": ("normal",), "ORM": ("orm",), "Emissive": ("mask", "emissive"), "Macro": ("mask",), "Height": ("mask",)}
+    for row in manifest.get("materials", []):
+        allowed = MASTER_INPUTS.get(row["master"])
+        if not allowed:
+            wrong.append("%s: %s wants the unknown parent %s" % (track, row["name"], row["master"]))
+            continue
+        for index, part in enumerate(("textures", "scalars", "vectors")):
+            wrong += ["%s: %s sets %s, which %s does not have" % (track, row["name"], slot, row["master"]) for slot in row.get(part, {}) if slot not in allowed[index]]
+        for slot, name in row.get("textures", {}).items():
+            if name not in textures:
+                wrong.append("%s: %s uses %s, which is not in the list" % (track, row["name"], name))
+            elif slot in kinds and textures[name] not in kinds[slot]:
+                wrong.append("%s: %s has %s, a %s texture, as %s" % (track, row["name"], name, textures[name], slot))
+    for row in manifest.get("static_meshes", []) + manifest.get("skeletal_meshes", []):
+        wrong += ["%s: %s has the slot %s, and there is no such material" % (track, row["name"], slot) for slot in row.get("slots", []) if slot not in materials]
+    return wrong
+
+
 def write_defaults():
     """What a parent material shows before an instance gives it a texture. Each has the kind its slot expects."""
     folder = os.path.join(OUT, "defaults")
@@ -100,6 +146,7 @@ def write_defaults():
     write_png(os.path.join(folder, "T_Default_D.png"), 16, 16, lambda x, y: (150, 140, 128))
     write_png(os.path.join(folder, "T_Default_N.png"), 16, 16, lambda x, y: (128, 128, 255))
     write_png(os.path.join(folder, "T_Default_ORM.png"), 16, 16, lambda x, y: (255, 190, 0))
+    write_png(os.path.join(folder, "T_Default_H.png"), 16, 16, lambda x, y: (128, 128, 128))
     write_png(os.path.join(folder, "T_Default_M.png"), 64, 64, lambda x, y: (((x * 37 + y * 71) ^ (x * y)) % 256,) * 3)
 
 
@@ -114,8 +161,10 @@ def host_main():
 
     os.makedirs(OUT, exist_ok=True)
     print("import_larch: " + copy_yard())
+    wrong = [line for track in TRACKS for line in check_manifest(track)]
+    print("import_larch: " + ("\n  ".join(["the lists of the art have %d mistakes:" % len(wrong)] + wrong) if wrong else "the lists of the art are complete and fit the materials."))
     if args.data_only:
-        return
+        sys.exit(1 if wrong else 0)
     editor = find_editor(args.engine)
     if not editor:
         sys.exit("import_larch: no Unreal Engine found. Give its folder with --engine, or set UE_ROOT.")
@@ -315,7 +364,7 @@ class Graph(object):
 
 def make_masters():
     folder = os.path.join(OUT, "defaults")
-    for name, kind in (("T_Default_D", "color"), ("T_Default_N", "normal"), ("T_Default_ORM", "orm"), ("T_Default_M", "mask")):
+    for name, kind in (("T_Default_D", "color"), ("T_Default_N", "normal"), ("T_Default_ORM", "orm"), ("T_Default_M", "mask"), ("T_Default_H", "mask")):
         path = os.path.join(folder, name + ".png")
         if not is_unchanged(path, "%s/%s" % (MASTERS, name)):
             set_texture(import_file(path, MASTERS, new_pipeline()), kind)
@@ -328,6 +377,14 @@ def make_masters():
         g = Graph(name)
         g.set(two_sided=two_sided)
         uv = g.times(g.uv(), g.number("Tiling", 1))
+        if macro:
+            # Parallax: the cracks lie deeper than the plates, seen from the side. Flat without a height map.
+            height = g.picture("Height", "T_Default_H", mask_map, uv)
+            sunk = g.node(unreal.MaterialExpressionBumpOffset, reference_plane=0.8)
+            ratio = g.times(g.times(g.number("HeightCm", 0), g.number("Tiling", 1)), 0.01) # as a part of the picture's width
+            for source, pin in ((uv, "Coordinate"), ((height, "R"), "Height"), (ratio, "HeightRatioInput")):
+                g.wire(source, sunk, pin)
+            uv = sunk
         base = g.picture("BaseColor", "T_Default_D", colour_map, uv)
         orm = g.picture("ORM", "T_Default_ORM", mask_map, uv)
         normal = g.picture("Normal", "T_Default_N", normal_map, uv)
@@ -335,16 +392,15 @@ def make_masters():
         shade = g.times((base, "RGB"), (tint, "RGB"))
         rough = g.times((orm, "G"), g.number("RoughnessScale", 1))
         if macro:
-            # A second look at the same ground, turned by its size and mixed in by a slow pattern across the
-            # world, plus light and dark patches tens of metres wide. Together they hide the repeat.
-            world = g.pick(g.node(unreal.MaterialExpressionWorldPosition), "rg")
-            slow = g.picture("Macro", "T_Default_M", mask_map, g.times(world, 1.0 / 5200.0))
-            slower = g.picture("Macro", "T_Default_M", mask_map, g.times(world, 1.0 / 1730.0))
-            far = g.picture("BaseColor", "T_Default_D", colour_map, g.times(uv, 0.37))
-            patch = g.saturate(g.times(g.minus((slow, "R"), 0.35), 2.2))
-            shade = g.mix(shade, g.times((far, "RGB"), (tint, "RGB")), g.times(patch, g.number("SecondLook", 0.55)))
-            shade = g.times(shade, g.mix(0.80, 1.16, (slower, "R")))
-            rough = g.plus(rough, g.times(g.minus((slow, "R"), 0.5), 0.12))
+            # Large soft variation over the ground, so that its repeat disappears. The same sums as in the artist's
+            # own pictures (Art/Larch/World/preview.py). Red: lighter or darker, green: loose dust, blue: warmer or cooler.
+            large = g.picture("Macro", "T_Default_H", mask_map, g.times(g.uv(), g.number("MacroTiling", 0.03)))
+            strength = g.number("MacroStrength", 1)
+            level = g.plus(g.times(g.times(g.minus((large, "R"), 0.5), 0.9), strength), 1.0)
+            warm = g.times(g.times(g.minus((large, "B"), 0.5), 0.22), strength)
+            shade = g.times(shade, g.join(g.join(g.plus(level, warm), level), g.minus(level, warm)))
+            loose = g.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(0.485, 0.397, 0.275, 1.0))
+            shade = g.mix(shade, loose, g.saturate(g.times(g.times((large, "G"), 0.38), strength)))
         g.out(shade, prop.MP_BASE_COLOR)
         g.out(g.saturate(rough), prop.MP_ROUGHNESS)
         g.out((orm, "B"), prop.MP_METALLIC)

@@ -71,6 +71,16 @@ void ULarchCharacterMovementComponent::UpdateFromCompressedFlags(uint8 Flags)
 	Pace = static_cast<ELarchPace>(Bits);
 }
 
+bool ULarchCharacterMovementComponent::ClientUpdatePositionAfterServerUpdate()
+{
+	// After a correction the client walks its last steps again, each at the pace it had then. The engine puts
+	// back what it knows of (crouching, jumping); the pace of now has to be put back here.
+	const ELarchPace Now = Pace;
+	const bool bResult = Super::ClientUpdatePositionAfterServerUpdate();
+	Pace = Now;
+	return bResult;
+}
+
 const UAbilitySystemComponent* ULarchCharacterMovementComponent::GetOwnerAbilitySystem() const
 {
 	const ALarchCharacter* Fighter = Cast<ALarchCharacter>(CharacterOwner);

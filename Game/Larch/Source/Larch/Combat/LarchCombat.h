@@ -31,6 +31,9 @@ namespace LarchCombat
 	/** The server's clock, as well as this machine knows it. */
 	LARCH_API float ServerTime(const UObject* WorldContext);
 
+	/** False between rounds: the loser's circles do not knock out the winner. */
+	LARCH_API bool IsRoundRunning(const UObject* WorldContext);
+
 	/** Other side, alive, and the round is running. */
 	LARCH_API bool CanBeHitBy(const ALarchCharacter* Victim, const ALarchCharacter* Attacker);
 

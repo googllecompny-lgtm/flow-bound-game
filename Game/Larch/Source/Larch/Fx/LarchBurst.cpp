@@ -22,6 +22,12 @@ namespace
 		return FMath::Clamp(0.35f + 0.22f * Scalability::GetQualityLevels().EffectsQuality, 0.35f, 1.f);
 	}
 
+	/** Of a ring: its own, or almost flat for the metre-high cylinder that stands in for it before the art is imported. */
+	float StandInHeight()
+	{
+		return LarchAssets::EffectMesh(TEXT("SM_VFX_Ring")) ? 1.f : 0.02f;
+	}
+
 	FRotator RandomTurn()
 	{
 		return FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f));
@@ -104,6 +110,7 @@ void ALarchBurst::AddFlash(const FLinearColor& Colour, float Brightness)
 	Flash->SetCastShadows(false);
 	Flash->SetAttenuationRadius(700.f);
 	Flash->SetLightColor(Colour);
+	Flash->SetIntensityUnits(ELightUnits::Candelas); // the sun gives 11 lux; this many candela give as many lux a metre away
 	Flash->RegisterComponent();
 	FlashBrightness = Brightness * ULarchUserSettings::GetFlashScale();
 	Flash->SetIntensity(FlashBrightness);
@@ -148,8 +155,8 @@ void ALarchBurst::PlayImpact(const UObject* WorldContext, ELarchImpact Impact, c
 	auto GroundRing = [&](float Radius, float Life, float Bright, const FLinearColor& Colour)
 	{
 		FSpark* Spark = Burst->Add(TEXT("SM_VFX_Ring"), TEXT("Cylinder"), Colour, Bright, FVector(0.0, 0.0, 4.0), FRotator::ZeroRotator);
-		Spark->StartSize = FVector(Radius / 250.f, Radius / 250.f, 1.f);
-		Spark->EndSize = FVector(Radius / 50.f, Radius / 50.f, 1.f);
+		Spark->StartSize = FVector(Radius / 250.f, Radius / 250.f, StandInHeight());
+		Spark->EndSize = FVector(Radius / 50.f, Radius / 50.f, StandInHeight());
 		Spark->Life = Life;
 		Spark->StartErosion = 0.15f;
 	};
@@ -181,7 +188,7 @@ void ALarchBurst::PlayImpact(const UObject* WorldContext, ELarchImpact Impact, c
 		Spray(7, 1.5f, 0.24f, 7.f);
 		Burst->AddChips(14, Direction, 900.f, 0.7f, FLinearColor(0.05f, 0.045f, 0.04f), 0.4f);
 		DustPuffs(8, 0.9f, 500.f);
-		Burst->AddFlash(Glow, 60000.f);
+		Burst->AddFlash(Glow, 26.f);
 		PlaySound(WorldContext, TEXT("S_HitHeavy"), Location);
 		break;
 	case ELarchImpact::Guarded:
@@ -194,7 +201,7 @@ void ALarchBurst::PlayImpact(const UObject* WorldContext, ELarchImpact Impact, c
 		Core(0.7f, 0.1f, 9.f, Chalk);
 		Spray(5, 1.1f, 0.2f, 5.f);
 		Burst->AddChips(Impact == ELarchImpact::GuardBroken ? 18 : 8, -Direction, 700.f, 0.6f, FLinearColor(0.06f, 0.05f, 0.05f), 0.4f);
-		Burst->AddFlash(Chalk, 40000.f);
+		Burst->AddFlash(Chalk, 16.f);
 		PlaySound(WorldContext, Impact == ELarchImpact::GuardBroken ? TEXT("S_GuardBreak") : TEXT("S_GuardHeavy"), Location);
 		break;
 	case ELarchImpact::Dodged:
@@ -213,7 +220,7 @@ void ALarchBurst::PlayImpact(const UObject* WorldContext, ELarchImpact Impact, c
 	case ELarchImpact::PieceBroken:
 		Core(0.6f, 0.1f, 8.f, Glow);
 		Burst->AddChips(20, FVector::UpVector, 650.f, 0.7f, FLinearColor(0.05f, 0.045f, 0.04f), 0.6f);
-		Burst->AddFlash(Glow, 30000.f);
+		Burst->AddFlash(Glow, 12.f);
 		PlaySound(WorldContext, TEXT("S_PieceBreak"), Location);
 		break;
 	case ELarchImpact::ShotOnWall:
@@ -240,17 +247,20 @@ void ALarchBurst::PlayZone(const UObject* WorldContext, ELarchZoneKind Kind, con
 	const FLinearColor Glow = LarchSides::Glow(Side);
 	if (Kind == ELarchZoneKind::Circle)
 	{
-		FSpark* Shell = Burst->Add(TEXT("SM_VFX_Dome"), TEXT("Sphere"), Glow, 5.f, FVector(0.0, 0.0, -14.0), FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f));
-		Shell->StartSize = FVector(Radius / 90.f);
-		Shell->EndSize = FVector(Radius / 50.f, Radius / 50.f, Radius / 70.f);
-		Shell->Life = 0.32f;
-		Shell->StartErosion = 0.3f;
+		if (LarchAssets::EffectMesh(TEXT("SM_VFX_Dome"))) // a plain ball in its place would hide the fight
+		{
+			FSpark* Shell = Burst->Add(TEXT("SM_VFX_Dome"), TEXT("Sphere"), Glow, 5.f, FVector(0.0, 0.0, -14.0), FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f));
+			Shell->StartSize = FVector(Radius / 90.f);
+			Shell->EndSize = FVector(Radius / 50.f, Radius / 50.f, Radius / 70.f);
+			Shell->Life = 0.32f;
+			Shell->StartErosion = 0.3f;
+		}
 		FSpark* Ring = Burst->Add(TEXT("SM_VFX_Ring"), TEXT("Cylinder"), Chalk, 7.f, FVector(0.0, 0.0, -12.0), FRotator::ZeroRotator);
-		Ring->StartSize = FVector(Radius / 150.f, Radius / 150.f, 1.f);
-		Ring->EndSize = FVector(Radius / 50.f, Radius / 50.f, 1.f);
+		Ring->StartSize = FVector(Radius / 150.f, Radius / 150.f, StandInHeight());
+		Ring->EndSize = FVector(Radius / 50.f, Radius / 50.f, StandInHeight());
 		Ring->Life = 0.28f;
 		Burst->AddChips(16, FVector::UpVector, 900.f, 0.8f, Dust, 0.35f);
-		Burst->AddFlash(Glow, 70000.f);
+		Burst->AddFlash(Glow, 30.f);
 		PlaySound(WorldContext, TEXT("S_Point"), Middle);
 	}
 	else if (Kind == ELarchZoneKind::Strip)
@@ -277,7 +287,7 @@ void ALarchBurst::PlayZone(const UObject* WorldContext, ELarchZoneKind Kind, con
 			}
 		}
 		Burst->AddChips(30, FVector::UpVector, 1200.f, 1.1f, Dust, 0.35f);
-		Burst->AddFlash(Glow, 160000.f);
+		Burst->AddFlash(Glow, 75.f);
 		PlaySound(WorldContext, TEXT("S_Triangle"), Middle, 1.2f);
 	}
 }

@@ -58,7 +58,11 @@ void ULarchUserSettings::ChooseForThisPC()
 void ULarchUserSettings::ApplyNonResolutionSettings()
 {
 	Super::ApplyNonResolutionSettings();
-	FApp::SetVolumeMultiplier(FMath::Clamp(MasterVolume, 0.f, 1.f));
+	// Not FApp::SetVolumeMultiplier: Windows sets that one anew every frame, for "in front or not".
+	if (FAudioDeviceHandle Audio = GEngine ? GEngine->GetMainAudioDevice() : FAudioDeviceHandle())
+	{
+		Audio->SetTransientPrimaryVolume(FMath::Clamp(MasterVolume, 0.f, 1.f));
+	}
 	FApp::SetUnfocusedVolumeMultiplier(0.f);
 }
 

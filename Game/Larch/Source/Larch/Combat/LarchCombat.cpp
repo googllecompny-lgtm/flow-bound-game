@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
 #include "LarchGameplayTags.h"
+#include "Match/LarchGameState.h"
 #include "Pieces/LarchPieceSet.h"
 
 void FLarchHit::TakePushFrom(const FLarchMoveRow& Row)
@@ -83,9 +84,16 @@ namespace LarchCombat
 		return static_cast<float>(GameState ? GameState->GetServerWorldTimeSeconds() : World ? World->GetTimeSeconds() : 0.0);
 	}
 
+	bool IsRoundRunning(const UObject* WorldContext)
+	{
+		const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+		const ALarchGameState* State = World ? World->GetGameState<ALarchGameState>() : nullptr;
+		return !State || State->Phase == ELarchPhase::Fighting;
+	}
+
 	bool CanBeHitBy(const ALarchCharacter* Victim, const ALarchCharacter* Attacker)
 	{
-		if (!Victim || !Attacker || Victim == Attacker || Victim->GetSide() == Attacker->GetSide() || Victim->IsKnockedOut())
+		if (!Victim || !Attacker || Victim == Attacker || Victim->GetSide() == Attacker->GetSide() || Victim->IsKnockedOut() || !IsRoundRunning(Victim))
 		{
 			return false;
 		}

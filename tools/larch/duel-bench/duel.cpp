@@ -293,12 +293,13 @@ static std::vector<FShot> Shots;
 void ULarchAbilitySystemComponent::AbilityInputPressed(ELarchAbilityInputID ID)
 {
 	if (TryActivate(ID)) { Buffered = ELarchAbilityInputID::None; }
-	else { Buffered = ID; BufferedAt = Now(); }
+	else if (ID != ELarchAbilityInputID::Guard) { Buffered = ID; BufferedAt = Now(); bBufferedDown = true; }
 }
 void ULarchAbilitySystemComponent::AbilityInputReleased(ELarchAbilityInputID ID)
 {
 	if (ID == ELarchAbilityInputID::Guard) { bGuarding = false; }
 	if (ID == ELarchAbilityInputID::Call) { bHoldsCall = false; }
+	if (ID == Buffered) { bBufferedDown = false; }
 }
 bool ULarchAbilitySystemComponent::TryActivate(ELarchAbilityInputID ID)
 {
@@ -372,7 +373,7 @@ void ULarchAbilitySystemComponent::Step()
 	if (Buffered != E::None)
 	{
 		if (Now() - BufferedAt > 0.18) { Buffered = E::None; }
-		else if (TryActivate(Buffered)) { Buffered = E::None; }
+		else if (TryActivate(Buffered)) { bHoldsCall &= bBufferedDown; Buffered = E::None; }
 	}
 	if (bGuarding && Set->NumHeld() == 0) { bGuarding = false; }
 	if (Doing == E::None) { return; }
@@ -483,6 +484,7 @@ void SendPush(ALarchCharacter*, ALarchCharacter* Victim, const FVector& Directio
 	A.StunEnd = World.Time + FMath::Max3(Time, Stun, 0.05f);
 }
 float LarchCombat::ServerTime(const UObject*) { return float(World.Time); }
+bool LarchCombat::IsRoundRunning(const UObject*) { return true; } // the bench only knows running rounds
 
 ALarchPiece::ALarchPiece() {}
 void ALarchPiece::OnMoveChanged() {}

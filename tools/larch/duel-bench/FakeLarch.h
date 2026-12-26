@@ -97,6 +97,7 @@ public:
 	ALarchPiece* Goal = nullptr;
 	ELarchAbilityInputID Buffered = ELarchAbilityInputID::None;
 	double BufferedAt = -1;
+	bool bBufferedDown = false;
 	TBenchDelegate<const FOnAttributeChangeData&> HealthChanged;
 
 	double Now() const;

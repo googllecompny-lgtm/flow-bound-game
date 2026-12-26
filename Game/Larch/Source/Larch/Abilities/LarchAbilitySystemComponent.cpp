@@ -14,8 +14,11 @@ void ULarchAbilitySystemComponent::AbilityInputPressed(ELarchAbilityInputID Inpu
 	{
 		ClearInputBuffer();
 	}
-	else if (const UWorld* World = GetWorld())
+	else if (const UWorld* World = InputID != ELarchAbilityInputID::Guard ? GetWorld() : nullptr)
 	{
+		// Never the guard: its button may be up again before it is tried again, and only letting go ends it.
+		// Whoever holds the button asks again by themselves (ALarchCharacter::Tick).
+		//
 		// Remember the press and retry for a short while. The newest press wins.
 		BufferedInputID = ID;
 		BufferedInputTime = World->GetTimeSeconds();
@@ -49,9 +52,15 @@ void ULarchAbilitySystemComponent::ProcessInputBuffer()
 	}
 
 	// Never restart a move that is still running; wait for it to end.
+	const int32 ID = BufferedInputID;
+	const bool bButtonIsDown = Spec->InputPressed;
 	if (!Spec->IsActive() && TryActivateAbility(Spec->Handle))
 	{
 		ClearInputBuffer();
+		if (!bButtonIsDown)
+		{
+			AbilityLocalInputReleased(ID); // it was only tapped, and let go before the move began
+		}
 	}
 }
 

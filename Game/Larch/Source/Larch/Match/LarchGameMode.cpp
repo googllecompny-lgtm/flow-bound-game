@@ -404,5 +404,10 @@ void ALarchGameMode::OnRematchWanted()
 			return;
 		}
 	}
+	if (!State->GetDuellist(0) || !State->GetDuellist(1))
+	{
+		SetPhase(ELarchPhase::WaitingForPlayers, 0.f); // the other one has left; Tick starts the match when somebody comes
+		return;
+	}
 	StartMatch();
 }

@@ -50,7 +50,7 @@ bool ULarchGameplayAbility::CanActivateAbility(const FGameplayAbilitySpecHandle 
 
 bool ULarchGameplayAbility::CheckCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, FGameplayTagContainer* OptionalRelevantTags) const
 {
-	const float Cost = GetMoveRow(ActorInfo).DashCost;
+	const float Cost = MoveRowName.IsNone() ? 0.f : GetMoveRow(ActorInfo).DashCost; // being hit has no row
 	if (Cost <= 0.f)
 	{
 		return true;
@@ -61,7 +61,7 @@ bool ULarchGameplayAbility::CheckCost(const FGameplayAbilitySpecHandle Handle, c
 
 void ULarchGameplayAbility::ApplyCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo) const
 {
-	const float Cost = GetMoveRow(ActorInfo).DashCost;
+	const float Cost = MoveRowName.IsNone() ? 0.f : GetMoveRow(ActorInfo).DashCost; // being hit has no row
 	if (Cost <= 0.f)
 	{
 		return;

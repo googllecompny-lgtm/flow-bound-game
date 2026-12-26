@@ -161,6 +161,15 @@ void ULarchAnimInstance::NativeInitializeAnimation()
 	{
 		UE_LOG(LogLarch, Warning, TEXT("Fighter: %d of %d animation clips found. Import the art with tools/larch."), Clips.Num(), static_cast<int32>(UE_ARRAY_COUNT(Names)));
 	}
+
+	// Something to show in the very first picture, which is made before the first update.
+	if (const UAnimSequence* Stand = Clip(TEXT("Idle")))
+	{
+		FLarchClipShare& Share = Frame.Base.AddDefaulted_GetRef();
+		Share.Clip = Stand;
+		Share.Weight = 1.f;
+		Share.bLoop = true;
+	}
 }
 
 const UAnimSequence* ULarchAnimInstance::Clip(const TCHAR* Name) const
@@ -205,9 +214,9 @@ void ULarchAnimInstance::Play(ELarchAct Act, uint8 Variant)
 	static const TCHAR* Flicks[] = { TEXT("Flick1"), TEXT("Flick2"), TEXT("Flick3") };
 
 	const bool bStillGuarding = Current == ELarchAct::Guard || Current == ELarchAct::GuardHit;
-	if (Current == ELarchAct::Knockout && Act != ELarchAct::None)
+	if (Current == ELarchAct::Knockout && Act != ELarchAct::None && Act != ELarchAct::Win && Act != ELarchAct::Lose)
 	{
-		return; // whoever lies there stays there until the next round
+		return; // whoever lies there stays there until the next round, or the end of the match
 	}
 	Current = Act;
 	switch (Act)
