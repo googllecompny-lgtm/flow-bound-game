@@ -1,22 +1,45 @@
 # Handoff notes: state of the work and how to pick it up
 
-Last updated: 26 December 2026, 10:05 UTC.
+Last updated: 26 December 2026, 11:41 UTC.
 
-**Nothing is running.** The owner stopped the cloud session at 10:01 UTC to go on at a PC with Unreal.
+**Nothing is running.** The owner stopped the work on the Windows PC and wants the rest done in a cloud session. All work is on `claude/beautiful-pascal-2jm5li`; pull request 5 brought most of it into the default branch, what was pushed after that needs a new one.
 
-**What to do next:** [WINDOWS-FIRST-RUN.md](WINDOWS-FIRST-RUN.md) is the work list for the session on that PC, first the start of the game, then the rest of the work in order. [START-HERE.md](../../START-HERE.md) is the page for the owner: what to install, how to get the code, which prompt to paste.
+## The game, Larch: state
 
-## The real game, Larch: state of each part
+**It is a playable game.** It builds, all its art is imported, and menu, guided training, duels against the bot, rounds, result and rematch run in Unreal Engine 5.9.0 on the owner's PC. A version that starts without Unreal exists there too. Pictures: [docs/art/previews/larch-engine](../art/previews/larch-engine/README.md). The owner has been given it to play; **no feedback has come back yet.** The design "three pieces" and the name Larch are still unconfirmed working choices.
 
-On 26 December 2026 the owner asked for the real PC game with 4K graphics. The brief is [docs/game/GAME.md](../game/GAME.md), the project is [Game/Larch](../../Game/Larch/README.md). **The identity (option A, "three pieces") and the code name Larch are working choices the owner has not confirmed.** All of it is on the branch `claude/beautiful-pascal-2jm5li`.
-
-| Part | State | Checked how |
+| Part | State on 26 December | Proven how |
 | --- | --- | --- |
-| C++, `Game/Larch/Source` | Complete first version: eight moves, two elements, rounds, bot, menus, interface, settings, animation, network | Compile check against the 5.9.0 source: 38 files, no errors. Read by a second reviewer against the engine source, findings fixed. Seven of eight automation tests pass in `tools/larch/rules-check`. Bots play full rounds in `tools/larch/duel-bench`. The interface was drawn and looked at with `tools/larch/hud-preview`. **Never built or run in Unreal** |
-| World, `Art/Larch/World` | As good as finished: 41 textures, 55 meshes, 499 placements | Its own check and the import's lists passed at 09:56 UTC; one line changed since. Looked at in renders |
-| Fighters, `Art/Larch/Fighter` | Both outfits, textures and 42 clips exist | A build of all clips ended at 09:56 UTC. **Small changes after that were never built through**; a build from nothing never finished. See its [PROGRESS.md](../../Art/Larch/Fighter/PROGRESS.md) |
-| Sounds, `Art/Larch/Sound` | 17 sounds | Measured, never heard by anybody |
-| `tools/larch/` | `larch.ps1`, `build_art.py`, `import_larch.py`, the benches | `larch.ps1` tried in PowerShell on Linux with a stand-in engine, the import against a pretend `unreal` module. **Never run on Windows** |
+| C++ | Complete; new today: guided training, tuning of the feel, two layers of music, list of keys, real pause | Real Windows builds without errors or warnings; 8 of 8 automation tests in the engine |
+| Duel against the bot | Works, best of five, about 40 to 55 s a round | Whole matches with rematch, played by an autopilot that presses the player's real keys. Not by a person as far as we know |
+| Guided training | All ten goals can be reached | By the autopilot, which also proves every move but the shove |
+| World, fighters, 42 clips | Built from nothing on Windows, imported | 431 and 572 checks, 0 failed; looked at in the running game |
+| Five reworked clips (Flick2, DashB, JumpDouble, HitF, Win) | Imported, 0 failed | Looked at as Blender strips (`docs/art/previews/larch/fighter_anims_*.jpg`), **not yet in the game** |
+| Music and sounds | 7 pieces of music, 17 sounds | Measured only. **Nobody has listened** |
+| Speed, RTX 3050 laptop, 1920 x 1080 | 110 pictures a second at Medium, 65 at High (the game chooses High there) | Measured in matches. 3840 x 2160 at Ultra is not playable on that card |
+| Version without Unreal | Built twice, 1.2 GB, no errors. Starts, shows the menu, chooses High, quits | **A duel in it has not been seen by the assistant.** On its very first start it once did not close by itself after a test; not seen again in two more starts |
+| Two players over the network | Code is there; `larch.ps1 net` tests it on one PC | **Never run**, neither the game nor that new command |
+
+**The six findings of a code review** (screen size under Windows scaling, test runs writing the player's settings, music layers starting apart, held keys flickering the pause menu, music volume while paused, gamepad Menu button) are fixed and built. The fixes were **not tried by hand**.
+
+## What to do next
+
+**In a cloud session** (no Unreal there), in this order:
+
+1. **Run the checks that work without Unreal, and repair them first.** The code changed a lot on Windows, where they cannot run: `tools/compile-check/check.sh --game`, `python3 tools/larch/rules-check/run.py`, `python3 tools/larch/duel-bench/duel.py table`, `python3 tools/larch/hud-preview/hud.py`. Expect the last three to need stand-ins for what is new: `FLarchLesson` and `GetLesson` in the interface, `FLarchFeel`, `ULarchMoveLibrary::SetDash`. The Easy bot was made easier in `LarchBotLevels.csv`; see with the duel bench what that does to the balance.
+2. **Animations.** Look through all 42 clips in the strips again. Next in line for more weight: the four light hits other than the front one, `Shove`, `Point`, the start of `CallLoop`. Poses are in `Art/Larch/Fighter/fighterkit/clips.py`. Rebuild with `build_fighter.py -- --anims` for all clips: with `--clips` it removes the exported files of the others.
+3. **Effects.** Throw, landing, call and shapes are simple meshes with one material (`Fx/LarchBurst.cpp`); make them richer. Whatever is changed must be looked at on the PC afterwards.
+4. **Reach of the training.** The goal "call it back through him" is the hardest for a beginner; think about a mark on the ground that shows where to stand.
+5. **A second reader** for `Match/LarchLesson`, `Character/LarchFeel` and the new key handling in `UI/SLarchMenu.cpp`.
+
+**On the Windows PC afterwards** (prompt 4 in [PROMPTS.md](PROMPTS.md)):
+
+1. `larch.ps1 art`, `build`, `import`, `test`, then `net`, then `net -Lag 75`.
+2. `package`, then a whole duel in the finished version: `Larch.exe -LarchStart=?Opponent=Bot?BotLevel=Easy` starts one from the menu.
+3. The five reworked clips and the review's fixes by eye and hand: hold Esc, change the music volume while paused, the menu on a screen with 125 % scaling.
+4. What the owner says after playing. If the owner saved numbers with the page "Tune the feel" in the finished version, they are in `Game/Larch/Saved/Package/Windows/Larch/Content/Data/LarchFeel.csv` on that PC and must be copied to `Game/Larch/Content/Data` **before** the next `package`, which overwrites them.
+
+**Asked for and declined:** the owner offered an installed copy and a recording of another game to copy its animations and physics. It was not opened; the rule in `CLAUDE.md` stands. The page "Tune the feel" is the way to the same wish.
 
 Two companion files: [HOW-TO-WORK.md](HOW-TO-WORK.md) is the working method step by step, including how to keep these notes; [PROMPTS.md](PROMPTS.md) holds ready-made prompts to paste.
 

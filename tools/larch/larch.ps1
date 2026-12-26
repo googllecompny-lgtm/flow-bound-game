@@ -16,6 +16,8 @@ Everything for the game Larch on a Windows PC, one word per job.
   play     start the game in a window; add -Width 3840 -Height 2160 for 4K, -Fullscreen for full screen
   shots    play a match without a person and save -Count pictures at -Width x -Height (default 3840 x 2160);
            with -Options "?Menu=1" pictures of the main menu
+  net      a duel over the network on this one PC: a host and a second player, both played by autopilots, no windows,
+           for -Seconds, with -Lag milliseconds of added delay each way on the second player's side
   package  make a version that runs without Unreal, in Game\Larch\Saved\Package
 
 The engine is looked for in this order: -Engine, the variable UE_ROOT, the Epic launcher's record,
@@ -23,11 +25,13 @@ then a folder UE_5.x in "Program Files\Epic Games" or in "Epic Games" of the use
 The game was written against Unreal Engine 5.9. Exit code 0 means the job passed.
 #>
 param(
-	[Parameter(Position = 0)][ValidateSet('all', 'art', 'build', 'import', 'test', 'smoke', 'play', 'shots', 'package')][string]$Action = 'play',
+	[Parameter(Position = 0)][ValidateSet('all', 'art', 'build', 'import', 'test', 'smoke', 'play', 'shots', 'net', 'package')][string]$Action = 'play',
 	[string]$Engine = $env:UE_ROOT,
 	# Start straight into a match, for example -Options "?Play=1?Opponent=Bot?BotLevel=Hard". Without it: the main menu.
 	[string]$Options = '',
 	[int]$Seconds = 60,
+	# For "net": added delay each way, in milliseconds.
+	[int]$Lag = 0,
 	# For "shots": how many pictures, and the seconds between two of them.
 	[int]$Count = 8,
 	[double]$Every = 1.5,
@@ -169,6 +173,27 @@ function Invoke-Smoke {
 	return ($bad -eq 0 -and $code -eq 'time limit')
 }
 
+function Invoke-Net {
+	Find-Engine
+	$exe = Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+	$common = '-game -unattended -nullrhi -nosound -nosplash -nopause -LarchPilot'
+	$hostLog = Join-Path $LogDir 'net-host.log'
+	$guestLog = Join-Path $LogDir 'net-guest.log'
+	Remove-Item $hostLog, $guestLog -ErrorAction SilentlyContinue
+	$first = Start-Process $exe -ArgumentList "`"$Project`" `"$Map`?Play=1?listen?Opponent=None`" $common -port=7787 -abslog=`"$hostLog`"" -PassThru -WindowStyle Hidden
+	for ($wait = 0; $wait -lt 180 -and -not (Select-String -Path $hostLog -Pattern 'listening on port' -Quiet -ErrorAction SilentlyContinue); $wait += 2) { Start-Sleep 2 }
+	$delay = if ($Lag -gt 0) { "-PktLag=$Lag" } else { '' }
+	$second = Start-Process $exe -ArgumentList "`"$Project`" 127.0.0.1:7787 $common $delay -ExecCmds=`"p.NetShowCorrections 1`" -abslog=`"$guestLog`"" -PassThru -WindowStyle Hidden
+	for ($wait = 0; $wait -lt 180 -and -not (Select-String -Path $hostLog -Pattern 'LogLarch: Round 1' -Quiet); $wait += 2) { Start-Sleep 2 }
+	$met = Select-String -Path $hostLog -Pattern 'LogLarch: Round 1' -Quiet
+	if ($met) { Start-Sleep $Seconds }
+	foreach ($one in $second, $first) { if (-not $one.HasExited) { Stop-Process -Id $one.Id -Force -Confirm:$false; $one.WaitForExit() } else { Write-Host "net: one program had ended by itself with code $($one.ExitCode)"; $met = $false } }
+	$bad = (Show-Trouble $hostLog) + (Show-Trouble $guestLog)
+	$corrections = @(Select-String -Path $guestLog -Pattern 'LogNetPlayerMovement.*(Error|Correct)').Count
+	Write-Host "net: $(if ($met) { 'both fought' } else { 'NO DUEL' }), delay $Lag ms each way, $corrections position corrections on the second player's side, $bad crash or ensure lines, $(Get-Seconds) s. Logs: $hostLog, $guestLog"
+	return ($met -and $bad -eq 0)
+}
+
 function Get-Window([int]$DefaultWidth, [int]$DefaultHeight) {
 	$w = if ($Width -gt 0) { $Width } else { $DefaultWidth }
 	$h = if ($Height -gt 0) { $Height } else { $DefaultHeight }
@@ -183,6 +208,7 @@ switch ($Action) {
 	'import' { $ok = Invoke-Import }
 	'test' { $ok = Invoke-Test }
 	'smoke' { $ok = Invoke-Smoke }
+	'net' { $ok = Invoke-Net }
 	'all' {
 		$ok = $true
 		foreach ($job in 'Art', 'Build', 'Import', 'Test', 'Smoke') {

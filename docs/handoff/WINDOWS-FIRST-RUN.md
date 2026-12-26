@@ -18,9 +18,9 @@ For the session on the PC with Unreal. The game was written in a cloud session t
 | [x] | 6. A match without a window | `smoke` | No crash and no ensure line; the bot's own lines in the log say that it flicks, throws, calls and guards | 26 December: Hard bot against the autopilot (it presses the player's keys), 100 s, 3 rounds, "Side 2 wins the match", no crash, no ensure |
 | [x] | 7. Start it | `play` | The menu appears with both fighters behind it. Start a duel on Easy and play one match to its end, then a rematch, then back to the menu | 26 December: menu, countdown, three rounds, result and rematch seen in pictures and in the log. Played by the autopilot, not yet by a person |
 | [x] | 8. Pictures | `shots` | Four pictures of 3840 x 2160 in `Game/Larch/Saved/LarchShots`. Look at every one | 26 December: at 1920 x 1080, many times, all looked at. Four at 3840 x 2160 as well |
-| [ ] | 9. The other modes | `play -Options "?Play=1?Training=1?Opponent=Dummy"`; Low preset in the settings | Training has no clock; Low runs smoothly and still shows the marks and a shadow under the fighters | |
-| [ ] | 10. Two PCs | Menu, Duel, "Wait for a player on the network"; on the other PC "Join over the network" | Both can move, throw, call and guard; health and pieces agree on both screens | |
-| [ ] | 11. A version without Unreal | `package` | The program in `Game/Larch/Saved/Package` starts and plays a match | |
+| [ ] | 9. The other modes | `play -Options "?Play=1?Training=1?Opponent=Dummy"`; Low preset in the settings | Training has no clock; Low runs smoothly and still shows the marks and a shadow under the fighters | 26 December: training works, guided and free. **Low is still to be seen** |
+| [ ] | 10. Two PCs | Menu, Duel, "Wait for a player on the network"; on the other PC "Join over the network" | Both can move, throw, call and guard; health and pieces agree on both screens | New and never run: `larch.ps1 net` does it on one PC with two autopilots |
+| [ ] | 11. A version without Unreal | `package` | The program in `Game/Larch/Saved/Package` starts and plays a match | 26 December: built twice without errors, starts, menu seen, quits. **A match in it is still to be seen** |
 
 Step 2 comes before step 3 on purpose: the import needs the built project, and the game also runs with plain shapes before the art is there.
 

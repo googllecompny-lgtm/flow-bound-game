@@ -95,4 +95,4 @@ More prompts are in [docs/handoff/PROMPTS.md](docs/handoff/PROMPTS.md).
 - **One at a time.** Do not let two sessions work on the project at the same moment, for example this PC and a cloud session. Finish one, let it push, then start the other and let it pull first.
 - **The second PC or laptop** needs the same steps. The art and the Unreal files are made anew there; only code, scripts and settings are on GitHub.
 - **The first start is slow.** Unreal prepares shaders; many minutes are normal, later starts are fast.
-- **Nothing here has run in Unreal yet.** Expect some errors on the first build. That is what step 3 is for.
+- **It runs.** Since 26 December 2026 the game builds and plays in Unreal 5.9 on a Windows PC. After `larch.ps1 package` a double-click on `Play Larch.bat` starts the finished version; before that it starts the one in Unreal.

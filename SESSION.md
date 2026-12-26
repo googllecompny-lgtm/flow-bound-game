@@ -4,7 +4,7 @@ Written on 24 December 2026, last updated on 26 December 2026, so that work can 
 
 ## Where we are right now
 
-**The real game has been started.** On 26 December 2026 the owner asked for the actual PC game with 4K graphics. It is in [Game/Larch](Game/Larch/README.md): complete first code, original art made by scripts, one command for a Windows PC. It has not been built or started in Unreal yet; that is the next step, on the owner's own PC with Unreal: [START-HERE.md](START-HERE.md). The identity (option A, "three pieces") and the code name **Larch** are working choices the assistant made so that work could begin; **the owner has not confirmed them**.
+**The real game runs.** Larch, in [Game/Larch](Game/Larch/README.md), was built, filled with its art and played by an autopilot in Unreal Engine on the owner's Windows PC on 26 December 2026; a version without Unreal exists there. What is proven, what is not, and what a cloud session should do now is at the top of [docs/handoff/README.md](docs/handoff/README.md). The identity (option A, "three pieces") and the code name **Larch** are still working choices the owner has not confirmed.
 
 **Read [docs/handoff/README.md](docs/handoff/README.md) next.** It is the live status: what each piece is, what was checked, what is half-finished, how to set the tools up in a new account, and the ordered list of what to do next. It is updated at every step, and the working tree is pushed automatically about every ten minutes, because the owner's account can run out of usage without warning.
 
@@ -65,6 +65,16 @@ This repository holds the planning documents, the programmer's learning-spike pr
 5. **How it was checked without Unreal:** the compile check against the 5.9.0 source; an independent review of the behaviour against the same source, whose findings were fixed; seven of the game's own tests; and a bench in which bots play full matches with the game's real rules, which led to several changes ([tools/larch/duel-bench](tools/larch/duel-bench/README.md)).
 6. **Stopped by the owner at 10:01 UTC** to go on at a PC with Unreal. The two art agents were ended shortly before they were done; what is left is in their `PROGRESS.md` files and in [docs/handoff/WINDOWS-FIRST-RUN.md](docs/handoff/WINDOWS-FIRST-RUN.md).
 7. **Not done, because it needs Unreal on Windows:** building, importing, starting, and judging the picture.
+
+## What happened in the sixth working period (26 December 2026, the Windows PC, until 11:41 UTC)
+
+1. **First build, first import, first match of Larch in Unreal.** The build passed at the first try. The import needed two corrections. The steps with what was seen are in [docs/handoff/WINDOWS-FIRST-RUN.md](docs/handoff/WINDOWS-FIRST-RUN.md).
+2. **Found by looking at the running game and corrected:** fighters hovered 16 cm (the ground's own mesh was used as a block), the arena's corners were open, fighters were black against the sun, solid marks hid the fight, posts stood in front of the camera, the menu hid its fighters.
+3. **Faster:** from 49 to 110 pictures a second at Medium on an RTX 3050 laptop, mostly by cheaper clouds.
+4. **New:** guided training, tuning of the feel while playing, music, list of keys, real pause against the bot, a test autopilot, `Play Larch.bat`, five reworked animations.
+5. **A code review by a second agent** found six problems; all were fixed.
+6. **The owner offered another game's recording** to copy animations and physics. Declined and not opened, as before.
+7. **The owner started to play** and then asked to push and to do the rest in the cloud.
 
 ## Rules that carry over
 
