@@ -35,6 +35,7 @@
 #include "Pieces/LarchPiece.h"
 #include "Pieces/LarchPieceSet.h"
 #include "Settings/LarchUserSettings.h"
+#include "TimerManager.h"
 #include "World/LarchAssets.h"
 
 ALarchCharacter::ALarchCharacter(const FObjectInitializer& ObjectInitializer)

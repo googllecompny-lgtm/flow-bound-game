@@ -1,8 +1,7 @@
 // Automation tests for the bot's sums and choices (Bot/LarchBotRules) and its difficulty levels.
 //
-// How to run them: tools/unreal/unreal.ps1 test, or in the editor Tools > Session Frontend >
+// How to run them: tools/larch/larch.ps1 test, or in the editor Tools > Session Frontend >
 // Automation, tick "Larch", press Start Tests. They need no level and no assets.
-// Not in a folder called "Tests" for the reason given in Arena/LarchArenaLayoutTests.cpp.
 
 #include "Bot/LarchBotRules.h"
 #include "Bot/LarchBotSkill.h"
@@ -155,10 +154,10 @@ bool FLarchBotLevelsTest::RunTest(const FString& Parameters)
 
 	FLarchBotSkill Silly;
 	Silly.TurnRateDegrees = 0.f;
-	Silly.HeavyChance = 7.f;
+	Silly.ThrowChance = 7.f;
 	Silly.PreferredDistance = -100.f;
 	Silly.Sanitise();
-	TestTrue(TEXT("Numbers the bot cannot work with are corrected"), Silly.TurnRateDegrees > 0.f && Silly.HeavyChance == 1.f && Silly.PreferredDistance > 0.f && Silly.DistanceSlack <= Silly.PreferredDistance);
+	TestTrue(TEXT("Numbers the bot cannot work with are corrected"), Silly.TurnRateDegrees > 0.f && Silly.ThrowChance == 1.f && Silly.PreferredDistance > 0.f && Silly.DistanceSlack <= Silly.PreferredDistance);
 
 	TestTrue(TEXT("Hard reacts faster"), Hard.ReactionTime < Easy.ReactionTime);
 	TestTrue(TEXT("Hard aims better"), Hard.AimErrorDegrees < Easy.AimErrorDegrees);

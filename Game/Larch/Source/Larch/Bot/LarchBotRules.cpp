@@ -35,6 +35,21 @@ namespace LarchBotRules
 		return false;
 	}
 
+	bool ParseElement(const FString& Text, ELarchElement& OutElement)
+	{
+		if (Text.Equals(TEXT("Burr"), ESearchCase::IgnoreCase))
+		{
+			OutElement = ELarchElement::Burr;
+			return true;
+		}
+		if (Text.Equals(TEXT("Coal"), ESearchCase::IgnoreCase))
+		{
+			OutElement = ELarchElement::Coal;
+			return true;
+		}
+		return false;
+	}
+
 	const TCHAR* OpponentToText(ELarchOpponent Opponent)
 	{
 		switch (Opponent)

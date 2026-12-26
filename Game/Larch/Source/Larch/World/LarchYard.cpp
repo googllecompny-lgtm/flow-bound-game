@@ -163,11 +163,8 @@ ALarchYard::ALarchYard()
 
 ALarchYard* ALarchYard::Find(const UWorld* World)
 {
-	for (TActorIterator<ALarchYard> It(World); It; ++It)
-	{
-		return *It;
-	}
-	return nullptr;
+	const TActorIterator<ALarchYard> It(World);
+	return It ? *It : nullptr;
 }
 
 void ALarchYard::ReadLayout()

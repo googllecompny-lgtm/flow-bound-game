@@ -2,18 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataTable.h"
+#include "LarchTypes.h"
 #include "LarchBotSkill.generated.h"
-
-/** What a player who is alone gets to fight. Chosen in the config file or with ?Opponent= (see ALarchGameMode). */
-UENUM(BlueprintType)
-enum class ELarchOpponent : uint8
-{
-	None,
-	/** A character that stands still, for testing hits. */
-	Dummy,
-	/** A character that moves, aims and shoots (Bot/LarchBotController). */
-	Bot
-};
 
 /** How good the bot is. Each level is a row with the same name in Content/Data/LarchBotLevels.csv. */
 UENUM(BlueprintType)
@@ -36,7 +26,7 @@ struct LARCH_API FLarchBotSkill : public FTableRowBase
 
 	/** From the moment the target comes into view until the first shot at it may start. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aim")
-	float ReactionTime = 0.4f;
+	float ReactionTime = 0.36f;
 
 	/** The bot aims at a point that wanders around the right one, up to this many degrees away. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aim")
@@ -50,9 +40,17 @@ struct LARCH_API FLarchBotSkill : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack")
 	float ShotPause = 0.5f;
 
-	/** Chance from 0 to 1 that an attack is the heavy shot when the target is far away or stunned. A quarter of it otherwise. */
+	/** Chance from 0 to 1 that an attack is a throw and not a flick. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack")
-	float HeavyChance = 0.3f;
+	float ThrowChance = 0.45f;
+
+	/** Chance from 0 to 1 that it answers a piece that flies at it with a guard or a dash. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Defence")
+	float GuardChance = 0.55f;
+
+	/** Chance from 0 to 1 that it sees and uses what its lying pieces could do: call, point, line, triangle. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack")
+	float TrickChance = 0.55f;
 
 	/** Average time between two sideways dashes while the target is in view. 0 means it never dashes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement")
@@ -60,7 +58,7 @@ struct LARCH_API FLarchBotSkill : public FTableRowBase
 
 	/** The distance to the target the bot likes best. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement")
-	float PreferredDistance = 1300.f;
+	float PreferredDistance = 1150.f;
 
 	/** How much nearer or farther than that still counts as good. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement")

@@ -18,6 +18,7 @@
 #include "LarchGameplayTags.h"
 #include "Pieces/LarchPiece.h"
 #include "Pieces/LarchPieceSet.h"
+#include "TimerManager.h"
 
 namespace
 {

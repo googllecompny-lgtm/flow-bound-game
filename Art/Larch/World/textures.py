@@ -19,6 +19,7 @@ if HERE not in sys.path:
 
 import numpy as np  # noqa: E402
 
+import pieces  # noqa: E402
 import texkit as tk  # noqa: E402
 from texkit import F, clamp, mix, smooth  # noqa: E402
 
@@ -331,7 +332,7 @@ def rock(w, n):
     wx = tk.spectral(n, 315, 1.9, 4, 300) * F(0.0042)
     wy = tk.spectral(n, 316, 1.9, 4, 300) * F(0.0042)
     big = tk.make_sites(5, 317, 0.95, merge=0.2)
-    c = tk.cells(n, big, (u + wx) * F(3) + r[:, 0][bed], v + wy * F(0.6) + r[:, 1][bed])
+    c = tk.cells(n, big, (u + wx) * F(3) + r[:, 0][bed], (y - np.floor(y)) * F(0.6) + wy * F(0.6) + r[:, 1][bed])
     vc = big["value"][c["id"]]
     small = tk.make_sites(17, 318, 0.95, merge=0.45)
     d = tk.cells(n, small, u * F(2) + wx * F(2.2) + vc[..., 0], v + wy + vc[..., 1])
@@ -561,7 +562,7 @@ def iron(w, n):
         scratch = np.maximum(scratch, smooth(2.4, 3.4, tk.warp(tk.spectral(n, 721 + k, 0.8, 100, None, ax, ay), wx, wy)))
     bare = clamp(proud * smooth(-0.4, 1.4, tk.spectral(n, 723, 1.8, 2, 80)) * F(0.9) + scratch * F(0.5)) * (F(1) - eaten)
     col = tk.ramp(clamp(F(0.5) + body * F(0.12) + grain * F(0.07)), [(0, "#35322f"), (0.5, "#474441"), (1, "#5c5854")])
-    col = tk.lay(col, "#8f8b85", bare * F(0.75))
+    col = tk.lay(col, "#837f79", tk.blur(bare, 0.0012 / px) * F(0.5))
     rusty = tk.ramp(clamp(F(0.5) + bubble * F(0.16) + tk.spectral(n, 724, 1.5, 10) * F(0.13)), [(0, "#33241b"), (0.4, "#4d3627"), (0.7, "#674934"), (1, "#7f5c40")])
     halo = smooth(-0.35, 0.5, tk.blur(eaten, 0.004 / px) * F(1.4) - F(0.35))
     col = tk.lay(col, "#46362d", halo * F(0.55))
@@ -578,7 +579,8 @@ def iron(w, n):
 
 SETS = {"Clay": (clay, 4096), "ClayFar": (clay_far, 2048), "ClayMacro": (clay_macro, 2048), "Dust": (dust, 2048),
         "Stone": (stone, 4096), "Wood": (wood, 4096), "Rock": (rock, 4096), "Canvas": (canvas, 2048),
-        "Rope": (rope, 1024), "Iron": (iron, 2048)}
+        "Rope": (rope, 1024), "Iron": (iron, 2048), "Burr": (pieces.burr_textures, 2048),
+        "Coal": (lambda w, n: pieces.coal_textures(w, n, False), 2048), "CoalLit": (lambda w, n: pieces.coal_textures(w, n, True), 2048)}
 
 
 def build(out=OUT, size=4096, only=None):

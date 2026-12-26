@@ -16,14 +16,18 @@ public class Larch : ModuleRules
 			"GameplayAbilities",
 			"GameplayTags",
 			"GameplayTasks",
-			"AIModule",
-			"Json" // reads the arena layout file (Arena/LarchArenaLayout.cpp). An engine module, not a plugin.
+			"AIModule"
+		});
+
+		PrivateDependencyModuleNames.AddRange(new string[] {
+			"Json",       // reads the yard's layout file
+			"Slate",      // the interface is written in code
+			"SlateCore",
+			"ApplicationCore"
 		});
 
 		// Lets every file include headers by their path from the module root,
-		// for example "Abilities/LarchGameplayAbility.h".
-		PublicIncludePaths.AddRange(new string[] {
-			"Larch"
-		});
+		// for example "Combat/LarchRules.h".
+		PublicIncludePaths.Add("Larch");
 	}
 }

@@ -1,20 +1,26 @@
 #include "Bot/LarchBotController.h"
+#include "Abilities/LarchAbilities.h"
 #include "Abilities/LarchAbilitySystemComponent.h"
 #include "Abilities/LarchAttributeSet.h"
 #include "Larch.h"
 #include "Character/LarchCharacter.h"
+#include "Combat/LarchCombat.h"
 #include "Combat/LarchMoveData.h"
+#include "Combat/LarchRules.h"
+#include "Combat/LarchZone.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Player/LarchPlayerState.h"
+#include "Match/LarchPlayerState.h"
+#include "Pieces/LarchPiece.h"
+#include "Pieces/LarchPieceSet.h"
 #include "LarchGameplayTags.h"
 
 namespace
 {
-	const FName LightShotRow(TEXT("LightShot"));
-	const FName HeavyShotRow(TEXT("HeavyShot"));
+	const FName FlickRow(TEXT("Flick"));
+	const FName ThrowRow(TEXT("Throw"));
 	const FName DashRow(TEXT("Dash"));
 
 	/** Turns a level direction by this many degrees, clockwise seen from above. */
@@ -124,7 +130,7 @@ void ALarchBotController::Think(float DeltaSeconds)
 
 	// Stunned: hands off everything, and hold the view where it is. The abilities and the movement
 	// component refuse a stunned character anyway; the bot does not even try.
-	if (Abilities->HasMatchingGameplayTag(LarchTags::State_Stunned))
+	if (Abilities->HasMatchingGameplayTag(LarchTags::State_Stunned) || Abilities->HasMatchingGameplayTag(LarchTags::State_Frozen) || Abilities->HasMatchingGameplayTag(LarchTags::State_KnockedOut))
 	{
 		if (!bStunned)
 		{
@@ -132,7 +138,8 @@ void ALarchBotController::Think(float DeltaSeconds)
 			++Tally.Stuns;
 			ReleaseButtons(true);
 			bDashNextTick = false;
-			HeavyAimUntil = 0.0;
+			ThrowAimUntil = 0.0;
+			GuardUntil = 0.0;
 			WantedView = GetControlRotation();
 		}
 		return;
@@ -160,8 +167,11 @@ void ALarchBotController::Think(float DeltaSeconds)
 	UpdateSight();
 	Aim(DeltaSeconds);
 	Walk();
-	DashSometimes();
-	ShootWhenReady();
+	if (!Defend())
+	{
+		DashSometimes();
+		Fight();
+	}
 }
 
 void ALarchBotController::ChooseTarget()
@@ -176,7 +186,7 @@ void ALarchBotController::ChooseTarget()
 	double NearestDistance = TNumericLimits<double>::Max();
 	for (TActorIterator<ALarchCharacter> It(GetWorld()); It; ++It)
 	{
-		if (*It == Self.Get() || !IsValid(*It))
+		if (*It == Self.Get() || !IsValid(*It) || It->GetSide() == Self->GetSide() || It->IsKnockedOut())
 		{
 			continue;
 		}
@@ -222,8 +232,10 @@ void ALarchBotController::ForgetFight()
 	bSeesTarget = false;
 	bShotIsClear = false;
 	bDashNextTick = false;
-	bResting = false;
-	HeavyAimUntil = 0.0;
+	ThrowAimUntil = 0.0;
+	GuardUntil = 0.0;
+	InDangerSince = 0.0;
+	AnsweredPiece = nullptr;
 	DetourSide = 0.f;
 	EscapeUntil = 0.0;
 	Move = ELarchBotMove::Approach;
@@ -275,9 +287,9 @@ void ALarchBotController::UpdateSight()
 {
 	const FVector Eye = Self->GetPawnViewLocation();
 	const FVector TargetCentre = Target->GetActorLocation();
-	const FLarchMoveRow* Light = ULarchMoveLibrary::FindMove(this, LightShotRow);
-	const FVector Muzzle = Self->GetMuzzleLocation(Light ? Light->GetMuzzleOffset() : FVector::ZeroVector);
-	const float ShotRadius = Light ? Light->ProjectileRadius : 10.f;
+	const FLarchMoveRow& Flick = ULarchMoveLibrary::Get(this, FlickRow);
+	const FVector Muzzle = Self->GetMuzzleLocation(Flick.GetMuzzleOffset());
+	const float ShotRadius = Flick.Radius;
 
 	// Two points on the target: the middle, and the head, which shows over a low wall.
 	bool bVisibleNow = false;
@@ -327,12 +339,6 @@ void ALarchBotController::Aim(float DeltaSeconds)
 		return;
 	}
 
-	const FLarchMoveRow* Row = ULarchMoveLibrary::FindMove(this, Now() < HeavyAimUntil ? HeavyShotRow : LightShotRow);
-	if (!Row)
-	{
-		return;
-	}
-
 	// The shot leaves at the end of its wind-up and is aimed at that moment (OnStartupElapsed in the
 	// shot's ability). The bot keeps correcting its view until then, so only the flight needs a lead.
 	// A jumping target's rise and fall is left out: where it lands is anybody's guess.
@@ -344,10 +350,19 @@ void ALarchBotController::Aim(float DeltaSeconds)
 	// A dash or a push from a hit is over long before the shot arrives. Leading a target by its dash
 	// speed (four times its walk) would aim metres past the place where the dash ends.
 	TargetVelocity = TargetVelocity.GetClampedToMaxSize(Target->GetCharacterMovement()->GetMaxSpeed());
-	const FVector Muzzle = Self->GetMuzzleLocation(Row->GetMuzzleOffset());
-	const float Gravity = -GetWorld()->GetGravityZ() * Row->ProjectileGravityScale;
+	FVector AimPoint;
 	float FlightSeconds = 0.f;
-	const FVector AimPoint = LarchBotRules::SolveAimPoint(Muzzle, TargetCentre + FVector(0.0, 0.0, AimHeight), TargetVelocity, Row->ProjectileSpeed, Gravity, FlightSeconds);
+	if (Now() < ThrowAimUntil)
+	{
+		// At the ground where the target will be when the piece comes down.
+		FlightSeconds = LarchRules::ThrowSeconds(FVector::Dist(Eye, TargetCentre), ULarchMoveLibrary::Get(this, ThrowRow).Speed);
+		AimPoint = TargetCentre + TargetVelocity * FlightSeconds * 0.8 - FVector(0.0, 0.0, LarchNumbers::CapsuleHalfHeight);
+	}
+	else
+	{
+		const FLarchMoveRow& Flick = ULarchMoveLibrary::Get(this, FlickRow);
+		AimPoint = LarchBotRules::SolveAimPoint(Self->GetMuzzleLocation(Flick.GetMuzzleOffset()), TargetCentre + FVector(0.0, 0.0, AimHeight), TargetVelocity, Flick.Speed, 0.f, FlightSeconds);
+	}
 
 	// The mistake wanders instead of jumping, so the view drifts around the target like a hand does.
 	if (Now() >= NextAimErrorTime)
@@ -633,9 +648,9 @@ bool ALarchBotController::IsTargetAbove() const
 
 bool ALarchBotController::KeepsShot(const FVector& Direction) const
 {
-	const FLarchMoveRow* Light = ULarchMoveLibrary::FindMove(this, LightShotRow);
-	const FVector Muzzle = Self->GetMuzzleLocation(Light ? Light->GetMuzzleOffset() : FVector::ZeroVector);
-	return IsClear(Muzzle + Direction * LookAheadDistance, Target->GetActorLocation() + FVector(0.0, 0.0, AimHeight), Light ? Light->ProjectileRadius : 10.f);
+	const FLarchMoveRow& Flick = ULarchMoveLibrary::Get(this, FlickRow);
+	const FVector Muzzle = Self->GetMuzzleLocation(Flick.GetMuzzleOffset());
+	return IsClear(Muzzle + Direction * LookAheadDistance, Target->GetActorLocation() + FVector(0.0, 0.0, AimHeight), Flick.Radius);
 }
 
 bool ALarchBotController::HasFloorBelow(const FVector& Point) const
@@ -663,8 +678,8 @@ void ALarchBotController::JumpNow()
 
 void ALarchBotController::DashSometimes()
 {
-	const FLarchMoveRow* Row = ULarchMoveLibrary::FindMove(this, DashRow);
-	if (!Row || Skill.DashInterval <= 0.f)
+	const FLarchMoveRow& Row = ULarchMoveLibrary::Get(this, DashRow);
+	if (Skill.DashInterval <= 0.f)
 	{
 		return;
 	}
@@ -682,7 +697,7 @@ void ALarchBotController::DashSometimes()
 		return;
 	}
 
-	if (Now() < NextDashTime || !bSeesTarget || Now() - SeenSince < Skill.ReactionTime || GetEnergy() < Row->EnergyCost + 10.f)
+	if (Now() < NextDashTime || !bSeesTarget || Now() - SeenSince < Skill.ReactionTime || Abilities->GetNumericAttribute(ULarchAttributeSet::GetDashChargesAttribute()) < 1.9f)
 	{
 		return;
 	}
@@ -698,7 +713,7 @@ void ALarchBotController::DashSometimes()
 	{
 		const FVector Direction = TurnFlat(ToTarget, 90.f * Side);
 		float Unused = 0.f;
-		if (Feel(Direction, Row->DashDistance, Unused) == EPath::Free && HasFloorBelow(Self->GetActorLocation() + Direction * Row->DashDistance))
+		if (Feel(Direction, Row.MaxRange, Unused) == EPath::Free && HasFloorBelow(Self->GetActorLocation() + Direction * Row.MaxRange))
 		{
 			StrafeSide = Side;
 			DashDirection = Direction;
@@ -713,53 +728,261 @@ void ALarchBotController::DashSometimes()
 	NextDashTime = Now() + 0.5; // no room here; ask again soon
 }
 
-void ALarchBotController::ShootWhenReady()
+FVector ALarchBotController::FindWayOut(float& OutSecondsLeft) const
 {
-	const FLarchMoveRow* Light = ULarchMoveLibrary::FindMove(this, LightShotRow);
-	const FLarchMoveRow* Heavy = ULarchMoveLibrary::FindMove(this, HeavyShotRow);
-	if (!Light || !Heavy)
+	const FVector Here = Self->GetActorLocation();
+	OutSecondsLeft = 0.f;
+
+	// Marks that are about to become real, or are.
+	for (TActorIterator<ALarchZone> It(GetWorld()); It; ++It)
+	{
+		if (!It->GetCaster() || It->GetCaster()->GetSide() == Self->GetSide() || !It->Covers(Here, 60.f))
+		{
+			continue;
+		}
+		OutSecondsLeft = It->SecondsUntilReal();
+		if (It->GetKind() == ELarchZoneKind::Strip && It->GetCorners().Num() >= 2)
+		{
+			const FVector Along = (FVector(It->GetCorners()[1]) - FVector(It->GetCorners()[0])).GetSafeNormal2D();
+			const FVector Across(-Along.Y, Along.X, 0.0);
+			return Across * (FVector::DotProduct(Here - FVector(It->GetCorners()[0]), Across) >= 0.0 ? 1.0 : -1.0);
+		}
+		if (It->GetKind() == ELarchZoneKind::Triangle && It->GetCorners().Num() >= 3)
+		{
+			// Across the nearest edge.
+			FVector Best = FVector::ZeroVector;
+			float Nearest = TNumericLimits<float>::Max();
+			for (int32 Edge = 0; Edge < 3; ++Edge)
+			{
+				const FVector A = It->GetCorners()[Edge];
+				const FVector B = It->GetCorners()[(Edge + 1) % 3];
+				const float Distance = LarchRules::DistanceToSegment2D(Here, A, B);
+				if (Distance < Nearest)
+				{
+					Nearest = Distance;
+					Best = (FMath::ClosestPointOnSegment(FVector(Here.X, Here.Y, A.Z), A, B) - Here).GetSafeNormal2D();
+				}
+			}
+			return Best.IsNearlyZero() ? (Here - It->GetMiddle()).GetSafeNormal2D() : Best;
+		}
+		const FVector Out = (Here - It->GetMiddle()).GetSafeNormal2D();
+		return Out.IsNearlyZero() ? Self->GetActorRightVector() : Out;
+	}
+
+	// The circle round a lying piece of the other side.
+	for (TActorIterator<ALarchPiece> It(GetWorld()); It; ++It)
+	{
+		if (It->GetSide() != Self->GetSide() && It->GetRestRadius() > 0.f && FVector::Dist2D(Here, It->GetRestPlace()) < It->GetRestRadius() + 70.f)
+		{
+			OutSecondsLeft = 0.f;
+			const FVector Out = (Here - It->GetRestPlace()).GetSafeNormal2D();
+			return Out.IsNearlyZero() ? Self->GetActorRightVector() : Out;
+		}
+	}
+	return FVector::ZeroVector;
+}
+
+bool ALarchBotController::Defend()
+{
+	const FVector Here = Self->GetActorLocation();
+
+	// Holding a guard it has raised. Everything else waits.
+	if (Now() < GuardUntil)
+	{
+		if (!Self->IsGuarding() && Self->GetPieces()->NumHeld() > 0)
+		{
+			Abilities->AbilityInputPressed(ELarchAbilityInputID::Guard);
+		}
+		return true;
+	}
+	if (GuardUntil > 0.0)
+	{
+		GuardUntil = 0.0;
+		Abilities->AbilityInputReleased(ELarchAbilityInputID::Guard);
+	}
+
+	// Standing badly: walk out, after the time it takes to notice. Dash when walking would be too late.
+	float SecondsLeft = 0.f;
+	const FVector Out = FindWayOut(SecondsLeft);
+	if (Out.IsNearlyZero())
+	{
+		InDangerSince = 0.0;
+	}
+	else
+	{
+		InDangerSince = InDangerSince > 0.0 ? InDangerSince : Now();
+		if (Now() - InDangerSince >= Skill.ReactionTime)
+		{
+			EscapeDirection = Out;
+			EscapeUntil = Now() + 0.15;
+			const bool bLate = SecondsLeft > 0.f && SecondsLeft < 0.35f;
+			if (bLate && !bDashNextTick && FMath::FRand() < Skill.GuardChance && Abilities->GetNumericAttribute(ULarchAttributeSet::GetDashChargesAttribute()) >= 1.f)
+			{
+				DashDirection = Out;
+				bDashNextTick = true;
+				Self->ConsumeMovementInputVector();
+				Self->AddMovementInput(DashDirection, 1.f);
+				return true;
+			}
+		}
+	}
+
+	// Something flies at it. It decides once per piece whether it answers, and how.
+	for (TActorIterator<ALarchPiece> It(GetWorld()); It; ++It)
+	{
+		const ALarchPiece* Piece = *It;
+		if (Piece->GetSide() == Self->GetSide() || !Piece->GetHolder())
+		{
+			continue;
+		}
+		const bool bThrown = Piece->GetState() == ELarchPieceState::Flying;
+		const bool bCalled = Piece->GetState() == ELarchPieceState::Returning;
+		if (!bThrown && !bCalled)
+		{
+			continue;
+		}
+		const FVector Goal = bThrown ? Piece->GetRestPlace() : Piece->GetHolder()->GetActorLocation();
+		if (LarchRules::DistanceToSegment2D(Here, Piece->GetActorLocation(), Goal) > 130.f)
+		{
+			continue;
+		}
+		if (AnsweredPiece != Piece || Now() - AnsweredAt > 2.0)
+		{
+			AnsweredPiece = Piece;
+			AnsweredAt = Now();
+			bAnswers = FMath::FRand() < Skill.GuardChance;
+		}
+		if (!bAnswers || Now() - AnsweredAt < Skill.ReactionTime * 0.8)
+		{
+			continue;
+		}
+		bAnswers = false;
+		const bool bInFront = LarchRules::GuardCovers(Self->GetActorForwardVector(), Goal - Piece->GetActorLocation());
+		if (bInFront && Self->GetPieces()->NumHeld() > 0 && !Abilities->HasMatchingGameplayTag(LarchTags::State_Attacking))
+		{
+			Abilities->AbilityInputPressed(ELarchAbilityInputID::Guard);
+			GuardUntil = Now() + 0.45;
+			++Tally.Guards;
+			return true;
+		}
+		if (Abilities->GetNumericAttribute(ULarchAttributeSet::GetDashChargesAttribute()) >= 1.f)
+		{
+			const FVector Way = (Goal - Piece->GetActorLocation()).GetSafeNormal2D();
+			DashDirection = TurnFlat(Way, 90.f * StrafeSide);
+			bDashNextTick = true;
+			Self->ConsumeMovementInputVector();
+			Self->AddMovementInput(DashDirection, 1.f);
+			return true;
+		}
+	}
+	if (bDashNextTick)
+	{
+		DashSometimes(); // presses the button for the direction walked in the last tick
+		return true;
+	}
+	return false;
+}
+
+void ALarchBotController::Fight()
+{
+	const ULarchPieceSet* Set = Self->GetPieces();
+	if (Abilities->HasMatchingGameplayTag(LarchTags::State_Attacking) || Abilities->HasMatchingGameplayTag(LarchTags::State_Rooted) || Now() < NextShotTime)
 	{
 		return;
 	}
+	const FVector There = Target->GetActorLocation();
+	const TArray<ALarchPiece*> Lodged = Set->GetLodged();
 
-	const float Energy = GetEnergy();
-	if (Energy < Light->EnergyCost)
+	// What the lying pieces could do right now. Better bots look more often and see more of it.
+	if (Lodged.Num() > 0 && Now() >= NextTrickTime)
 	{
-		bResting = true;
+		NextTrickTime = Now() + Vary(0.25f + Skill.ReactionTime * 0.5f);
+		if (FMath::FRand() < Skill.TrickChance)
+		{
+			ELarchZoneKind Kind;
+			TArray<ALarchPiece*> Used;
+			if (ULarchAbility_Shape::Choose(Self.Get(), GetControlRotation().Vector(), Kind, Used))
+			{
+				const bool bInside = Kind == ELarchZoneKind::Triangle ? LarchRules::IsInTriangle2D(There, Used[0]->GetRestPlace(), Used[1]->GetRestPlace(), Used[2]->GetRestPlace(), 60.f)
+					: Kind == ELarchZoneKind::Strip ? LarchRules::DistanceToSegment2D(There, Used[0]->GetRestPlace(), Used[1]->GetRestPlace()) < 200.f
+					: FVector::Dist2D(There, Used[0]->GetRestPlace()) < Used[0]->GetRestRadius() + 60.f;
+				if (bInside)
+				{
+					Press(ELarchAbilityInputID::Shape, LarchTags::State_Attacking);
+					++Tally.Shapes;
+					NextShotTime = Now() + 0.8 + Vary(Skill.ShotPause);
+					return;
+				}
+			}
+			int32 Through = 0;
+			for (const ALarchPiece* Piece : Lodged)
+			{
+				Through += LarchRules::DistanceToSegment2D(There, Self->GetActorLocation(), Piece->GetRestPlace()) < 95.f ? 1 : 0;
+			}
+			if (Through > 0)
+			{
+				CallPieces(Lodged.Num() > 1);
+				return;
+			}
+		}
 	}
-	else if (Energy >= RestUntilEnergy)
+
+	// Empty hands: get the pieces back before anything else.
+	if (Set->NumHeld() == 0)
 	{
-		bResting = false;
+		if (Lodged.Num() > 0 && Now() >= NextTrickTime - 0.1)
+		{
+			CallPieces(true);
+		}
+		else if (FVector::Dist(Self->GetActorLocation(), There) < 170.0)
+		{
+			Press(ELarchAbilityInputID::Flick, LarchTags::State_Attacking); // a push
+			NextShotTime = Now() + 0.6;
+		}
+		return;
 	}
 
 	const bool bHasReacted = bSeesTarget && Now() - SeenSince >= Skill.ReactionTime;
-	if (!bHasReacted || !bShotIsClear || bResting || Now() < NextShotTime || Abilities->HasMatchingGameplayTag(LarchTags::State_Attacking))
+	if (!bHasReacted || !bShotIsClear)
 	{
 		return;
 	}
-
 	const double OffDegrees = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(GetControlRotation().Vector(), WantedView.Vector()), -1.0, 1.0)));
-	const float Distance = FVector::Dist(Self->GetActorLocation(), Target->GetActorLocation());
-	if (OffDegrees > AimedWithinDegrees || Distance > Light->MaxRange * 0.9f)
+	const float Distance = FVector::Dist(Self->GetActorLocation(), There);
+	const FLarchMoveRow& Flick = ULarchMoveLibrary::Get(this, FlickRow);
+	const FLarchMoveRow& Throw = ULarchMoveLibrary::Get(this, ThrowRow);
+	if (OffDegrees > AimedWithinDegrees || Distance > Flick.MaxRange * 0.9f)
 	{
 		return;
 	}
 
-	// The heavy shot is slow to start and slow to fly, so it is for a target that is far away or
-	// cannot move. A player sees a stun too: the target slides and stands still.
-	const UAbilitySystemComponent* TargetAbilities = Target->GetAbilitySystemComponent();
-	const bool bTargetStunned = TargetAbilities && TargetAbilities->HasMatchingGameplayTag(LarchTags::State_Stunned);
-	const bool bFar = Distance > Skill.PreferredDistance + Skill.DistanceSlack;
-	const float HeavyChance = (bFar || bTargetStunned) ? Skill.HeavyChance : Skill.HeavyChance * 0.25f;
-	const bool bHeavy = Energy >= Heavy->EnergyCost && Distance < Heavy->MaxRange * 0.9f && FMath::FRand() < HeavyChance;
-	const FLarchMoveRow* Row = bHeavy ? Heavy : Light;
-
-	if (Press(bHeavy ? ELarchAbilityInputID::HeavyAttack : ELarchAbilityInputID::LightAttack, LarchTags::State_Attacking))
+	// The last piece is worth more in the hand, so it is thrown less gladly.
+	const float Gladly = Skill.ThrowChance * (Set->NumHeld() == 1 ? 0.45f : 1.f);
+	if (Distance > Throw.MinRange && Distance < Throw.MaxRange && FMath::FRand() < Gladly)
 	{
-		++(bHeavy ? Tally.HeavyShots : Tally.LightShots);
-		HeavyAimUntil = bHeavy ? Now() + Heavy->StartupTime + 0.05 : 0.0;
+		if (Press(ELarchAbilityInputID::Throw, LarchTags::State_Attacking))
+		{
+			++Tally.Throws;
+			ThrowAimUntil = Now() + Throw.StartupTime + 0.05;
+		}
+		NextShotTime = Now() + Throw.StartupTime + Throw.RecoveryTime + Vary(Skill.ShotPause);
+		return;
 	}
-	NextShotTime = Now() + Row->StartupTime + Row->RecoveryTime + Vary(Skill.ShotPause);
+	if (Press(ELarchAbilityInputID::Flick, LarchTags::State_Attacking))
+	{
+		++Tally.Flicks;
+	}
+	// Flicks come in short bursts.
+	NextShotTime = Now() + Flick.StartupTime + Flick.RecoveryTime + (FMath::FRand() < 0.6f ? 0.02f : Vary(Skill.ShotPause));
+}
+
+void ALarchBotController::CallPieces(bool bAll)
+{
+	Abilities->AbilityInputPressed(ELarchAbilityInputID::Call);
+	// Letting go before the wind-up is over calls one piece, holding on calls all of them.
+	HeldButtons.Add({ ELarchAbilityInputID::Call, Now() + (bAll ? 0.4 : 0.05) });
+	++Tally.Calls;
+	NextShotTime = Now() + 0.3 + Vary(Skill.ShotPause * 0.5f);
 }
 
 bool ALarchBotController::Press(ELarchAbilityInputID InputID, const FGameplayTag& StateWhileActive)
@@ -798,11 +1021,6 @@ void ALarchBotController::ReleaseButtons(bool bAll)
 // Small helpers and the log
 // ------------------------------------------------------------------------------------------------
 
-float ALarchBotController::GetEnergy() const
-{
-	return Abilities.IsValid() ? Abilities->GetNumericAttribute(ULarchAttributeSet::GetEnergyAttribute()) : 0.f;
-}
-
 double ALarchBotController::Now() const
 {
 	const UWorld* World = GetWorld();
@@ -821,8 +1039,7 @@ void ALarchBotController::LogSummary()
 		? FString::Printf(TEXT("%s, %s %.1f m away and %s"), Doing, *GetNameSafe(Target.Get()), FVector::Dist(Self->GetActorLocation(), Target->GetActorLocation()) / 100.0, bSeesTarget ? TEXT("in sight") : TEXT("hidden"))
 		: FString(TEXT("no target"));
 
-	UE_LOG(LogLarch, Log, TEXT("%s: at %s, %s. Health %.0f, energy %.0f. So far: walked %.0f m, %d light and %d heavy shots, target hurt %d times, %d dashes, %d jumps, stunned %d times, knocked out %d times, stuck %d times, %d changes of plan."),
-		*Describe(), *Self->GetActorLocation().ToCompactString(), *About,
-		Abilities->GetNumericAttribute(ULarchAttributeSet::GetHealthAttribute()), GetEnergy(),
-		Tally.Walked / 100.0, Tally.LightShots, Tally.HeavyShots, Tally.TargetHurt, Tally.Dashes, Tally.Jumps, Tally.Stuns, Tally.KnockedOut, Tally.Stuck, Tally.NewPlans);
+	UE_LOG(LogLarch, Log, TEXT("%s: at %s, %s. Health %.0f. So far: walked %.0f m, %d flicks, %d throws, %d calls, %d shapes, %d guards, %d dashes, %d jumps, target hurt %d times, stunned %d times, knocked out %d times, stuck %d times, %d changes of plan."),
+		*Describe(), *Self->GetActorLocation().ToCompactString(), *About, Abilities->GetNumericAttribute(ULarchAttributeSet::GetHealthAttribute()),
+		Tally.Walked / 100.0, Tally.Flicks, Tally.Throws, Tally.Calls, Tally.Shapes, Tally.Guards, Tally.Dashes, Tally.Jumps, Tally.TargetHurt, Tally.Stuns, Tally.KnockedOut, Tally.Stuck, Tally.NewPlans);
 }

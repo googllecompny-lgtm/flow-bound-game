@@ -10,7 +10,9 @@ void FLarchBotSkill::Sanitise()
 	AimErrorDegrees = FMath::Clamp(AimErrorDegrees, 0.f, 45.f);
 	TurnRateDegrees = FMath::Clamp(TurnRateDegrees, 30.f, 3600.f);
 	ShotPause = FMath::Clamp(ShotPause, 0.f, 10.f);
-	HeavyChance = FMath::Clamp(HeavyChance, 0.f, 1.f);
+	ThrowChance = FMath::Clamp(ThrowChance, 0.f, 1.f);
+	GuardChance = FMath::Clamp(GuardChance, 0.f, 1.f);
+	TrickChance = FMath::Clamp(TrickChance, 0.f, 1.f);
 	DashInterval = FMath::Max(DashInterval, 0.f);
 	PreferredDistance = FMath::Clamp(PreferredDistance, 200.f, 5000.f);
 	DistanceSlack = FMath::Clamp(DistanceSlack, 50.f, PreferredDistance);
@@ -27,7 +29,9 @@ FLarchBotSkill FLarchBotSkill::GetBuiltIn(ELarchBotLevel Level)
 		Skill.TurnRateDegrees = 160.f;
 		Skill.ShotPause = 1.1f;
 		Skill.DashInterval = 12.f;
-		Skill.HeavyChance = 0.15f;
+		Skill.ThrowChance = 0.35f;
+		Skill.GuardChance = 0.25f;
+		Skill.TrickChance = 0.25f;
 		Skill.PreferredDistance = 1500.f;
 		Skill.DistanceSlack = 350.f;
 	}
@@ -38,7 +42,9 @@ FLarchBotSkill FLarchBotSkill::GetBuiltIn(ELarchBotLevel Level)
 		Skill.TurnRateDegrees = 540.f;
 		Skill.ShotPause = 0.15f;
 		Skill.DashInterval = 4.f;
-		Skill.HeavyChance = 0.4f;
+		Skill.ThrowChance = 0.55f;
+		Skill.GuardChance = 0.85f;
+		Skill.TrickChance = 0.9f;
 		Skill.PreferredDistance = 1100.f;
 		Skill.DistanceSlack = 250.f;
 	}

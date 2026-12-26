@@ -1,0 +1,431 @@
+"""A small polygon mesh in numpy: quads and triangles with uvs, materials, weights and free vertex data.
+
+faces is (m,4) of vertex numbers; a triangle has -1 in the last place. Corners run
+counter-clockwise seen from outside.
+"""
+
+import numpy as np
+
+
+class Mesh:
+    def __init__(self, verts, faces, uv=None, mat=None, weights=None, data=None):
+        self.v = np.asarray(verts, dtype=np.float64).reshape(-1, 3)
+        self.f = as_faces(faces)
+        self.uv = None if uv is None else np.asarray(uv, dtype=np.float64)          # (m,4,2), any scale (metres)
+        self.mat = np.zeros(len(self.f), dtype=int) if mat is None else np.broadcast_to(np.asarray(mat, dtype=int),
+                                                                                      (len(self.f),)).copy()
+        self.w = weights
+        self.data = dict(data or {})            # name -> (n,) or (n,k)
+        self.names = None
+
+    def copy(self):
+        return Mesh(self.v.copy(), self.f.copy(), None if self.uv is None else self.uv.copy(), self.mat.copy(),
+                    None if self.w is None else self.w.copy(), {k: d.copy() for k, d in self.data.items()})
+
+    # -- queries ----------------------------------------------------------------------------
+
+    @property
+    def is_quad(self):
+        return self.f[:, 3] >= 0
+
+    def triangles(self):
+        """(t,3) vertex numbers and, for each, (face, corner a, corner b, corner c)."""
+        quad = self.is_quad
+        a = self.f[:, [0, 1, 2]]
+        b = self.f[quad][:, [0, 2, 3]]
+        n = np.arange(len(self.f))
+        tris = np.concatenate([a, b])
+        source = np.concatenate([n, n[quad]])
+        corners = np.concatenate([np.tile([0, 1, 2], (len(a), 1)), np.tile([0, 2, 3], (len(b), 1))])
+        return tris, source, corners
+
+    def face_normals(self, unit=True):
+        v = self.v[np.where(self.f < 0, self.f[:, [0]], self.f)]
+        normal = np.cross(v[:, 2] - v[:, 0], v[:, 3] - v[:, 1])
+        tri = ~self.is_quad
+        normal[tri] = np.cross(v[tri, 1] - v[tri, 0], v[tri, 2] - v[tri, 0])
+        return normal / np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-12) if unit else normal * 0.5
+
+    def normals(self):
+        fn = self.face_normals(False)
+        out = np.zeros_like(self.v)
+        for k in range(4):
+            ok = self.f[:, k] >= 0
+            np.add.at(out, self.f[ok, k], fn[ok])
+        return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
+
+    def centres(self):
+        v = self.v[np.where(self.f < 0, 0, self.f)]
+        ok = (self.f >= 0)[..., None]
+        return (v * ok).sum(axis=1) / ok.sum(axis=1)
+
+    def edges(self):
+        """Unique edges (e,2), and for each face corner the edge that starts there (m,4; -1 for none)."""
+        f = self.f
+        nxt = np.stack([f[:, 1], f[:, 2], np.where(f[:, 3] >= 0, f[:, 3], f[:, 0]), f[:, 0]], axis=1)
+        ok = f >= 0
+        pairs = np.stack([f, nxt], axis=-1)
+        flat = np.sort(pairs[ok], axis=1)
+        unique, inverse = np.unique(flat, axis=0, return_inverse=True)
+        index = np.full(f.shape, -1)
+        index[ok] = inverse.ravel()
+        return unique, index
+
+    def boundary_loops(self):
+        """Closed chains of boundary vertices, in face order (the surface lies on the left)."""
+        unique, index = self.edges()
+        count = np.bincount(index[index >= 0], minlength=len(unique))
+        f = self.f
+        nxt = np.stack([f[:, 1], f[:, 2], np.where(f[:, 3] >= 0, f[:, 3], f[:, 0]), f[:, 0]], axis=1)
+        border = (index >= 0) & (count[np.maximum(index, 0)] == 1)
+        step = {}
+        for a, b in zip(f[border], nxt[border]):
+            step.setdefault(int(a), []).append(int(b))
+        loops = []
+        while step:
+            start = next(iter(step))
+            loop, at = [start], step[start].pop()
+            if not step[start]:
+                del step[start]
+            while at != start and at in step:
+                loop.append(at)
+                following = step[at].pop()
+                if not step[at]:
+                    del step[at]
+                at = following
+            loops.append(loop)
+        return loops
+
+    def neighbours(self):
+        unique, _ = self.edges()
+        degree = np.bincount(unique.ravel(), minlength=len(self.v)).astype(float)
+        return unique, np.maximum(degree, 1.0)
+
+    # -- changes ----------------------------------------------------------------------------
+
+    def keep_faces(self, mask):
+        """A new mesh with only these faces, unused vertices removed. data['origin'] keeps the old numbers."""
+        f = self.f[mask]
+        used = np.unique(f[f >= 0])
+        table = np.full(len(self.v) + 1, -1)
+        table[used] = np.arange(len(used))
+        out = Mesh(self.v[used], table[f], None if self.uv is None else self.uv[mask], self.mat[mask],
+                   None if self.w is None else self.w[used], {k: d[used] for k, d in self.data.items()})
+        return out
+
+    def smooth(self, rounds=1, amount=0.5, mask=None, keep_border=True):
+        unique, degree = self.neighbours()
+        fixed = np.zeros(len(self.v), dtype=bool)
+        if keep_border:
+            for loop in self.boundary_loops():
+                fixed[loop] = True
+        strength = np.full(len(self.v), float(amount))
+        if mask is not None:
+            strength *= mask
+        strength[fixed] = 0
+        for _ in range(rounds):
+            total = np.zeros_like(self.v)
+            np.add.at(total, unique[:, 0], self.v[unique[:, 1]])
+            np.add.at(total, unique[:, 1], self.v[unique[:, 0]])
+            self.v += (total / degree[:, None] - self.v) * strength[:, None]
+        return self
+
+    def offset(self, distance):
+        distance = np.asarray(distance, dtype=float)
+        self.v = self.v + self.normals() * (distance[:, None] if distance.ndim else distance)
+        return self
+
+    def subdivide(self, levels=1, smooth=True):
+        """Catmull-Clark (or plain) subdivision. Old vertices keep their numbers."""
+        out = self
+        for _ in range(levels):
+            out = out._subdivide_once(smooth)
+        return out
+
+    def _subdivide_once(self, smooth):
+        edges, corner_edge = self.edges()
+        n, e, m = len(self.v), len(edges), len(self.f)
+        ok = self.f >= 0
+        size = ok.sum(axis=1)
+
+        def face_mean(values):
+            picked = values[np.where(ok, self.f, 0)] * ok.reshape(ok.shape + (1,) * (values.ndim - 1))
+            return picked.sum(axis=1) / size.reshape((-1,) + (1,) * (values.ndim - 1))
+
+        def linear(values):
+            return np.concatenate([values, (values[edges[:, 0]] + values[edges[:, 1]]) / 2, face_mean(values)])
+
+        v = linear(self.v)
+        if smooth:
+            face_point = v[n + e:]
+            mid = v[n:n + e]
+            count = np.zeros(e)
+            total = np.zeros((e, 3))
+            fi = np.repeat(np.arange(m), 4).reshape(m, 4)
+            np.add.at(count, corner_edge[ok], 1)
+            np.add.at(total, corner_edge[ok], face_point[fi[ok]])
+            inner = count == 2
+            edge_point = mid.copy()
+            edge_point[inner] = (2 * mid[inner] + total[inner]) / 4
+            # vertices
+            valence = np.zeros(n)
+            fsum = np.zeros((n, 3))
+            np.add.at(valence, self.f[ok], 1)
+            np.add.at(fsum, self.f[ok], face_point[fi[ok]])
+            esum = np.zeros((n, 3))
+            ecount = np.zeros(n)
+            for k in (0, 1):
+                np.add.at(esum, edges[:, k], mid)
+                np.add.at(ecount, edges[:, k], 1)
+            new = self.v.copy()
+            border = np.zeros(n, dtype=bool)
+            border[edges[~inner].ravel()] = True
+            i = ~border & (valence > 0)
+            k = valence[i][:, None]
+            new[i] = (fsum[i] / k + 2 * esum[i] / ecount[i][:, None] + (k - 3) * self.v[i]) / k
+            bsum = np.zeros((n, 3))
+            bcount = np.zeros(n)
+            be = edges[~inner]
+            for a, b in ((0, 1), (1, 0)):
+                np.add.at(bsum, be[:, a], self.v[be[:, b]])
+                np.add.at(bcount, be[:, a], 1)
+            j = border & (bcount == 2) & (valence > 1)
+            new[j] = 0.75 * self.v[j] + 0.125 * bsum[j]
+            v = np.concatenate([new, edge_point, face_point])
+
+        faces, uv, mat = [], [], []
+        centre = n + e + np.arange(m)
+        uvc = None
+        if self.uv is not None:
+            uvc = (self.uv * ok[..., None]).sum(axis=1) / size[:, None]
+        for k in range(4):
+            rows = np.nonzero(ok[:, k])[0]
+            last = size[rows]
+            prev = (k - 1) % last
+            nxt = (k + 1) % last
+            faces.append(np.stack([self.f[rows, k], n + corner_edge[rows, k], centre[rows], n + corner_edge[rows, prev]], axis=1))
+            mat.append(self.mat[rows])
+            if self.uv is not None:
+                a, b, c = self.uv[rows, k], self.uv[rows, nxt], self.uv[rows, prev]
+                uv.append(np.stack([a, (a + b) / 2, uvc[rows], (a + c) / 2], axis=1))
+        return Mesh(v, np.concatenate(faces), np.concatenate(uv) if uv else None, np.concatenate(mat),
+                    None if self.w is None else linear(self.w), {name: linear(d.astype(float)) for name, d in self.data.items()})
+
+    def rim(self, thickness, turn=0.0, loops=None, rows=1):
+        """Gives open edges a real thickness: the edge goes inwards by `thickness` and then runs back `turn` metres
+        along the inside. The new faces continue the uvs of the edge."""
+        normal = self.normals()
+        all_loops = self.boundary_loops() if loops is None else loops
+        # uv of each border corner, and the inward direction at each border vertex
+        edge_uv = {}
+        if self.uv is not None:
+            size = (self.f >= 0).sum(axis=1)
+            for face, n in zip(range(len(self.f)), size):
+                for k in range(n):
+                    edge_uv[(self.f[face, k], self.f[face, (k + 1) % n])] = (face, k, (k + 1) % n)
+        inward = np.zeros_like(self.v)
+        unique, degree = self.neighbours()
+        inside = np.zeros_like(self.v)
+        np.add.at(inside, unique[:, 0], self.v[unique[:, 1]])
+        np.add.at(inside, unique[:, 1], self.v[unique[:, 0]])
+        inward = inside / degree[:, None] - self.v
+        verts, faces, uvs, mats = [self.v], [self.f], [self.uv], [self.mat]
+        weights = [self.w] if self.w is not None else None
+        data = {k: [d] for k, d in self.data.items()}
+        base = len(self.v)
+        for loop in all_loops:
+            loop = np.array(loop)
+            count = len(loop)
+            along = np.roll(self.v[loop], -1, axis=0) - np.roll(self.v[loop], 1, axis=0)
+            along /= np.maximum(np.linalg.norm(along, axis=1, keepdims=True), 1e-9)
+            n = normal[loop]
+            into = np.cross(n, along)                            # surface on the left of the walking direction
+            into /= np.maximum(np.linalg.norm(into, axis=1, keepdims=True), 1e-9)
+            flip = np.einsum("ij,ij->i", into, inward[loop]).sum() < 0
+            if flip:
+                into = -into
+            rings = [self.v[loop] - n * thickness * 0.5 - into * thickness * 0.35, self.v[loop] - n * thickness]
+            lengths = [thickness * 0.6, thickness * 1.2]
+            if turn > 0:
+                for r in range(rows):
+                    rings.append(self.v[loop] - n * thickness * (1.0 + 0.15 * (r + 1)) + into * turn * (r + 1) / rows)
+                    lengths.append(thickness * 1.2 + turn * (r + 1) / rows)
+            previous = loop
+            face0 = None
+            for ring, length in zip(rings, lengths):
+                current = base + np.arange(count)
+                base += count
+                verts.append(ring)
+                if weights is not None:
+                    weights.append(self.w[loop])
+                for k in data:
+                    data[k].append(self.data[k][loop])
+                quads = np.stack([np.roll(previous, -1), previous, current, np.roll(current, -1)], axis=1)
+                faces.append(quads)
+                edge_faces = [edge_uv.get((loop[i], loop[(i + 1) % count])) for i in range(count)] if self.uv is not None else []
+                rows_mat = np.array([self.mat[e[0]] if e else 0 for e in edge_faces]) if self.uv is not None else np.zeros(count, int)
+                mats.append(rows_mat)
+                if self.uv is not None:
+                    block = np.zeros((count, 4, 2))
+                    for i, e in enumerate(edge_faces):
+                        if e is None:
+                            continue
+                        a, b = self.uv[e[0], e[1]], self.uv[e[0], e[2]]
+                        size_e = max(np.linalg.norm(b - a), 1e-9)
+                        c = self.uv[e[0]][self.f[e[0]] >= 0].mean(axis=0)
+                        out = np.array([(b - a)[1], -(b - a)[0]]) / size_e
+                        if np.dot(out, c - a) > 0:
+                            out = -out
+                        start = 0.0 if previous is loop else last_length
+                        block[i] = [b + out * start, a + out * start, a + out * length, b + out * length]
+                    uvs.append(block)
+                previous = current
+                last_length = length
+        return Mesh(np.concatenate(verts), np.concatenate(faces), None if self.uv is None else np.concatenate(uvs),
+                    np.concatenate(mats), None if weights is None else np.concatenate(weights),
+                    {k: np.concatenate(d) for k, d in data.items()})
+
+
+def as_faces(faces):
+    if isinstance(faces, np.ndarray) and faces.ndim == 2 and faces.shape[1] == 4:
+        return faces.astype(int)
+    out = np.full((len(faces), 4), -1)
+    for i, face in enumerate(faces):
+        out[i, :len(face)] = face
+    return out
+
+
+def join(meshes):
+    meshes = [m for m in meshes if m is not None and len(m.f)]
+    verts, faces, uvs, mats, weights = [], [], [], [], []
+    base = 0
+    names = set.intersection(*[set(m.data) for m in meshes]) if meshes else set()
+    data = {k: [] for k in names}
+    for m in meshes:
+        verts.append(m.v)
+        faces.append(np.where(m.f >= 0, m.f + base, -1))
+        uvs.append(m.uv if m.uv is not None else np.zeros((len(m.f), 4, 2)))
+        mats.append(m.mat)
+        if m.w is not None:
+            weights.append(m.w)
+        for k in names:
+            data[k].append(m.data[k])
+        base += len(m.v)
+    return Mesh(np.concatenate(verts), np.concatenate(faces), np.concatenate(uvs), np.concatenate(mats),
+                np.concatenate(weights) if len(weights) == len(meshes) else None,
+                {k: np.concatenate(d) for k, d in data.items()})
+
+
+def grid(points, closed_u=False, closed_v=False, uv=None, mat=0):
+    """points (rows, cols, 3): a sheet of quads. Rows go up v, columns along u; outside is where u x v points."""
+    points = np.asarray(points, dtype=float)
+    rows, cols = points.shape[:2]
+    index = np.arange(rows * cols).reshape(rows, cols)
+    cu = cols if closed_u else cols - 1
+    cv = rows if closed_v else rows - 1
+    i, j = np.meshgrid(np.arange(cv), np.arange(cu), indexing="ij")
+    i2, j2 = (i + 1) % rows, (j + 1) % cols
+    faces = np.stack([index[i, j], index[i, j2], index[i2, j2], index[i2, j]], axis=-1).reshape(-1, 4)
+    if uv is None:
+        # lengths along the sheet, in metres, straight edges
+        pu = np.concatenate([points, points[:, :1]], axis=1) if closed_u else points
+        pv = np.concatenate([points, points[:1]], axis=0) if closed_v else points
+        du = np.linalg.norm(np.diff(pu, axis=1), axis=2).mean(axis=0)
+        dv = np.linalg.norm(np.diff(pv, axis=0), axis=2).mean(axis=1)
+        u = np.concatenate([[0], np.cumsum(du)])
+        v = np.concatenate([[0], np.cumsum(dv)])
+    else:
+        u, v = uv
+    block = np.stack([np.stack([u[j], v[i]], -1), np.stack([u[j + 1], v[i]], -1), np.stack([u[j + 1], v[i + 1]], -1),
+                      np.stack([u[j], v[i + 1]], -1)], axis=2).reshape(-1, 4, 2)
+    return Mesh(points.reshape(-1, 3), faces, block, mat)
+
+
+def tube(centres, radius, sides=8, closed=False, up=(0, 0, 1), mat=0, squash=1.0, caps=False, profile=None):
+    """A pipe along a line of points. profile: optional (sides,2) cross-section (x along side, y along normal)."""
+    centres = np.asarray(centres, dtype=float)
+    n = len(centres)
+    radius = np.broadcast_to(np.asarray(radius, dtype=float), (n,))
+    if closed:
+        tangent = np.roll(centres, -1, 0) - np.roll(centres, 1, 0)
+    else:
+        tangent = np.gradient(centres, axis=0)
+    tangent /= np.maximum(np.linalg.norm(tangent, axis=1, keepdims=True), 1e-12)
+    normal = np.zeros_like(centres)
+    current = np.asarray(up, dtype=float)
+    current = current - tangent[0] * np.dot(current, tangent[0])
+    if np.linalg.norm(current) < 1e-3:
+        current = np.cross(tangent[0], [1, 0, 0.3])
+    for i in range(n):
+        current = current - tangent[i] * np.dot(current, tangent[i])
+        current /= max(np.linalg.norm(current), 1e-12)
+        normal[i] = current
+    side = np.cross(tangent, normal)
+    if profile is None:
+        a = np.arange(sides) / sides * 2 * np.pi
+        profile = np.stack([np.cos(a), np.sin(a) * squash], axis=1)
+    profile = np.asarray(profile, dtype=float)
+    points = centres[:, None] + (side[:, None] * profile[None, :, :1] + normal[:, None] * profile[None, :, 1:]) * radius[:, None, None]
+    out = grid(points, closed_u=True, closed_v=closed, mat=mat)
+    if caps and not closed:
+        k = len(profile)
+        extra, uvs = [], []
+        for ring, order in ((0, -1), ((n - 1) * k, 1)):
+            ids = ring + np.arange(k)[::order]
+            for t in range(1, k - 2, 2):
+                extra.append((ids[0], ids[t], ids[t + 1], ids[t + 2]))
+            if (k - 2) % 2 == 1:
+                extra.append((ids[0], ids[k - 2], ids[k - 1], -1))
+        for face in extra:
+            p = out.v[[i for i in face if i >= 0]]
+            flat = np.stack([p @ side[0], p @ normal[0]], -1)
+            uvs.append(np.concatenate([flat, flat[-1:]])[:4])
+        out = Mesh(out.v, np.concatenate([out.f, np.array(extra)]), np.concatenate([out.uv, np.array(uvs)]), mat)
+    return out
+
+
+def box(size, rounding=0.12, levels=1, mat=0):
+    """A soft box, centred on the origin."""
+    x, y, z = np.asarray(size) / 2
+    k = 1 - rounding * 2
+    xs, ys, zs = [np.array([-1, -k, k, 1]) * s for s in (x, y, z)]
+    parts = []
+    for axis, sign in ((0, 1), (0, -1), (1, 1), (1, -1), (2, 1), (2, -1)):
+        a, b = [(ys, zs), (zs, xs), (xs, ys)][axis]
+        if sign < 0:
+            a = a[::-1]
+        pa, pb = np.meshgrid(a, b)
+        pts = np.zeros(pa.shape + (3,))
+        pts[..., axis] = sign * (x, y, z)[axis]
+        pts[..., (axis + 1) % 3] = pa
+        pts[..., (axis + 2) % 3] = pb
+        parts.append(grid(pts, mat=mat))
+    out = weld(join(parts), 1e-6)
+    return out.subdivide(levels) if levels else out
+
+
+def weld(mesh, distance=1e-5):
+    key = np.round(mesh.v / distance).astype(np.int64)
+    _, first, inverse = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    inverse = inverse.ravel()
+    f = np.where(mesh.f >= 0, inverse[np.maximum(mesh.f, 0)], -1)
+    return Mesh(mesh.v[first], f, mesh.uv, mesh.mat, None if mesh.w is None else mesh.w[first],
+                {k: d[first] for k, d in mesh.data.items()})
+
+
+def transform(mesh, matrix):
+    out = mesh.copy()
+    matrix = np.asarray(matrix, dtype=float)
+    out.v = out.v @ matrix[:3, :3].T + matrix[:3, 3]
+    return out
+
+
+def place(origin, x, z):
+    """A 4x4 matrix with its z axis along z and its x axis near x."""
+    z = np.asarray(z, dtype=float) / np.linalg.norm(z)
+    x = np.asarray(x, dtype=float)
+    x = x - z * np.dot(x, z)
+    x /= np.linalg.norm(x)
+    out = np.eye(4)
+    out[:3, 0], out[:3, 1], out[:3, 2], out[:3, 3] = x, np.cross(z, x), z, origin
+    return out

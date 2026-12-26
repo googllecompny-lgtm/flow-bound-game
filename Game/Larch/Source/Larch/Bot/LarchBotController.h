@@ -14,7 +14,8 @@ struct FOnAttributeChangeData;
 struct FLarchMoveRow;
 
 /**
- * A simple practice opponent: it walks, aims, shoots and dashes. A stand-in until the team builds
+ * The practice opponent: it walks, aims, throws, guards, dodges and uses its lying pieces. A first
+ * version, until the team builds
  * the real bot with StateTree and the Environment Query System, which need assets made in the editor.
  *
  * Where it runs: on the server only. An AI controller is never sent to clients; they see the bot's
@@ -22,7 +23,7 @@ struct FLarchMoveRow;
  *
  * It plays by the players' rules. It walks with movement input, turns its view at a limited speed,
  * and presses and releases the same ability inputs a player's buttons do. The abilities then aim
- * through this controller's view point (ALarchCharacter::ComputeAim), pay energy, wind up and
+ * through this controller's view point (ALarchCharacter::ComputeAim), wind up and
  * recover as for a player. The bot never deals damage or makes a shot itself.
  *
  * What it knows: its own character, and of its target what a player would see on the screen. One
@@ -63,10 +64,6 @@ protected:
 	/** It presses the button only when its view is this close to where it wants to look. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bot|Aim")
 	float AimedWithinDegrees = 5.f;
-
-	/** After running low on energy it stops shooting until it has this much again. */
-	UPROPERTY(EditDefaultsOnly, Category = "Bot|Attack")
-	float RestUntilEnergy = 40.f;
 
 	/** How long it holds a button down. */
 	UPROPERTY(EditDefaultsOnly, Category = "Bot|Attack")
@@ -128,7 +125,12 @@ private:
 	void Aim(float DeltaSeconds);
 	void Walk();
 	void DashSometimes();
-	void ShootWhenReady();
+	/** Answers what flies at it or is about to hit where it stands. True while it is busy with that. */
+	bool Defend();
+	void Fight();
+	void CallPieces(bool bAll);
+	/** The way out of whatever hurts here, or zero when nothing does. */
+	FVector FindWayOut(float& OutSecondsLeft) const;
 
 	/** The direction to walk to get where Wanted points: Wanted itself, or a way along what is in front. */
 	FVector Steer(const FVector& Wanted);
@@ -156,7 +158,6 @@ private:
 	void OnKnockedOut(AActor* InstigatorActor);
 	void LogSummary();
 
-	float GetEnergy() const;
 	double Now() const;
 	FString Describe() const;
 
@@ -183,12 +184,20 @@ private:
 	FVector2D AimError = FVector2D::ZeroVector;
 	FVector2D AimErrorGoal = FVector2D::ZeroVector;
 	double NextAimErrorTime = 0.0;
-	/** Until then a heavy shot is winding up, so the view leads and lifts for that shot. */
-	double HeavyAimUntil = 0.0;
+	/** Until then a throw is winding up, so the view points at the ground where the target will be. */
+	double ThrowAimUntil = 0.0;
 
 	// Attack.
 	double NextShotTime = 0.0;
-	bool bResting = false;
+	/** It thinks about its lying pieces now and then, not every tick. */
+	double NextTrickTime = 0.0;
+	/** Defence: the piece it has made up its mind about, and until when it holds the guard. */
+	TWeakObjectPtr<const class ALarchPiece> AnsweredPiece;
+	double AnsweredAt = 0.0;
+	bool bAnswers = false;
+	double GuardUntil = 0.0;
+	/** Seconds since it first noticed that it stands badly. */
+	double InDangerSince = 0.0;
 
 	struct FHeldButton
 	{
@@ -223,8 +232,11 @@ private:
 	// For the log only. Nothing here steers the bot.
 	struct FTally
 	{
-		int32 LightShots = 0;
-		int32 HeavyShots = 0;
+		int32 Flicks = 0;
+		int32 Throws = 0;
+		int32 Calls = 0;
+		int32 Shapes = 0;
+		int32 Guards = 0;
 		int32 Dashes = 0;
 		int32 Jumps = 0;
 		int32 TargetHurt = 0;

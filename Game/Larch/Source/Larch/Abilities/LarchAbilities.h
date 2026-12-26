@@ -8,6 +8,7 @@
 class ALarchPiece;
 class ALarchZone;
 struct FLarchTargetData_Aim;
+enum class ELarchPace : uint8;
 
 /**
  * The moves every fighter has. The machine that controls the fighter starts them at once and shows
@@ -27,7 +28,7 @@ public:
 
 protected:
 	/** Commits, plays the act, sets the pace and starts the wind-up. False when the move cannot start (it has ended then). */
-	bool Begin(ELarchAct Act, uint8 Variant, float WindUp, enum class ELarchPace Pace);
+	bool Begin(ELarchAct Act, uint8 Variant, float WindUp, ELarchPace Pace);
 
 	/** Controlling machine: where the player aims at the end of the wind-up. */
 	virtual void ReadAim(FVector& OutPlace, FVector& OutLook) const;
@@ -38,7 +39,7 @@ protected:
 	/** Every machine, right after the release. The base starts the recovery. */
 	virtual void AfterRelease();
 
-	void SetPace(enum class ELarchPace Pace) const;
+	void SetPace(ELarchPace Pace) const;
 	void FinishRecovery();
 
 private:

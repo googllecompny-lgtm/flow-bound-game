@@ -30,6 +30,7 @@ namespace LarchBotRules
 	/** Turns a word into a choice. Capital letters do not matter. False, and no change, for a word that is not a choice. */
 	LARCH_API bool ParseOpponent(const FString& Text, ELarchOpponent& OutOpponent);
 	LARCH_API bool ParseLevel(const FString& Text, ELarchBotLevel& OutLevel);
+	LARCH_API bool ParseElement(const FString& Text, ELarchElement& OutElement);
 
 	LARCH_API const TCHAR* OpponentToText(ELarchOpponent Opponent);
 	/** Also the name of the level's row in LarchBotLevels.csv. */
