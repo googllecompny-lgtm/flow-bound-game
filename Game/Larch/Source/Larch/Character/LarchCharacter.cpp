@@ -372,6 +372,7 @@ void ALarchCharacter::PlayAct(ELarchAct Act, uint8 Variant)
 	{
 		Anim->Play(Act, Variant);
 	}
+	OnAct.Broadcast(Act);
 	if (HasAuthority())
 	{
 		ActState.Act = Act;
@@ -421,6 +422,7 @@ void ALarchCharacter::PlayImpactHere(ELarchImpact Impact, const FVector& Locatio
 		return;
 	}
 	ALarchBurst::PlayImpact(this, Impact, Location, Direction, AttackerSide);
+	OnImpactSeen.Broadcast(Impact);
 
 	const bool bHurt = Impact == ELarchImpact::Heavy || Impact == ELarchImpact::GuardBroken;
 	const bool bGuarded = Impact == ELarchImpact::Guarded || Impact == ELarchImpact::GuardedHeavy;

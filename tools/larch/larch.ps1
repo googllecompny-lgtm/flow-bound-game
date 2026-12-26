@@ -34,6 +34,8 @@ param(
 	[int]$Width = 0,
 	[int]$Height = 0,
 	[switch]$Fullscreen,
+	# For "shots": show the window. Without it the pictures are made without one, so that the mouse stays free.
+	[switch]$Window,
 	# Import files again that have not changed.
 	[switch]$Force,
 	# Compiler processes at the same time. Each needs 1 to 2 GB of memory.
@@ -205,7 +207,7 @@ switch ($Action) {
 		New-Item -ItemType Directory -Force $folder | Out-Null
 		$before = @(Get-ChildItem $folder -Filter *.png).Count
 		$match = if ($Options) { $Options } else { '?Play=1?Opponent=Bot?BotLevel=Normal' }
-		$code = Invoke-Limited (Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor.exe') "`"$Project`" `"$Map$match`" -game -LarchShots -LarchShotCount=$Count -LarchShotEvery=$Every $(if ($Options -notmatch 'Menu') { '-LarchPilot' }) $(Get-Window 3840 2160) -abslog=`"$log`"" 1800
+		$code = Invoke-Limited (Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor.exe') "`"$Project`" `"$Map$match`" -game -LarchShots -LarchShotCount=$Count -LarchShotEvery=$Every $(if ($Options -notmatch 'Menu') { '-LarchPilot' }) $(if (-not $Window) { '-RenderOffscreen' }) $(Get-Window 3840 2160) -abslog=`"$log`"" 1800
 		$made = @(Get-ChildItem $folder -Filter *.png).Count - $before
 		Write-Host "shots: $made pictures in $folder, exit code $code, $(Get-Seconds) s"
 		$ok = $made -gt 0

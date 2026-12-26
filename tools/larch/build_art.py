@@ -23,7 +23,7 @@ STAMPS = os.path.join(EXPORT, "Larch", "built.json")
 
 # Name: folders whose scripts make it, the commands, and a file that is there when it has been made.
 STEPS = {
-    "sounds": (["Art/Larch/Sound"], [["Art/Larch/Sound/make_sounds.py"]], "Larch/Sound/S_Land.wav"),
+    "sounds": (["Art/Larch/Sound"], [["Art/Larch/Sound/make_sounds.py"], ["Art/Larch/Sound/make_music.py"]], "Larch/Sound/S_Land.wav"),
     "effects": (["Art/VFX"], [["Art/VFX/make_textures.py"], ["Art/VFX/make_meshes.py"]], "VFX/SM_VFX_Ring.fbx"),
     "world": (["Art/Larch/World"], [["Art/Larch/World/build_world.py", "--textures", "--meshes"], ["Art/Larch/World/check_world.py"]], "Larch/World/yard.json"),
     "fighter": (["Art/Larch/Fighter", "Art/Characters/charpipe"], [["Art/Larch/Fighter/build_fighter.py"]], "Larch/Fighter/manifest.json"),

@@ -85,6 +85,10 @@ public:
 
 	// What others see. -----------------------------------------------------------------------------
 
+	/** On this machine: this fighter began an act, or was struck. The guided training listens. */
+	TMulticastDelegate<void(ELarchAct)> OnAct;
+	TMulticastDelegate<void(ELarchImpact)> OnImpactSeen;
+
 	/** Plays an act on this machine. On the server it is also sent to everybody else. */
 	void PlayAct(ELarchAct Act, uint8 Variant = 0);
 	/** 0 front, 1 back, 2 left, 3 right: which way this direction points for the character. */

@@ -112,6 +112,30 @@ namespace
 			FSlateDrawElement::MakeText(Elements, Layer + 2, Geometry.ToPaintGeometry(Measured, FSlateLayoutTransform(Place)), Words, Font, ESlateDrawEffect::None, Colour);
 		}
 
+		/** Several lines, broken between words. */
+		void Wrapped(const FString& Words, float X, float Y, float MostWidth, int32 Size, const FLinearColor& Colour) const
+		{
+			const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), FMath::Max(FMath::RoundToInt32(Size * Scale * 0.75f), 6));
+			TArray<FString> Pieces;
+			Words.ParseIntoArray(Pieces, TEXT(" "));
+			FString Line;
+			for (const FString& Word : Pieces)
+			{
+				const FString Longer = Line.IsEmpty() ? Word : Line + TEXT(" ") + Word;
+				if (!Line.IsEmpty() && FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Longer, Font).X > MostWidth * Scale)
+				{
+					Text(Line, X, Y, Size, Colour, 0.f, TEXT("Regular"), 0);
+					Y += Size * 1.45f;
+					Line = Word;
+				}
+				else
+				{
+					Line = Longer;
+				}
+			}
+			Text(Line, X, Y, Size, Colour, 0.f, TEXT("Regular"), 0);
+		}
+
 		const FGeometry& Geometry;
 		FSlateWindowElementList& Elements;
 		int32 Layer;
@@ -362,6 +386,53 @@ int32 SLarchHud::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, cons
 				Pen.Fill({ Tip + Way * 15.f, Tip + Across * 9.f, Tip - Across * 9.f }, Colour);
 				if (It->GetSide() != 0) { Pen.Stroke({ Tip - Way * 6.f + Across * 9.f, Tip - Way * 6.f - Across * 9.f }, Colour, 2.5f, false); }
 			}
+		}
+	}
+
+	// --- The guided training -------------------------------------------------------------------------------------
+	const FLarchLesson* Lesson = Player->GetLesson();
+	if (Lesson && Mine)
+	{
+		const float X = 60.f, Y = 330.f;
+		const FLinearColor Glow = LarchSides::Glow(Mine->GetSide());
+		const FLinearColor Edge = FMath::Lerp(Glow, FLinearColor::White, Lesson->GetCheer());
+		Back.Fill(FPen::Slanted(X, Y, 560.f, 196.f, 0.f), Ink * FLinearColor(1.f, 1.f, 1.f, 1.1f));
+		Pen.Fill(FPen::Slanted(X, Y, 5.f + 8.f * Lesson->GetCheer(), 196.f, 0.f), Edge);
+		for (int32 Index = 0; Index < FLarchLesson::NumSteps(); ++Index)
+		{
+			const FVector2f Centre(X + 32.f + 24.f * Index, Y + 24.f);
+			if (Index < Lesson->GetStep()) { Pen.Fill(FPen::Polygon(Centre, 7.f, 4, 0.f), Glow); }
+			else { Pen.Stroke(FPen::Polygon(Centre, 7.f, 4, 0.f), Index == Lesson->GetStep() ? Edge : Paper * FLinearColor(1.f, 1.f, 1.f, 0.35f), 1.8f, true); }
+		}
+		Front.Text(Lesson->GetKey().ToString(), X + 26.f, Y + 44.f, 32, Edge, 0.f, TEXT("Bold"), 60);
+		FString Goal = Lesson->GetGoal().ToString();
+		if (Lesson->GetNeeded() > 1)
+		{
+			Goal += FString::Printf(TEXT("  %d / %d"), Lesson->GetDone(), Lesson->GetNeeded());
+		}
+		Front.Text(Goal, X + 26.f, Y + 92.f, 20, Paper, 0.f, TEXT("Bold"), 10);
+		Front.Wrapped(Lesson->GetWhy().ToString(), X + 26.f, Y + 122.f, 510.f, 16, Paper * FLinearColor(1.f, 1.f, 1.f, 0.75f));
+		if (!Lesson->IsOver())
+		{
+			Front.Text(LOCTEXT("Skip", "Tab: next goal").ToString(), X + 540.f, Y + 14.f, 14, Paper * FLinearColor(1.f, 1.f, 1.f, 0.55f), 1.f, TEXT("Regular"), 0);
+		}
+	}
+
+	// --- The keys, until the player does not need them any more --------------------------------------------------
+	const ULarchUserSettings* Settings = ULarchUserSettings::Get();
+	if (!Lesson && Mine && Settings && Settings->bShowKeys && (State->Phase == ELarchPhase::Countdown || State->Phase == ELarchPhase::Fighting))
+	{
+		static const TPair<const TCHAR*, FText> Keys[] = {
+			{ TEXT("LMB"), LOCTEXT("KeyFlick", "Flick") }, { TEXT("RMB"), LOCTEXT("KeyThrow", "Throw") }, { TEXT("Q"), LOCTEXT("KeyCall", "Call back") },
+			{ TEXT("E"), LOCTEXT("KeyGo", "Go to piece") }, { TEXT("R"), LOCTEXT("KeyShape", "Point, line, triangle") }, { TEXT("F"), LOCTEXT("KeyGuard", "Guard") },
+			{ TEXT("Shift"), LOCTEXT("KeyDash", "Dash") }, { TEXT("H"), LOCTEXT("KeyHide", "Hide this") } };
+		float Y = 1040.f - 27.f * UE_ARRAY_COUNT(Keys);
+		for (const TPair<const TCHAR*, FText>& Key : Keys)
+		{
+			Back.Fill(FPen::Slanted(38.f, Y + 1.f, 58.f, 23.f, 0.f), Ink);
+			Front.Text(Key.Key, 67.f, Y + 2.f, 15, LarchSides::Glow(Mine->GetSide()), 0.5f, TEXT("Bold"), 0);
+			Front.Text(Key.Value.ToString(), 106.f, Y + 2.f, 15, Paper * FLinearColor(1.f, 1.f, 1.f, 0.85f), 0.f, TEXT("Regular"), 10);
+			Y += 27.f;
 		}
 	}
 

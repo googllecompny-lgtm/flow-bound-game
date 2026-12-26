@@ -21,6 +21,8 @@ void ULarchUserSettings::SetToDefaults()
 	CameraShake = 1.f;
 	HitFlash = 1.f;
 	MasterVolume = 0.8f;
+	MusicVolume = 0.6f;
+	bShowKeys = true;
 	SetVSyncEnabled(false);
 	SetFullscreenMode(EWindowMode::WindowedFullscreen);
 }

@@ -179,8 +179,9 @@ def host_main():
     if os.path.exists(result):
         os.remove(result)
     log = os.path.join(OUT, "editor.log")
+    # -AllowCommandletRendering and not -nullrhi: without a graphics device Unreal refuses to compile materials.
     # One string, because Unreal wants the quotes round the value of -script and not round the whole argument.
-    command = '"%s" "%s" -run=pythonscript -script="%s" -unattended -nullrhi -nosound -nosplash -nopause -abslog="%s"' % (
+    command = '"%s" "%s" -run=pythonscript -script="%s" -unattended -AllowCommandletRendering -nosound -nosplash -nopause -abslog="%s"' % (
         editor, PROJECT, os.path.abspath(__file__).replace(os.sep, "/"), log.replace(os.sep, "/"))
     if os.name != "nt":
         import shlex
@@ -515,8 +516,15 @@ def make_instances(track, folder, manifest):
         unreal.EditorAssetLibrary.save_loaded_asset(instance)
 
 
+def count_hulls(mesh):
+    """Simple collision shapes of a mesh. Read from the mesh itself: the editor's own helper for this
+    (StaticMeshEditorSubsystem) does not exist while a script runs without the full editor."""
+    body = mesh.get_editor_property("body_setup")
+    shapes = body.get_editor_property("agg_geom") if body else None
+    return sum(len(shapes.get_editor_property(kind)) for kind in ("convex_elems", "box_elems", "sphere_elems", "sphyl_elems")) if shapes else 0
+
+
 def import_static_meshes(track, folder, manifest):
-    editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     for row in manifest.get("static_meshes", []):
         path = os.path.join(EXPORT, "Larch", track, row["file"])
         target = "%s/Meshes/%s" % (folder, row["name"])
@@ -538,7 +546,7 @@ def import_static_meshes(track, folder, manifest):
                 close = all(abs(a - b) <= max(1.0, 0.02 * abs(b)) for a, b in zip(size, want))
                 check(row["name"], "size in cm", [round(v, 1) for v in want], [round(v, 1) for v in size], close)
             if row.get("collision") == "hulls":
-                hulls = editor.get_convex_collision_count(mesh) + editor.get_simple_collision_count(mesh)
+                hulls = count_hulls(mesh)
                 check(row["name"], "has collision hulls", "1 or more", hulls, hulls > 0)
         mesh = unreal.load_asset(target)
         for index, slot in enumerate(mesh.get_editor_property("static_materials") if mesh else []):
@@ -648,7 +656,7 @@ def import_sounds():
                 task.set_editor_property(key, value)
             unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
             sound = unreal.load_asset("/Game/Larch/Sound/" + stem)
-            if check(stem, "imports", "SoundWave", type(sound).__name__, isinstance(sound, unreal.SoundWave)) and stem == "S_Wind":
+            if check(stem, "imports", "SoundWave", type(sound).__name__, isinstance(sound, unreal.SoundWave)) and stem in ("S_Wind", "MU_Menu", "MU_Duel_Low", "MU_Duel_High"):
                 sound.set_editor_property("looping", True)
                 unreal.EditorAssetLibrary.save_loaded_asset(sound)
 

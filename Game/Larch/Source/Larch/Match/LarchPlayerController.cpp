@@ -1,17 +1,25 @@
 #include "Match/LarchPlayerController.h"
+#include "Abilities/LarchAttributeSet.h"
+#include "AssetCompilingManager.h"
+#include "AbilitySystemComponent.h"
+#include "Character/LarchCharacter.h"
+#include "Components/AudioComponent.h"
 #include "Components/InputComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Larch.h"
 #include "Match/LarchGameMode.h"
 #include "Match/LarchGameState.h"
 #include "Match/LarchPlayerState.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
 #include "Settings/LarchUserSettings.h"
+#include "ShaderCompiler.h"
 #include "Sound/SoundBase.h"
 #include "UI/SLarchHud.h"
 #include "UI/SLarchMenu.h"
@@ -34,7 +42,7 @@ void ALarchPlayerController::BeginPlay()
 	}
 	if (ULarchUserSettings* Settings = ULarchUserSettings::Get())
 	{
-		if (!Settings->HasChosen())
+		if (!Settings->HasChosen() && FApp::CanEverRender()) // a test without a window must not choose for the player
 		{
 			Settings->ChooseForThisPC();
 		}
@@ -78,6 +86,8 @@ void ALarchPlayerController::SetupInputComponent()
 	Super::SetupInputComponent();
 	InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ALarchPlayerController::TogglePause);
 	InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ALarchPlayerController::TogglePause);
+	InputComponent->BindKey(EKeys::H, IE_Pressed, this, &ALarchPlayerController::ToggleKeys);
+	InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ALarchPlayerController::SkipGoal);
 }
 
 void ALarchPlayerController::PlayerTick(float DeltaTime)
@@ -93,6 +103,7 @@ void ALarchPlayerController::PlayerTick(float DeltaTime)
 		bFirstLook = false;
 		ShownPhase = State->Phase;
 		PhaseSince = GetWorld()->GetTimeSeconds();
+		PlayPhaseMusic(*State);
 		const bool bAsksForRematch = bResultShown;
 		bResultShown = false;
 		if (ShownPhase == ELarchPhase::Menu)
@@ -116,6 +127,23 @@ void ALarchPlayerController::PlayerTick(float DeltaTime)
 		}
 	}
 	LastCount = Count;
+	UpdateMusic(DeltaTime);
+	if (!Lesson && State->bTraining && ShownPhase == ELarchPhase::Fighting && GetWorld()->URL.HasOption(TEXT("Lesson=1")))
+	{
+		Lesson = MakeShared<FLarchLesson>();
+	}
+	if (Lesson)
+	{
+		const int32 Before = Lesson->GetStep();
+		Lesson->Tick(*this, DeltaTime);
+		if (Lesson->GetStep() != Before)
+		{
+			if (USoundBase* Tick = LarchAssets::Sound(TEXT("S_Tick")))
+			{
+				UGameplayStatics::PlaySound2D(this, Tick, 0.8f, 1.5f);
+			}
+		}
+	}
 	if (bTakesShots)
 	{
 		TakeShots(DeltaTime);
@@ -138,9 +166,102 @@ void ALarchPlayerController::PlayerTick(float DeltaTime)
 	}
 }
 
+void ALarchPlayerController::ToggleKeys()
+{
+	if (ULarchUserSettings* Settings = ULarchUserSettings::Get())
+	{
+		Settings->bShowKeys = !Settings->bShowKeys;
+		Settings->SaveSettings();
+	}
+}
+
+void ALarchPlayerController::SkipGoal()
+{
+	if (Lesson)
+	{
+		Lesson->Skip();
+	}
+}
+
+// ------------------------------------------------------------------------------------------------
+// Music
+// ------------------------------------------------------------------------------------------------
+
+void ALarchPlayerController::PlayPhaseMusic(const ALarchGameState& State)
+{
+	auto Once = [this](const TCHAR* Name)
+	{
+		const ULarchUserSettings* Settings = ULarchUserSettings::Get();
+		if (USoundBase* Sound = LarchAssets::Sound(Name))
+		{
+			UGameplayStatics::PlaySound2D(this, Sound, Settings ? Settings->MusicVolume : 0.6f);
+		}
+	};
+	auto Loops = [this](std::initializer_list<const TCHAR*> Names)
+	{
+		if (Music.Num() > 0)
+		{
+			return; // plays already
+		}
+		for (const TCHAR* Name : Names)
+		{
+			if (USoundBase* Sound = LarchAssets::Sound(Name))
+			{
+				Music.Add(UGameplayStatics::SpawnSound2D(this, Sound, 0.001f, 1.f, 0.f, nullptr, false, false));
+			}
+		}
+	};
+	const ALarchPlayerState* Me = GetPlayerState<ALarchPlayerState>();
+	const bool bMine = Me && Me->GetSide() == State.LastWinner;
+	switch (State.Phase)
+	{
+	case ELarchPhase::Menu: Loops({ TEXT("MU_Menu") }); break;
+	case ELarchPhase::Countdown:
+	case ELarchPhase::Fighting: Loops({ TEXT("MU_Duel_Low"), TEXT("MU_Duel_High") }); break;
+	case ELarchPhase::RoundOver: if (State.LastWinner != ALarchGameState::NoSide) { Once(bMine ? TEXT("MU_RoundWon") : TEXT("MU_RoundLost")); } break;
+	case ELarchPhase::MatchOver: Once(bMine ? TEXT("MU_Victory") : TEXT("MU_Defeat")); break;
+	default: break;
+	}
+}
+
+void ALarchPlayerController::UpdateMusic(float DeltaTime)
+{
+	const ULarchUserSettings* Settings = ULarchUserSettings::Get();
+	const float Loud = Settings ? FMath::Clamp(Settings->MusicVolume, 0.f, 1.f) : 0.6f;
+
+	// Close to the end of a round for either side: the second layer comes in.
+	float Lowest = 1.f;
+	for (TActorIterator<ALarchCharacter> It(GetWorld()); It; ++It)
+	{
+		if (const UAbilitySystemComponent* ASC = It->GetAbilitySystemComponent())
+		{
+			Lowest = FMath::Min(Lowest, ASC->GetNumericAttribute(ULarchAttributeSet::GetHealthAttribute()) / 100.f);
+		}
+	}
+	const bool bFights = ShownPhase == ELarchPhase::Fighting;
+	Danger = FMath::FInterpConstantTo(Danger, bFights ? FMath::Clamp((0.55f - Lowest) / 0.25f, 0.f, 1.f) : 0.f, DeltaTime, 0.5f);
+	const float Base = ShownPhase == ELarchPhase::RoundOver || ShownPhase == ELarchPhase::MatchOver ? 0.35f : 1.f;
+	for (int32 Index = 0; Index < Music.Num(); ++Index)
+	{
+		if (Music[Index])
+		{
+			const float Goal = Loud * (Index == 0 ? Base : Danger);
+			MusicLevel[Index] = FMath::FInterpTo(MusicLevel[Index], Goal, DeltaTime, 2.5f);
+			Music[Index]->SetVolumeMultiplier(FMath::Max(MusicLevel[Index], 0.001f));
+		}
+	}
+}
+
 void ALarchPlayerController::TakeShots(float DeltaTime)
 {
-	// Not while the first shaders are still being made: those pictures would be grey.
+#if WITH_EDITOR
+	// Not while shaders, textures or meshes are still being made: those pictures would be grey.
+	if ((GShaderCompilingManager && GShaderCompilingManager->IsCompiling()) || FAssetCompilingManager::Get().GetNumRemainingAssets() > 0)
+	{
+		ShotWait = FMath::Max(ShotWait, 3.f);
+		return;
+	}
+#endif
 	ShotWait -= DeltaTime;
 	if (ShotWait > 0.f)
 	{
