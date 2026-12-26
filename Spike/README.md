@@ -4,7 +4,7 @@ This folder holds a small Unreal Engine C++ project for the first phase of the [
 
 **It builds, its tests pass, and no person has played it yet.** On 25 December 2026 the project was built on Windows with Microsoft's compiler (Unreal Engine 5.9.0, editor target) without errors or warnings, and its automation tests passed in the engine. Before that it had only passed a compile check on Linux. One 90-second match with no window also ran without errors. How it feels to play, and everything over a network, is unchecked.
 
-**A practice bot is being added and this document does not describe it yet.** The old switch `bSpawnPracticeDummy`, named in several places below, is gone. Use `Opponent=None`, `Dummy` or `Bot` in `Config/DefaultGame.ini`, or `?Opponent=Bot?BotLevel=Easy` in the options a match is started with. The state of that work is in [PROGRESS.md](PROGRESS.md).
+**The code has changed since that build.** On 26 December 2026 a logic review in a cloud session, which has no Unreal Engine, corrected the practice bot and three smaller things. The changed code passes the compile check ([tools/compile-check](../tools/compile-check/README.md)). The bot's own files were also run outside the engine, in [tools/bot-bench](../tools/bot-bench/README.md). **It must be built and tested again on a Windows PC** (`tools/unreal/unreal.ps1 build`, then `test`) before anybody relies on it.
 
 ## What is in it
 
@@ -25,9 +25,10 @@ This folder holds a small Unreal Engine C++ project for the first phase of the [
 | Start points | The layout's spawn points, with spare places beside each; the game mode hands them out, one side per player | `Arena/SpikeArenaStart`, `Game/SpikeGameMode` |
 | Arena debug drawing | Console command `spike.Arena.Draw`: every piece's box and every start point | `Arena/SpikeArenaDebug.cpp` |
 | Arena tests | Four automation tests for the reader: the real file, a small good file, 29 broken inputs, the ramp geometry | `Arena/SpikeArenaLayoutTests.cpp` |
+| The opponent | Nobody, a dummy that stands still, or a bot that moves, aims, shoots and dashes, at three difficulty levels | `Bot/`, `Player/SpikeDummyController`, `Game/SpikeGameMode`, `ArenaSpike/Content/Data/SpikeBotLevels.csv` |
 | Layout copy script | Copies the layout from the art folder into the project; `--check` fails when the two differ | `ArenaSpike/Scripts/sync_arena_layout.py` |
 
-All paths in the table are under `ArenaSpike/Source/ArenaSpike/`, except the CSV file, the JSON file and the script.
+All paths in the table are under `ArenaSpike/Source/ArenaSpike/`, except the CSV files, the JSON file and the script.
 
 The project contains no binary assets. The character is two engine shapes, the shot is an engine sphere, the input actions are created in code, the arena is built from a data file out of engine shapes, and the level underneath is an engine template level. It should run straight after compiling.
 
@@ -36,7 +37,7 @@ The project contains no binary assets. The character is two engine shapes, the s
 1. Install the engine version the team has pinned (the plan names 5.8.4, or 5.9 after its first hotfix) and Visual Studio or Rider with the C++ game workload.
 2. Right-click `ArenaSpike/ArenaSpike.uproject`, choose **Generate Visual Studio project files**, and pick the engine version when asked.
 3. Open the generated solution, build the **Development Editor** configuration, and start the editor.
-4. Press **Play**. You should stand inside a grey walled arena, at one end, facing a low wall and behind it a tall slab. The practice dummy stands at the other end, 40 m away and hidden by the slab: walk around the slab to find it.
+4. Press **Play**. You should stand inside a grey walled arena, at one end, facing a low wall and behind it a tall slab. The practice dummy stands at the other end, 40 m away and hidden by the slab: walk around the slab to find it. To fight something that fights back, see "The opponent" below.
 
 For quick hit tests with the dummy right in front of you, switch the arena off (see "The arena" below).
 
@@ -107,7 +108,7 @@ Seen from above in the engine with +X to the right, the arena looks like the art
 
 - Each player gets one side. The first player gets spawn A, facing the way the layout says.
 - The practice dummy stands on the other side's spawn point, spawn B, facing spawn A. This is the same in every net mode.
-- A second player goes to side B. While the dummy is there, the second player starts 1.2 m to the dummy's right. For a clean 1v1, turn the dummy off (`bSpawnPracticeDummy` on the game mode).
+- A second player goes to side B. While the dummy is there, the second player starts 1.2 m to the dummy's right. For a clean 1v1, turn the dummy off (`?Opponent=None`, see "The opponent" below).
 - A third player goes to the side with fewer players and starts 1.2 m to the right of the spawn point; a fourth 1.2 m to the left. After that, characters share a spawn point (characters do not block each other).
 - A knocked-out character returns to its own start.
 
@@ -120,7 +121,7 @@ Seen from above in the engine with +X to the right, the arena looks like the art
 | Use another layout file | `ArenaLayoutFile=` in the same section; the file must be in `Content/Data` |
 | Move the arena | `ArenaOrigin=(X=0,Y=0,Z=1000)` in the same section. Use whole centimetres |
 | Keep basic shapes after the kit is imported | `bUseKitMeshes=False` under `[/Script/ArenaSpike.SpikeArenaPiece]` |
-| No practice dummy | `bSpawnPracticeDummy` in `SpikeGameMode.h` (needs a rebuild) |
+| No practice dummy, or the bot instead | `Opponent=None` or `Opponent=Bot` in the same section, or `?Opponent=` for one run. See "The opponent" below |
 
 ### Swapping in the real kit meshes later
 
@@ -172,6 +173,35 @@ Cost on the network, estimated and not measured: about 75 bytes per piece once p
 
 One cost remains while playing: the floor is 84 separate tiles, so "what I stand on" changes for a walking character about once or twice a second, and each change is sent to the other players as a few bytes.
 
+## The opponent
+
+What a player who is alone gets to fight. Three ways to choose, the later ones win:
+
+1. the values in `ASpikeGameMode` (the dummy, Normal, one of them);
+2. `Opponent=`, `BotLevel=` and `OpponentCount=` under `[/Script/ArenaSpike.SpikeGameMode]` in `ArenaSpike/Config/DefaultGame.ini`;
+3. for one match, options after the map's name: `?Opponent=Bot?BotLevel=Hard?OpponentCount=2`.
+
+| Choice | What it is |
+| --- | --- |
+| `None` | Nobody |
+| `Dummy` | A character that stands still, for testing hits. The default |
+| `Bot` | A character that comes looking for you, keeps its distance, aims, shoots and dashes. Levels: `Easy`, `Normal`, `Hard` |
+
+Up to four opponents are possible. There are no teams, so two bots also fight each other. With `?SpectatorOnly=1`, an engine option that makes the host a spectator, that is a match that plays itself.
+
+**The bot is a stand-in.** The plan's real bot uses StateTree and the Environment Query System, which need assets made in the editor. This one is a few hundred lines of rules in `Bot/SpikeBotController.cpp`, and it is meant to be thrown away with the spike.
+
+How it works, in short:
+
+- It runs on the server only. Clients see its character the way they see another player's.
+- It plays by the players' rules. It walks with movement input, turns its view at a limited speed, and presses the same ability inputs a player's buttons do. It pays energy, winds up, recovers and is stunned like a player. It never deals damage itself.
+- It always knows where its target is, so that it can come looking. Everything else it knows is what a player could see. It does not shoot at what it cannot see, and it needs its reaction time each time the target comes back into view.
+- It has no map. It feels its way with short traces along walls and over low obstacles. When it has been near its target for a while without a shot, it changes its plan: it steps back, steps aside or goes round the other way.
+
+What it cannot do: use the high ground on purpose, hide, dodge a shot it sees coming, predict a jump, or play with teammates. It does not know the arena, so it takes the odd detour.
+
+The levels are numbers in `ArenaSpike/Content/Data/SpikeBotLevels.csv`; see "Tuning without a programmer".
+
 ## What to test, and what counts as passing
 
 The plan's exit test for the programmer's part of the spike is one predicted projectile ability and one dash that hold up at 150 ms simulated round trip in both net modes.
@@ -210,7 +240,7 @@ Where everyone starts:
 - [ ] Listen server: the host starts on side A (orange markers on the wall behind), facing a low wall with the tall slab behind it. The practice dummy stands on spawn B at the far end, facing spawn A. The client starts on side B, 1.2 m to the right of the dummy, facing the slab.
 - [ ] Dedicated server: the first client starts on spawn A, the second on side B beside the dummy.
 - [ ] With three players, the third starts on side A, 1.2 m to the right of the first player's spawn point, on the floor and not inside anything.
-- [ ] With `bSpawnPracticeDummy` off, two players start exactly on spawn A and spawn B, 40 m apart, facing each other with the slab between them.
+- [ ] With `?Opponent=None`, two players start exactly on spawn A and spawn B, 40 m apart, facing each other with the slab between them.
 - [ ] A knocked-out character, and a knocked-out dummy, return to their own start.
 
 Standing and moving on the pieces, on every machine, with the **Average** profile and again with **Bad**:
@@ -253,7 +283,20 @@ The map:
 
 The automation tests:
 
-- [ ] The four tests under `ArenaSpike.Arena.Layout` pass in the editor's Session Frontend.
+- [ ] The four tests under `ArenaSpike.Arena.Layout` and the five under `ArenaSpike.Bot` pass in the editor's Session Frontend. On a Windows PC `tools/unreal/unreal.ps1 test` runs all nine.
+
+### Bot checks
+
+The first four need no second person. `tools\unreal\unreal.ps1 play -Seconds 90 -Options "?Opponent=Bot?BotLevel=Easy"` runs a match with no window and prints the bot's log lines. The host's character stands still in such a match.
+
+- [ ] Easy, Normal and Hard each leave their start, find the host, hit and knock out. Each summary line shows a higher count of `target hurt` from one level to the next.
+- [ ] `?Opponent=Dummy` and `?Opponent=None` run without the bot's log lines and without warnings.
+- [ ] `?Opponent=Bot?OpponentCount=2?SpectatorOnly=1`: two bots fight each other. Both are stunned and knocked out in the log, both carry on after it, and neither is `hidden` in three summary lines in a row.
+- [ ] `?Arena=0?Opponent=Bot`: the bot stays on the level's floor. After a knockout it goes back to where it started, not to your start point.
+- [ ] By hand: jump onto the centre slab while the bot is close. It backs away until it can see you, and shoots.
+- [ ] By hand: strafe at the edge of a wall. The bot does not turn on the spot several times a second.
+- [ ] By hand: the bot aims at you like a player would. Easy misses often enough that a new player can win; Hard is beatable.
+- [ ] On a client, and with network emulation on, the bot moves and shoots as smoothly as another player's character. It must also work on a dedicated server.
 
 ## Tuning without a programmer
 
@@ -272,6 +315,20 @@ The automation tests:
 | DashDistance, DashDuration | Length and time of the dash |
 
 The numbers in the file are this project's own starting values. They sit inside the ranges the plan gives (a light attack starting in 100 to 170 ms, a heavy one in 330 to 670 ms) and are meant to be changed by playtest.
+
+**The bot.** The same way in `ArenaSpike/Content/Data/SpikeBotLevels.csv`, one row per level:
+
+| Column | Meaning |
+| --- | --- |
+| ReactionTime | Seconds from the moment the target comes into view until the first shot may start |
+| AimErrorDegrees | How far from the right point its aim wanders, at most |
+| TurnRateDegrees | How fast it can turn its view, in degrees per second |
+| ShotPause | Average wait between two attacks, on top of the attack's own recovery |
+| DashInterval | Average time between two sideways dashes. 0 means never |
+| HeavyChance | Chance from 0 to 1 of a heavy shot when the target is far away or stunned; a quarter of it otherwise |
+| PreferredDistance, DistanceSlack | The distance it likes, and how much more or less is still fine, in cm |
+
+`tools/bot-bench/bench.py table` shows in a quarter of a minute what a changed number does, without the engine.
 
 **Movement and jump.** These are set at the top of `SpikeCharacter.cpp` and need a rebuild: walk acceleration and braking, gravity scale, jump velocity, air control and the number of jumps. Walking speed is the MoveSpeed attribute, set in `SpikeAttributeSet.cpp`. Starting energy, health and energy regeneration are in `SpikeAttributeSet.cpp` and `SpikeGameplayEffects.cpp`. Mouse and stick look speed are properties on the character (`MouseLookScale`, `StickDegreesPerSecond`).
 
@@ -301,7 +358,8 @@ These are left out on purpose, or are known weak points to look at when testing.
 - **Triggers block shots.** The projectile channel blocks by default, so a trigger volume or an overlap-only object placed in a level stops shots until its collision is set to ignore that channel.
 - **Replacing a character would double the key mappings.** The key mappings are created per character. Today a knocked-out character is moved, not replaced, so this cannot happen yet; it must be fixed before rounds respawn characters.
 - **A charged move needs more input plumbing.** The server is not told when a button is released. No move needs that yet.
-- **No guard, parry, close-range attack, element walls, rounds, element select, bot behaviour or menus.** The practice dummy stands still.
+- **No guard, parry, close-range attack, element walls, rounds, element select or menus.**
+- **The bot has hardly been played.** In the engine it has had one match, on Hard against a host who stood still, before the corrections of 26 December 2026. Nobody has fought it by hand. Everything else known about it comes from the bench, which is a model.
 - **The arena has never been played.** Every arena check in the test list is open. The parts most likely to need work are listed in the next lines.
 - **The pillar is square and the steps are a smooth slope** until the kit meshes are imported. A tilted box also sticks out a little under its high end (16 cm for the ramp, 32 cm for the steps), inside the platform it leads onto.
 - **The floor is 84 separate boxes.** If characters or shots catch on the seams, the fix is one large box under the tiles; the art side's notes say the same.
@@ -311,7 +369,7 @@ These are left out on purpose, or are known weak points to look at when testing.
 - **Nothing catches a character that leaves the arena.** The walls are 8 m high, so it should not happen. A character that does get out lands on the template level's floor 10 m below and cannot get back.
 - **Colours may not show.** The greys and the two side colours are set through a colour input called "Color" on the engine's basic-shape material. That name was not confirmed, because engine content is not in the source checkout. If every piece has the same pale look, that is why.
 - **Imported kit meshes are untested.** The swap is written but no mesh has been imported. In a packaged build the kit folder must be added to the folders that are always cooked. The first piece of each type loads its mesh on the spot, which can cause a short hitch when the arena appears.
-- **The arena is not part of any navigation mesh.** The pieces are set not to affect navigation. A bot that walks will need that changed, and a navigation mesh that is built while the game runs.
+- **The arena is not part of any navigation mesh.** The pieces are set not to affect navigation. The practice bot feels its way without one. A bot that plans its path will need that changed, and a navigation mesh that is built while the game runs.
 - **Only the engine's standard replication was read.** If the project ever turns on Iris, the arena's network choices must be checked again.
 - **No teams.** Every character can hit every other character.
 - **The debug read-out is plain English text.** The real HUD is built in UMG with localised text.

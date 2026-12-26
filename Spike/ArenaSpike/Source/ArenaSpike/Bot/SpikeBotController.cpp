@@ -698,7 +698,7 @@ void ASpikeBotController::DashSometimes()
 	{
 		const FVector Direction = TurnFlat(ToTarget, 90.f * Side);
 		float Unused = 0.f;
-		if (Feel(Direction, Row->DashDistance, Unused) == EPath::Free)
+		if (Feel(Direction, Row->DashDistance, Unused) == EPath::Free && HasFloorBelow(Self->GetActorLocation() + Direction * Row->DashDistance))
 		{
 			StrafeSide = Side;
 			DashDirection = Direction;

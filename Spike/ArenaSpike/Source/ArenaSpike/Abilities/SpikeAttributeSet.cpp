@@ -57,10 +57,12 @@ void USpikeAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallb
 
 		if (DamageDone > 0.f)
 		{
-			const float NewHealth = FMath::Clamp(GetHealth() - DamageDone, 0.f, GetMaxHealth());
+			const float OldHealth = GetHealth();
+			const float NewHealth = FMath::Clamp(OldHealth - DamageDone, 0.f, GetMaxHealth());
 			SetHealth(NewHealth);
 
-			if (NewHealth <= 0.f)
+			// Once per knockout. The reset comes a moment later, and a second shot can land before it.
+			if (OldHealth > 0.f && NewHealth <= 0.f)
 			{
 				OnOutOfHealth.Broadcast(Data.EffectSpec.GetContext().GetOriginalInstigator());
 			}

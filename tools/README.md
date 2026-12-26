@@ -1,6 +1,6 @@
 # The tools in this folder
 
-Small programs that check, build or measure parts of the project. None of them is part of the game. Written on 25 December 2026; this list is what exists on that day.
+Small programs that check, build or measure parts of the project. None of them is part of the game. Written on 25 December 2026, last changed on 26 December 2026.
 
 | Tool | What it is for | Runs on | Needs | Guide |
 | --- | --- | --- | --- | --- |
@@ -8,11 +8,12 @@ Small programs that check, build or measure parts of the project. None of them i
 | [unreal/unreal.ps1](unreal/unreal.ps1) | Builds the learning spike with a real Unreal Engine, runs its automation tests, and plays it for some seconds with no window | Windows only (PowerShell) | Unreal Engine 5.9, Visual Studio with the C++ game workload | the head of the file, and [below](#unreal) |
 | [unreal/import_art.py](unreal/import_art.py) | Imports the generated art into Unreal, measures what arrived and compares it with what was exported | Windows; the paths for Linux and macOS are in it but were never tried | Unreal Engine 5.9, Python 3 with numpy, and the output of `build_art.sh` | the head of the file, and [below](#unreal) |
 | [compile-check/](compile-check/README.md) | Checks the spike's C++ against the engine's source when there is no Unreal Engine on the machine. It does not link or run anything | Linux only (Ubuntu packages) | About 2 GB of engine source, clang, .NET | [README](compile-check/README.md) |
+| [bot-bench/](bot-bench/README.md) | Plays quick matches with the practice bot's real source files and a stand-in for the engine, to see whether it gets stuck, circles or flickers after a change | Linux; not tried elsewhere | Python 3, clang or g++ with C++20 | [README](bot-bench/README.md) |
 | [numbers/](numbers/README.md) | Checks the spike's move table, writes [the numbers report](../docs/design/numbers-report.md), compares the arena's copy of the movement numbers with the spike | Any | Python 3 | [README](numbers/README.md) |
 | [assets/](assets/README.md) | Downloads free third-party art by manifest, proves where it came from, keeps [the licence ledger](../docs/legal/asset-licence-ledger.md) | Any | Python 3; Pillow and Blender only for its previews | [README](assets/README.md) |
 | [handoff/auto_checkpoint.sh](handoff/auto_checkpoint.sh) | Commits and pushes the working tree every few minutes while a session works, so nothing is lost if the session is cut off | Any system with Git and Bash | Git with the right to push | the head of the file |
 
-**Which C++ check to use.** On a Windows machine with Unreal: `unreal.ps1`. It is a real build and a real run, so it proves far more. `compile-check` is for a Linux cloud session, which has no Unreal Engine.
+**Which C++ check to use.** On a Windows machine with Unreal: `unreal.ps1`. It is a real build and a real run, so it proves far more. `compile-check` is for a Linux cloud session, which has no Unreal Engine; for a change to the bot, use `bot-bench` as well.
 
 Each art track has more scripts of its own, next to its data: `Art/Arena`, `Art/VFX`, `Art/Characters`, `Art/AnimLibrary`. Each folder has a README. `build_art.sh` calls them in the right order.
 
