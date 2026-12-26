@@ -7,6 +7,7 @@
 #include "Animation/LarchAnimInstance.h"
 #include "Camera/CameraComponent.h"
 #include "Character/LarchCharacterMovementComponent.h"
+#include "Character/LarchFeel.h"
 #include "Combat/LarchMoveData.h"
 #include "Combat/LarchRules.h"
 #include "Components/CapsuleComponent.h"
@@ -131,6 +132,7 @@ void ALarchCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 void ALarchCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	FLarchFeel::Get().ApplyTo(*this);
 	RefreshOutfit();
 }
 
@@ -252,6 +254,7 @@ void ALarchCharacter::InitAbilitySystem()
 	}
 	AbilitySystem = ASC;
 	ASC->InitAbilityActorInfo(State, this);
+	FLarchFeel::Get().ApplyTo(*this);
 	if (HasAuthority())
 	{
 		GrantStartupAbilities();
@@ -433,7 +436,7 @@ void ALarchCharacter::PlayImpactHere(ELarchImpact Impact, const FVector& Locatio
 		AddCameraShake(bHurt ? 1.f : 0.55f);
 		if (Anim)
 		{
-			Anim->Stop(bHurt ? 0.07f : 0.045f); // both bodies hold still for a moment; that is what weight feels like
+			Anim->Stop((bHurt ? 0.07f : 0.045f) * FLarchFeel::Get().HitPause); // both bodies hold still for a moment; that is what weight feels like
 		}
 	}
 	else if (Impact == ELarchImpact::Light)
@@ -504,7 +507,7 @@ void ALarchCharacter::UpdateCamera(float DeltaSeconds)
 	// Leaning back a little when running, moving in when guarding or winding up.
 	const ELarchPace Pace = GetLarchMovement()->GetPace();
 	const float Speed = GetVelocity().Size2D() / 620.f;
-	const float Distance = CameraDistance + 22.f * FMath::Min(Speed, 1.5f) - (Pace == ELarchPace::Normal ? 0.f : 38.f);
+	const float Distance = FLarchFeel::Get().CameraDistance + 22.f * FMath::Min(Speed, 1.5f) - (Pace == ELarchPace::Normal ? 0.f : 38.f);
 	CameraBoom->TargetArmLength = FMath::FInterpTo(CameraBoom->TargetArmLength, Distance, DeltaSeconds, 6.f);
 
 	const float FieldOfView = ULarchUserSettings::GetFieldOfView() + (IsDashing() ? 7.f : 0.f);

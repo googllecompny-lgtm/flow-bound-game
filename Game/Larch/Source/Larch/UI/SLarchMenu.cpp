@@ -1,4 +1,5 @@
 #include "UI/SLarchMenu.h"
+#include "Character/LarchFeel.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Match/LarchPlayerController.h"
@@ -82,6 +83,7 @@ void SLarchMenu::Construct(const FArguments& InArgs)
 			+ SWidgetSwitcher::Slot() [ MakeHowTo() ]
 			+ SWidgetSwitcher::Slot() [ MakePause() ]
 			+ SWidgetSwitcher::Slot() [ MakeResult() ]
+			+ SWidgetSwitcher::Slot() [ MakeFeel() ]
 		]
 	];
 }
@@ -359,6 +361,7 @@ TSharedRef<SWidget> SLarchMenu::MakePause()
 		AddButton(Box, LOCTEXT("Resume", "Go on"), [this]() { if (Owner.IsValid()) { Owner->CloseMenu(); } }, true);
 		AddButton(Box, LOCTEXT("HowTo", "How to play"), [this]() { Go(PageHowTo); });
 		AddButton(Box, LOCTEXT("Settings", "Settings"), [this]() { Go(PageSettings); });
+		AddButton(Box, LOCTEXT("Feel", "Tune the feel"), [this]() { if (Owner.IsValid() && Owner->GetNetMode() == NM_Standalone) { Go(PageFeel); } });
 		AddButton(Box, LOCTEXT("Leave", "Leave the duel"), [this]() { if (Owner.IsValid()) { Owner->LeaveToMenu(); } });
 	});
 }
@@ -373,6 +376,40 @@ TSharedRef<SWidget> SLarchMenu::MakeResult()
 	});
 }
 
+TSharedRef<SWidget> SLarchMenu::MakeFeel()
+{
+	return MakePage(LOCTEXT("FeelTitle", "THE FEEL"), LOCTEXT("FeelLine", "Change a number, press T, try it, press T again. Nothing is kept until you save."), [this](SVerticalBox& Box)
+	{
+		for (const FLarchFeel::FKnob& Knob : FLarchFeel::Knobs())
+		{
+			AddChoice(Box, Knob.Name, [Knob]()
+			{
+				FNumberFormattingOptions Digits;
+				Digits.SetMinimumFractionalDigits(Knob.Digits).SetMaximumFractionalDigits(Knob.Digits);
+				return FText::FromString(FText::AsNumber(FLarchFeel::Get().*(Knob.Value) * Knob.Scale, &Digits).ToString() + Knob.Unit);
+			}, [this, Knob](int32 Step)
+			{
+				float& Value = FLarchFeel::Get().*(Knob.Value);
+				Value = FMath::Clamp(FMath::GridSnap(Value + Step * Knob.Step, Knob.Step), Knob.Least, Knob.Most);
+				FeelNote = FText::GetEmpty();
+				if (Owner.IsValid()) { FLarchFeel::Get().ApplyToAll(Owner->GetWorld()); }
+			});
+		}
+		Box.AddSlot().AutoHeight().Padding(0.f, 8.f, 0.f, 8.f) [ SNew(STextBlock).Text_Lambda([this]() { return FeelNote; }).Font(Font("Regular", 15)).ColorAndOpacity(LarchSides::Glow(0)) ];
+		AddButton(Box, LOCTEXT("FeelTry", "Try it  (T)"), [this]() { if (Owner.IsValid()) { Owner->CloseMenu(); } }, true);
+		AddButton(Box, LOCTEXT("FeelSave", "Save for the whole game"), [this]()
+		{
+			FeelNote = FLarchFeel::Get().Save() ? LOCTEXT("FeelSaved", "Saved. Every duel uses these numbers now.") : LOCTEXT("FeelNotSaved", "The file could not be written.");
+		});
+		AddButton(Box, LOCTEXT("FeelBack", "Back to what was saved"), [this]()
+		{
+			FLarchFeel::Get().Load();
+			FeelNote = LOCTEXT("FeelLoaded", "These are the saved numbers.");
+			if (Owner.IsValid()) { FLarchFeel::Get().ApplyToAll(Owner->GetWorld()); }
+		});
+	});
+}
+
 // ------------------------------------------------------------------------------------------------
 // Moving about
 // ------------------------------------------------------------------------------------------------
@@ -380,6 +417,7 @@ TSharedRef<SWidget> SLarchMenu::MakeResult()
 void SLarchMenu::Open(int32 Page)
 {
 	Trail.Reset();
+	PressedKey = FKey();
 	Pages->SetActiveWidgetIndex(Page);
 }
 
@@ -395,20 +433,46 @@ void SLarchMenu::Back()
 	{
 		Pages->SetActiveWidgetIndex(Trail.Pop());
 	}
-	else if (Pages->GetActiveWidgetIndex() == PagePause && Owner.IsValid())
+	else if ((Pages->GetActiveWidgetIndex() == PagePause || Pages->GetActiveWidgetIndex() == PageFeel) && Owner.IsValid())
 	{
 		Owner->CloseMenu();
 	}
 }
 
+// These keys act when they are let go, and only if they went down here. Acting on the press would let the same,
+// still held key open the menu again in the game, and a key held a moment too long would leaf through the pages.
 FReply SLarchMenu::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Key)
 {
-	if (Key.GetKey() == EKeys::Escape || Key.GetKey() == EKeys::Gamepad_FaceButton_Right)
+	const FKey Which = Key.GetKey();
+	const bool bFeel = Which == EKeys::T && Pages->GetActiveWidgetIndex() == PageFeel;
+	if (bFeel || Which == EKeys::Escape || Which == EKeys::Gamepad_FaceButton_Right || Which == EKeys::Gamepad_Special_Right)
 	{
-		Back();
+		if (!Key.IsRepeat())
+		{
+			PressedKey = Which;
+		}
 		return FReply::Handled();
 	}
 	return SCompoundWidget::OnKeyDown(Geometry, Key);
+}
+
+FReply SLarchMenu::OnKeyUp(const FGeometry& Geometry, const FKeyEvent& Key)
+{
+	if (!PressedKey.IsValid() || Key.GetKey() != PressedKey)
+	{
+		return SCompoundWidget::OnKeyUp(Geometry, Key);
+	}
+	const FKey Which = PressedKey;
+	PressedKey = FKey();
+	if ((Which == EKeys::T || Which == EKeys::Gamepad_Special_Right) && Owner.IsValid())
+	{
+		Owner->CloseMenu(); // does nothing in the main menu
+	}
+	else
+	{
+		Back();
+	}
+	return FReply::Handled();
 }
 
 void SLarchMenu::StartDuel(bool bTraining, bool bOpenToNetwork, bool bLesson)

@@ -1,0 +1,11 @@
+Name,Value
+RunSpeed,620
+StartTime,0.15
+StopTime,0.12
+JumpHeight,147
+JumpRise,0.39
+AirControl,0.55
+DashDistance,520
+DashTime,0.2
+HitPause,1
+CameraDistance,310

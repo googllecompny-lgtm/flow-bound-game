@@ -37,6 +37,10 @@ public:
 
 	virtual void SetToDefaults() override;
 	virtual void ApplyNonResolutionSettings() override;
+	virtual void SaveSettings() override;
+
+	/** For a test run: whatever is set from now on is not written to the player's file. */
+	void KeepUnsaved() { bUnsaved = true; }
 
 	// Read every frame by the camera and the input. Safe before the settings exist.
 	static float GetLookSpeed();
@@ -65,6 +69,8 @@ public:
 	bool bShowKeys = true;
 
 private:
+	bool bUnsaved = false;
+
 	UPROPERTY(Config)
 	ELarchPreset Preset = ELarchPreset::High;
 	UPROPERTY(Config)

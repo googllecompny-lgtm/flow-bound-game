@@ -80,6 +80,14 @@ void ULarchUserSettings::ApplyNonResolutionSettings()
 	}
 }
 
+void ULarchUserSettings::SaveSettings()
+{
+	if (!bUnsaved)
+	{
+		Super::SaveSettings();
+	}
+}
+
 float ULarchUserSettings::GetLookSpeed()
 {
 	const ULarchUserSettings* Settings = Get();

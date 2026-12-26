@@ -42,13 +42,19 @@ void ALarchPlayerController::BeginPlay()
 	}
 	if (ULarchUserSettings* Settings = ULarchUserSettings::Get())
 	{
-		if (!Settings->HasChosen() && FApp::CanEverRender()) // a test without a window must not choose for the player
+		const bool bTestRun = !FApp::CanEverRender() || FParse::Param(FCommandLine::Get(), TEXT("RenderOffscreen"));
+		if (bTestRun)
+		{
+			Settings->KeepUnsaved(); // a test without a window must not choose for the player
+		}
+		if (!Settings->HasChosen() && FApp::CanEverRender())
 		{
 			Settings->ChooseForThisPC();
 		}
 		int32 Asked = INDEX_NONE; // -LarchPreset=0 to 4: Low to Cinematic, for this run only
 		if (FParse::Value(FCommandLine::Get(), TEXT("LarchPreset="), Asked) && Asked >= 0 && Asked <= 4)
 		{
+			Settings->KeepUnsaved();
 			const ELarchPreset Saved = Settings->GetPreset();
 			Settings->ApplyPreset(static_cast<ELarchPreset>(Asked));
 			Settings->ApplyNonResolutionSettings();
@@ -100,6 +106,7 @@ void ALarchPlayerController::SetupInputComponent()
 	InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ALarchPlayerController::TogglePause);
 	InputComponent->BindKey(EKeys::H, IE_Pressed, this, &ALarchPlayerController::ToggleKeys);
 	InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ALarchPlayerController::SkipGoal);
+	InputComponent->BindKey(EKeys::T, IE_Pressed, this, &ALarchPlayerController::TuneFeel);
 }
 
 void ALarchPlayerController::PlayerTick(float DeltaTime)
@@ -139,6 +146,22 @@ void ALarchPlayerController::PlayerTick(float DeltaTime)
 		}
 	}
 	LastCount = Count;
+	// For tests of the finished game, which takes no map on its command line: -LarchStart=?Opponent=Bot starts that duel from
+	// the main menu, the way the button does. -LarchPage=7 opens a page of the menu during a duel.
+	static bool bStarted = false;
+	FString StartWith;
+	if (ShownPhase == ELarchPhase::Menu && !bStarted && FParse::Value(FCommandLine::Get(), TEXT("LarchStart="), StartWith))
+	{
+		bStarted = true;
+		StartMatch(StartWith);
+		return;
+	}
+	int32 Page = 0;
+	if (ShownPhase == ELarchPhase::Fighting && !bPageShown && FParse::Value(FCommandLine::Get(), TEXT("LarchPage="), Page))
+	{
+		bPageShown = true;
+		OpenMenu(FMath::Clamp(Page, 0, static_cast<int32>(SLarchMenu::PageFeel)));
+	}
 	UpdateMusic(DeltaTime);
 	if (!Lesson && State->bTraining && ShownPhase == ELarchPhase::Fighting && GetWorld()->URL.HasOption(TEXT("Lesson=1")))
 	{
@@ -184,6 +207,15 @@ void ALarchPlayerController::ToggleKeys()
 	{
 		Settings->bShowKeys = !Settings->bShowKeys;
 		Settings->SaveSettings();
+	}
+}
+
+void ALarchPlayerController::TuneFeel()
+{
+	if (GetNetMode() == NM_Standalone && ShownPhase != ELarchPhase::Menu && !bMenuOpen)
+	{
+		OpenMenu(SLarchMenu::PageFeel);
+		SetPause(true);
 	}
 }
 
@@ -261,6 +293,16 @@ void ALarchPlayerController::UpdateMusic(float DeltaTime)
 			MusicLevel[Index] = FMath::FInterpTo(MusicLevel[Index], Goal, DeltaTime, 2.5f);
 			Music[Index]->SetVolumeMultiplier(FMath::Max(MusicLevel[Index], 0.001f));
 		}
+	}
+}
+
+void ALarchPlayerController::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	// While the game is paused the engine leaves out PlayerTick. The music plays on, so its loudness must follow the menu.
+	if (Menu.IsValid() && GetWorld()->IsPaused())
+	{
+		UpdateMusic(DeltaTime);
 	}
 }
 

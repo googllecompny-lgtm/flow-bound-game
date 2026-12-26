@@ -663,6 +663,9 @@ def import_sounds():
             sound = unreal.load_asset("/Game/Larch/Sound/" + stem)
             if check(stem, "imports", "SoundWave", type(sound).__name__, isinstance(sound, unreal.SoundWave)) and stem in ("S_Wind", "MU_Menu", "MU_Duel_Low", "MU_Duel_High"):
                 sound.set_editor_property("looping", True)
+                if stem.startswith("MU_Duel"):
+                    # The two layers must start in the same moment. Loaded piece by piece, one could wait for its first piece.
+                    sound.set_editor_property("loading_behavior", unreal.SoundWaveLoadingBehavior.FORCE_INLINE)
                 unreal.EditorAssetLibrary.save_loaded_asset(sound)
 
 

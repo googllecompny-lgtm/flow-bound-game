@@ -22,6 +22,7 @@ public:
 	ALarchPlayerController();
 
 	virtual void PlayerTick(float DeltaTime) override;
+	virtual void Tick(float DeltaTime) override;
 
 	// Called by the menu. -----------------------------------------------------------------------------
 	/** Starts a match on this PC with these options (Match/LarchGameMode.h). */
@@ -47,6 +48,7 @@ private:
 	void TogglePause();
 	void ToggleKeys();
 	void SkipGoal();
+	void TuneFeel();
 	void UpdateMusic(float DeltaTime);
 	void PlayPhaseMusic(const class ALarchGameState& State);
 	void OpenMenu(int32 Page);
@@ -86,6 +88,7 @@ private:
 	float ShotEvery = 1.5f;
 	float ShotWait = 1.5f;
 	int32 ShotsTaken = 0;
+	bool bPageShown = false;
 #if !UE_BUILD_SHIPPING
 	/** With -LarchPilot: plays without a person, for tests. */
 	TUniquePtr<FLarchPilot> Pilot;

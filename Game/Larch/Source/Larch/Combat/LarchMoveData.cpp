@@ -26,6 +26,19 @@ void ULarchMoveLibrary::Initialize(FSubsystemCollectionBase& Collection)
 	UE_LOG(LogLarch, Log, TEXT("Loaded %d moves."), MoveTable->GetRowMap().Num());
 }
 
+void ULarchMoveLibrary::SetDash(const UObject* WorldContextObject, float Distance, float Seconds)
+{
+	const UWorld* World = WorldContextObject ? WorldContextObject->GetWorld() : nullptr;
+	const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+	const ULarchMoveLibrary* Library = GameInstance ? GameInstance->GetSubsystem<ULarchMoveLibrary>() : nullptr;
+	if (FLarchMoveRow* Row = Library && Library->MoveTable ? Library->MoveTable->FindRow<FLarchMoveRow>(TEXT("Dash"), TEXT("ULarchMoveLibrary"), false) : nullptr)
+	{
+		Row->MaxRange = Distance;
+		Row->ActiveTime = Seconds;
+		Row->Speed = Distance / FMath::Max(Seconds, 0.05f);
+	}
+}
+
 const FLarchMoveRow& ULarchMoveLibrary::Get(const UObject* WorldContextObject, FName RowName)
 {
 	const UWorld* World = WorldContextObject ? WorldContextObject->GetWorld() : nullptr;

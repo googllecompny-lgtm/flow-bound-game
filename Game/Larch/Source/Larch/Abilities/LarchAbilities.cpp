@@ -5,6 +5,7 @@
 #include "Abilities/Tasks/AbilityTask_ApplyRootMotionMoveToForce.h"
 #include "Character/LarchCharacter.h"
 #include "Character/LarchCharacterMovementComponent.h"
+#include "Character/LarchFeel.h"
 #include "Combat/LarchCombat.h"
 #include "Combat/LarchMoveData.h"
 #include "Combat/LarchProjectile.h"
@@ -505,7 +506,7 @@ void ULarchAbility_Go::Travel(const FVector& Look)
 	// Standing on the piece, a hand's breadth above the ground so that the capsule does not scrape.
 	const FVector Place = Piece->GetRestPlace() + FVector(0.0, 0.0, LarchNumbers::CapsuleHalfHeight - ALarchPiece::BodyRadius + 4.0);
 	UAbilityTask_ApplyRootMotionMoveToForce* Task = UAbilityTask_ApplyRootMotionMoveToForce::ApplyRootMotionMoveToForce(this, TEXT("Go"), Place, FMath::Max(GetMoveRow().ActiveTime, 0.1f),
-		false, MOVE_Flying, false, nullptr, ERootMotionFinishVelocityMode::ClampVelocity, FVector::ZeroVector, 620.f);
+		false, MOVE_Flying, false, nullptr, ERootMotionFinishVelocityMode::ClampVelocity, FVector::ZeroVector, FLarchFeel::Get().RunSpeed);
 	Task->OnTimedOutAndDestinationReached.AddDynamic(this, &ULarchAbility_Go::OnArrived);
 	Task->OnTimedOut.AddDynamic(this, &ULarchAbility_Go::OnArrived);
 	Task->ReadyForActivation();

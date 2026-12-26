@@ -89,6 +89,9 @@ public:
 	/** The row, found through any object that lives in a world. Never null: a missing row gives a harmless empty one and one line in the log. */
 	static const FLarchMoveRow& Get(const UObject* WorldContextObject, FName RowName);
 
+	/** The dash belongs to how moving feels, so its length and time come from Character/LarchFeel and not from the table. */
+	static void SetDash(const UObject* WorldContextObject, float Distance, float Seconds);
+
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UDataTable> MoveTable;

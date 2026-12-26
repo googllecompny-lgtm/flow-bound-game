@@ -20,7 +20,8 @@ public:
 		PageSettings,
 		PageHowTo,
 		PagePause,
-		PageResult
+		PageResult,
+		PageFeel
 	};
 
 	SLATE_BEGIN_ARGS(SLarchMenu) {}
@@ -33,6 +34,7 @@ public:
 
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Key) override;
+	virtual FReply OnKeyUp(const FGeometry& Geometry, const FKeyEvent& Key) override;
 
 private:
 	using FAction = TFunction<void()>;
@@ -44,6 +46,8 @@ private:
 	TSharedRef<SWidget> MakeHowTo();
 	TSharedRef<SWidget> MakePause();
 	TSharedRef<SWidget> MakeResult();
+	/** The numbers of moving, changed while playing. Only in a match on one's own PC. */
+	TSharedRef<SWidget> MakeFeel();
 
 	TSharedRef<SWidget> MakePage(const FText& Title, const FText& Line, TFunctionRef<void(SVerticalBox&)> Fill);
 	void AddButton(SVerticalBox& Box, const FText& Words, FAction Action, bool bMain = false) const;
@@ -61,5 +65,8 @@ private:
 	ELarchElement MyElement = ELarchElement::Burr;
 	ELarchElement OtherElement = ELarchElement::Coal;
 	int32 Level = 1;
+	FText FeelNote;
+	/** The key that went down while the menu was open. It acts when it comes up. */
+	FKey PressedKey;
 	FString Address = TEXT("127.0.0.1");
 };

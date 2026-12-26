@@ -259,10 +259,10 @@ def jump_clips():
             c[s + "fl"] += 7 * math.sin(a - 1.8 - p)
 
     air = Clip("JumpAir", 0.8, True, keys=[(0.0, AIR)], layer=air_layer, about="one knee up, arms out for balance")
-    tuck = pose(AIR, pu=5, pyaw=8, ppitch=14, cpitch=34, hpitch=12, lff=20, lfu=44, lfp=30, rff=12, rfr=13, rfu=38, rfp=42,
-                lhf=22, lho=26, lhu=-38, rhf=18, rho=28, rhu=-40, lfl=20, rfl=20, ltw=70, rtw=70)
-    lift = pose(AIR, pu=3, ppitch=-4, cpitch=-3, hpitch=-6, lff=4, lfu=6, lfp=52, rff=-8, rfu=4, rfp=62, lhf=18, lho=48, lhu=4,
-                rhf=12, rho=50, rhu=2, lce=8, rce=8)
+    tuck = pose(AIR, pu=4, pyaw=6, ppitch=24, cpitch=50, hpitch=20, lff=26, lfu=58, lfp=24, rff=20, rfr=13, rfu=52, rfp=34,
+                lhf=34, lho=22, lhu=-42, rhf=30, rho=24, rhu=-44, lfl=20, rfl=20, ltw=70, rtw=70)
+    lift = pose(AIR, pu=4, ppitch=-8, cpitch=-12, hpitch=-10, lff=2, lfu=2, lfp=60, rff=-14, rfu=0, rfp=68, lhf=20, lho=40, lhu=32,
+                rhf=14, rho=42, rhu=28, lce=10, rce=10)
     double = Clip("JumpDouble", 0.4, keys=[(0, AIR), (0.12, tuck), (0.25, lift), (0.4, AIR)],
                   shift={"arms": 0.02, "wrist": 0.04, "head": -0.01}, about="tucks, then kicks down once more")
     touch = pose(IDLE, pu=-8, ppitch=6, cpitch=14, lff=28, lfr=-16, rff=0, rfr=22, rfp=22, lfp=14, rfu=0.0, lhf=22, lho=40,
@@ -280,10 +280,10 @@ def dash_clips():
                    lhf=20, lho=22, lhu=-30, rhf=-22, rho=34, rhu=-26, lef=-0.5, ref=-0.7, reo=0.7, reu=0.1, rfl=-14, lcu=0.5,
                    rcu=0.5)
     fly = pose(forward, pf=10, pu=-27, ppitch=26, cpitch=42, lff=40, lfu=6, rff=-52, rfu=9, rfp=78, rhf=-14, lhf=24)
-    back = pose(IDLE, pf=-8, pu=-27, pyaw=16, ppitch=-6, cyaw=8, cpitch=16, hpitch=2, lff=46, lfr=-14, lfu=5, lfp=-14, lfy=-6,
-                rff=-40, rfr=20, rfu=2, rfp=44, rfy=26, lhf=44, lho=20, lhu=-14, rhf=36, rho=26, rhu=-20, lfl=-24, rfl=-18,
+    back = pose(IDLE, pf=-12, pu=-34, pyaw=16, ppitch=-16, cyaw=8, cpitch=6, hpitch=10, lff=58, lfr=-14, lfu=9, lfp=-20, lfy=-6,
+                rff=-52, rfr=20, rfu=2, rfp=54, rfy=26, lhf=50, lho=24, lhu=-4, rhf=44, rho=30, rhu=-10, lfl=-24, rfl=-18,
                 ltw=66, rtw=60, lsp=0.6, rsp=0.6, leu=-0.8)
-    fly_back = pose(back, pu=-24, lff=38, lfu=8, rff=-32, rfu=5, cpitch=20, lhf=42, rhf=32)
+    fly_back = pose(back, pu=-30, lff=50, lfu=14, rff=-44, rfu=6, cpitch=12, lhf=48, rhf=40)
     right = pose(IDLE, pf=2, pr=8, pu=-28, pyaw=30, proll=14, ppitch=8, cyaw=6, cpitch=20, croll=26, hyaw=0, hroll=8, hpitch=4,
                  rff=8, rfr=52, rfu=3, rfp=4, rfy=50, lff=4, lfr=-50, lfu=2, lfp=52, lfy=30, lfo=0,
                  lhf=20, lho=42, lhu=-14, rhf=24, rho=18, rhu=-30, leo=0.7, lcu=0.35, rcu=0.4)
@@ -316,11 +316,11 @@ def flick_clips():
     one = Clip("Flick1", 0.36, key=0.12, keys=[(0, IDLE), (0.05, cock), (0.12, snap), (0.18, after), (end, IDLE)],
                shift={"hips": -0.018, "chest": -0.010, "wrist": 0.006, "fingers": 0.010, "legs": -0.012},
                contacts=[("l", 0, 11)], about="right hand, overhand snap")
-    cock = pose(IDLE, pyaw=22, cyaw=-6, cpitch=14, croll=2, pf=2, lhf=20, lho=-16, lhu=-14, lef=-0.1, leo=0.75, leu=-0.6, ltw=58,
-                lfl=40, lcu=0.6, lth=0.55, rhf=12, rho=32, rhu=-32)
-    snap = pose(IDLE, pyaw=36, cyaw=30, cpitch=10, croll=3, pf=4, pu=-11.5, lhf=43, lho=30, lhu=-4, lef=-0.35, leo=0.7, leu=-0.6,
-                ltw=48, lfl=-36, ldv=8, lcu=0.05, lsp=0.8, lth=0.05, lcf=8, rhf=6, rho=34, rhu=-34)
-    after = pose(snap, cyaw=34, lhf=34, lho=42, lhu=-10, lfl=-22, lcu=0.18)
+    cock = pose(IDLE, pyaw=12, cyaw=-26, cpitch=20, croll=4, pf=-1, pu=-13, lhf=22, lho=-24, lhu=-6, lef=-0.1, leo=0.75, leu=-0.6, ltw=58,
+                lfl=40, lcu=0.6, lth=0.55, rhf=2, rho=38, rhu=-34)
+    snap = pose(IDLE, pyaw=42, cyaw=46, cpitch=9, croll=5, pf=7, pu=-13, lhf=48, lho=34, lhu=4, lef=-0.35, leo=0.7, leu=-0.6,
+                ltw=48, lfl=-36, ldv=8, lcu=0.05, lsp=0.8, lth=0.05, lcf=12, rhf=-8, rho=36, rhu=-32)
+    after = pose(snap, cyaw=54, lhf=32, lho=52, lhu=2, lfl=-22, lcu=0.18, pf=6)
     two = Clip("Flick2", 0.36, key=0.12, keys=[(0, IDLE), (0.05, cock), (0.12, snap), (0.18, after), (end, IDLE)],
                shift={"hips": -0.018, "chest": -0.010, "wrist": 0.006, "fingers": 0.010, "legs": -0.012},
                contacts=[("l", 0, 11), ("r", 0, 11)], about="left hand, backhand snap from the right hip")
@@ -516,8 +516,8 @@ def piece_clips():
 
 def hit_clips():
     base = dict(lhf=30, lho=24, lhu=-22, rhf=20, rho=36, rhu=-28, lcu=0.4, rcu=0.4)
-    front = pose(IDLE, pf=-7, pu=-13, ppitch=-6, cpitch=-14, cyaw=22, hpitch=16, hyaw=4, lfp=-8, rfp=6, **dict(base, lhf=42, rhf=36, lhu=-16,
-                 rhu=-20, lce=8, rce=8))
+    front = pose(IDLE, pf=-12, pu=-15, ppitch=-11, cpitch=-24, cyaw=26, hpitch=-14, hyaw=6, lfp=-12, rfp=4, **dict(base, lhf=46, rhf=42, lho=34,
+                 rho=44, lhu=-2, rhu=-6, lce=10, rce=10))
     behind = pose(IDLE, pf=7, pu=-15, ppitch=16, cpitch=30, cyaw=12, hpitch=-16, rfp=30, **dict(base, lhf=8, rhf=-6, lhu=-32, rhu=-32, lho=34,
                   rho=40))
     left = pose(IDLE, pr=7, pu=-14, proll=8, croll=24, cyaw=30, cpitch=14, hroll=-10, hyaw=-12, hpitch=8, lfp=14, **dict(base, lho=6, lhu=-22,
@@ -578,12 +578,13 @@ def end_clips():
     tall = pose(MENU, pf=0, pr=1.5, pu=-3, pyaw=8, cyaw=3, cpitch=-3, croll=1, hyaw=0, hpitch=-3, hroll=0, rff=6, rfr=16, rfy=24, rfp=0, lff=26, lfr=-15,
                 lfy=-8, lhf=12, lho=27, lhu=-46, lef=-0.6, leo=0.7, leu=-0.2, ltw=20, lfl=6, lcu=0.35, rhf=20, rho=20, rhu=-36, ref=-0.6, reo=0.7,
                 reu=-0.2, rtw=16, rcu=0.4)
-    nod = pose(tall, hpitch=21, cpitch=3)
+    up = pose(tall, pu=-1.5, cpitch=-12, croll=-4, hpitch=-12, hyaw=-4, rhf=16, rho=26, rhu=50, ref=-0.2, reo=0.9, reu=-0.3, rtw=10, rcu=0.95, rth=0.8,
+              rsp=0.0, rce=14, lhf=14, lho=24, lhu=-34, lcu=0.8)
     final = pose(tall, hpitch=0, cpitch=0, rhf=8, rho=28, rhu=-48)
-    win = Clip("Win", 2.5, keys=[(0, IDLE), (0.40, reach), (0.55, reach), (0.98, gather), (1.18, gather), (1.60, tall), (1.70, tall), (1.93, nod),
-                                 (2.22, tall), (2.5, final)],
+    win = Clip("Win", 2.5, keys=[(0, IDLE), (0.40, reach), (0.55, reach), (0.92, gather), (1.06, gather), (1.38, up), (1.98, up),
+                                 (2.5, final)],
                shift={"head": 0.03, "chest": 0.02, "arms": 0.05, "wrist": 0.09, "fingers": 0.10},
-               contacts=[("l", 32, 75), ("r", 32, 75)], about="reaches out, takes the pieces in, stands tall, one nod")
+               contacts=[("l", 32, 75), ("r", 32, 75)], about="reaches out, takes the pieces in, stands tall, one fist goes up")
     slump = pose(IDLE, pf=-2, pu=-10, cpitch=26, hpitch=30, lhf=22, lho=24, lhu=-44, rhf=14, rho=30, rhu=-46)
     knees = pose(IDLE, pf=-15, pr=0, pu=-16, pyaw=4, ppitch=34, cyaw=0, cpitch=62, croll=0, hyaw=0, hpitch=58, lff=22, lfr=-20, lfy=-14, lfp=0,
                  rff=14, rfr=21, rfy=16, rfp=0, lkn=6, rkn=6, lhf=29, lho=21, lhu=-41, rhf=26, rho=22, rhu=-43, lef=-0.35, leo=0.95, leu=0.1,
