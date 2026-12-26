@@ -67,13 +67,14 @@ def quilted(fig, under):
     m.v, _ = s.push_out(m.v, 0.008)
     panels, grain = fig.panels(m)
     m.uv = flatten(m, panels, grain, "quilt")
+    m.data.update(px=m.v[:, 0].copy(), py=m.v[:, 1].copy())
     pin = shaped(m.v[:, 2], 1.02, 1.06)
     v = simulate("quilt1", m, [(under.v, under.f)], pin=pin, target=m.v.copy(), frames=30, settle=2, grow=0.03, mass=0.5, tension=25,
                  compression=25, shear=12, bending=2.0, thickness=0.004, distance=0.003, quality=4, self_collision=False)
     m.v = v
     m = m.subdivide(1)
     m.mat[:] = cloth
-    front = []
+    m.mark_seam(0, m.data["py"] + 0.028, m.v[:, 2] + np.abs(m.v[:, 0]))
     chains = {}
     for side in "lr":
         for place in ("front", "side", "back"):
@@ -122,6 +123,7 @@ def jerkin(fig, under):
     m.v, _ = s.push_out(m.v, 0.009)
     panels, grain = fig.panels(m)
     m.uv = flatten(m, panels, grain, "jerkin")
+    m.data.update(px=m.v[:, 0].copy(), py=m.v[:, 1].copy())
     z = m.v[:, 2]
     gap, normal, where, _ = s.signed(m.v)
     waist = 1 - shaped(np.abs(z - 1.078), 0.018, 0.034)
@@ -144,6 +146,8 @@ def jerkin(fig, under):
     m.relax_border(8, loops=[l for l in m.boundary_loops() if m.v[l][:, 2].mean() > 1.05])
     m.smooth(8, 0.5, mask=shaped(holes, 0.45, 0.85))
     m.v, _ = s.push_out(m.v, 0.006)
+    m.mark_seam(0, m.data["py"] + 0.028, m.v[:, 2] + np.abs(m.v[:, 0]))
+    m.mark_seam(1, m.data["px"], m.v[:, 2], m.data["py"] > 0.0)
     w = no_thighs(fig, fig.body_weights(m.v))
     m.w = w
     return m

@@ -23,7 +23,7 @@ class Plan:
     def put(self, mesh, x, y, z=0.0, yaw=0.0, pitch=0.0, roll=0.0, scale=1.0, blocks=True, group="Near", ground=False, radius=None):
         """x, y, z in metres (Unreal axes). ground: add the height of the lake bed at this place."""
         if ground:
-            z += float(yg.lake_height(x, -y))
+            z += float(yg.ground_height(x, -y)[0])
         self.items.append({"Mesh": mesh, "X": round(x * M, 1), "Y": round(y * M, 1), "Z": round(z * M, 2), "Pitch": round(pitch, 2),
                            "Yaw": round((yaw + 180) % 360 - 180, 2), "Roll": round(roll, 2), "Scale": round(scale, 3), "Blocks": bool(blocks), "Group": group})
         if radius:
@@ -179,7 +179,9 @@ def build():
             x, y = d * c, d * s
             if not p.free(x, y, rad):
                 continue
-            p.put(meshes[q.integers(len(meshes))], x, y, -0.01, q.random() * 360, q.uniform(-4, 4), q.uniform(-4, 4), q.uniform(*scales), blocks, "Near", True, rad)
+            m, s = meshes[q.integers(len(meshes))], q.uniform(*scales)
+            sink = {"SM_BoulderA": 0.20, "SM_BoulderB": 0.15, "SM_BoulderC": 0.38}.get(m, 0.01)          # boulders lie half in the clay
+            p.put(m, x, y, -sink * s, q.random() * 360, q.uniform(-6, 6), q.uniform(-6, 6), s, blocks, "Near", True, rad)
             done += 1
     strew(["SM_BoulderA", "SM_BoulderB", "SM_BoulderB"], 15, 7, 60, 1.6, (0.55, 1.25), 11, True)
     strew(["SM_BoulderC"], 5, 24, 80, 3.0, (0.8, 1.6), 12, True, 0.7)
@@ -220,7 +222,12 @@ def build():
         far("SM_Far_" + k, q.uniform(3300, 4300), b, q.uniform(0, 360), s, 8)
     for i in range(14):
         q = rng(70, i)
-        far("SM_BoulderC", q.uniform(110, 420), q.uniform(0, 360), q.uniform(0, 360), q.uniform(1.6, 4.2), 0.0 if i % 2 else -0.3)
+        d, t, s = q.uniform(110, 420), q.uniform(0, 2 * math.pi), q.uniform(1.4, 3.4)
+        p.put("SM_BoulderC", d * math.cos(t), d * math.sin(t), -0.55 * s, q.uniform(0, 360), q.uniform(-8, 8), q.uniform(-8, 8), s, False, "Far", True)
+    for i in range(22):
+        q = rng(80, i)
+        d, t = 46 + 190 * q.random() ** 1.5, (i + q.random()) / 22 * 2 * math.pi
+        p.put("SM_Scrub" + "AB"[i % 2], d * math.cos(t), d * math.sin(t), 0.0, q.uniform(0, 360), scale=q.uniform(0.9, 1.3), blocks=False, group="Far", ground=True)
     return p
 
 
@@ -229,7 +236,7 @@ def yard_json():
     return {
         "Schema": "larch-yard", "Version": 1, "Units": "cm", "HalfX": 1790, "HalfY": 1290, "CornerCut": 490,
         "Spawns": [{"Id": "A", "X": -1300, "Y": 0, "Z": 0, "Yaw": 0}, {"Id": "B", "X": 1300, "Y": 0, "Z": 0, "Yaw": 180}],
-        "Sun": {"Elevation": 13.0, "Yaw": 62.0, "Note": "Unreal yaw of the direction towards the sun, seen from the yard. Neither fighter looks into it."},
+        "Sun": {"Elevation": 10.0, "Yaw": 62.0, "Note": "Unreal yaw of the direction towards the sun, seen from the yard. Neither fighter looks into it."},
         "Placements": p.items,
     }
 

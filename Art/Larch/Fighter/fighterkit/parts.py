@@ -176,6 +176,10 @@ def strap(path, out, height, thickness, mat, closed=True, bulge=0.0, across=None
     rows = [path + outward * o + across * (h * a + c) for o, a, c in ring]
     pts = np.stack(rows)
     m = grid(pts, closed_u=closed, closed_v=True, mat=mat)
+    length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    mean = float(np.mean(h))
+    m.data["edge"] = np.repeat([mean * (0.5 - abs(a)) if o > t * 0.7 else 0.0 for o, a, c in ring], len(path))
+    m.data["run"] = np.tile(length, len(ring))
     flipped = (m.face_normals() * np.tile(np.repeat(outward[:, None], 1, 1), (len(ring), 1, 1)).reshape(-1, 3)[m.f[:, 0]]).sum(1)
     k = len(path) if closed else len(path) - 1
     outer = np.arange(len(m.f)) // k == 2
@@ -206,7 +210,7 @@ def strap(path, out, height, thickness, mat, closed=True, bulge=0.0, across=None
                 caps[i], extra.uv[i] = caps[i][::-1].copy(), extra.uv[i][::-1].copy()
             else:
                 caps[i, :3], extra.uv[i, :3] = caps[i, :3][::-1].copy(), extra.uv[i, :3][::-1].copy()
-        m = Mesh(m.v, np.concatenate([m.f, caps]), np.concatenate([m.uv, extra.uv]), mat)
+        m = Mesh(m.v, np.concatenate([m.f, caps]), np.concatenate([m.uv, extra.uv]), mat, data=m.data)
     return m
 
 

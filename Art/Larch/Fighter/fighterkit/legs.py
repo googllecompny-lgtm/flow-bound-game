@@ -30,6 +30,7 @@ def trousers(fig, outfit, colour, top=WAIST_Z, bottom=0.255, log=print):
     m.v, _ = surface.push_out(m.v, 0.004)
     z = m.v[:, 2]
     c = m.centres()
+    m.data.update(px=m.v[:, 0].copy(), py=m.v[:, 1].copy())
     m.uv = flatten(m, np.where(c[:, 0] > 0, 0, 1) + np.where(c[:, 1] > -0.03, 2, 0), z, "trousers")
     _gap, normal, where, _ = surface.signed(m.v)
     target = m.v.copy()
@@ -64,6 +65,8 @@ def trousers(fig, outfit, colour, top=WAIST_Z, bottom=0.255, log=print):
     near = np.max([1 - shaped(np.abs(m.v[:, 2] - bind - 0.02), 0.012, 0.035) for bind in BINDS], axis=0)
     m.smooth(3, 0.5, mask=near)
     m.v, _ = surface.push_out(m.v, 0.0030)
+    m.mark_seam(0, m.data["py"] + 0.03, m.v[:, 2])
+    m.mark_seam(1, m.data["px"], m.v[:, 2] + m.v[:, 1], m.v[:, 2] > 0.89)
     m.w = fig.body_weights(m.v)
     m.mat[:] = part("trousers", "Cloth", "canvas", outfit=outfit, colour=colour)
     return m
@@ -126,6 +129,7 @@ def boot(fig, outfit, height=0.300, look="dark"):
     m.mat[:] = leather
     c = m.centres()
     m.uv = flatten(m, np.where((c - ankle) @ side > 0.004, 0, 1), m.v[:, 2] - 0.6 * ((m.v - ankle) @ forward), "boot")
+    m.mark_seam(0, (m.v - ankle) @ side - 0.004, m.v[:, 2] - (m.v - ankle) @ forward)
     upper = m
     # the outline of the sole
     count = 60

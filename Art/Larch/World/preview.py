@@ -47,6 +47,7 @@ def fresh():
     sc.render.threads = 2
     sc.render.use_persistent_data = False
     sc.view_settings.view_transform = "AgX"
+    sc.view_settings.look = "AgX - Medium High Contrast"
     return sc
 
 

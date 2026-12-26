@@ -442,11 +442,11 @@ def barrel(kind="A"):
         uv = np.stack([np.repeat((zs + zc)[:, None], 65, 1), np.broadcast_to(th * rm, (4, 65))], -1)
         geo.add(p.reshape(-1, 3), mk.grid_faces(4, 65), uv.reshape(-1, 2), IRON, 40)
     for k in range(4):                                       # the lid, a little askew
-        w = 2 * re * 0.90 / 4
-        y = -re * 0.90 + w * (k + 0.5)
-        half = math.sqrt(max(0.001, (re * 0.97) ** 2 - y * y))
+        w = 2 * re * 0.86 / 4
+        y = -re * 0.86 + w * (k + 0.5)
+        half = math.sqrt(max(0.001, (re * 0.90) ** 2 - y * y))
         beam(geo, np.array([-half, y, H - 0.030]), np.array([half, y, H - 0.026]), w - 0.006, 0.022, seed + 40 + k, step=0.05, bevel=0.004)
-    beam(geo, (-0.03, -re * 0.8, H - 0.008), (0.03, re * 0.8, H - 0.008), 0.05, 0.022, seed + 50, step=0.05, bevel=0.004)
+    beam(geo, (-0.03, -re * 0.70, H - 0.010), (0.03, re * 0.70, H - 0.010), 0.05, 0.022, seed + 50, step=0.05, bevel=0.004)
     n = 12
     ring = np.arange(n) / n * TAU
     geo.hull_points(np.concatenate([np.stack([q * np.cos(ring), q * np.sin(ring), ring * 0 + zz], -1) for q, zz in ((re, 0), (rm, H * 0.35), (rm, H * 0.65), (re, H))]))
@@ -706,7 +706,7 @@ def marker(side, tall=True):
     tube(geo, np.array([tip + [0, 0, -0.10], tip + [0, 0, 0.0], tip + [0, 0, 0.03], tip + [0, 0, 0.16], tip + [0.004, 0, 0.23]]), np.array([0.036, 0.036, 0.026, 0.013, 0.003]), 14, IRON, (0.2, 1), sharp=35)
     r = rng(seed)
     dye = "MI_ClothOrange" if side == "A" else "MI_ClothBlue"
-    wind = np.array([4.6, 7.4, 0.6])
+    wind = np.array([8.6, 14.5, 1.5])
 
     def band(z0, z1):
         th = np.linspace(0, TAU, 27)
@@ -803,6 +803,27 @@ def twig(geo, start, direction, length, rad, depth, r, mat="MI_Brush"):
                 e = norm(r.standard_normal(3)) * [1, 1, 0.8]
                 b = norm(norm(pts[k] - pts[k - 1]) * 0.75 + e * 0.95)
                 twig(geo, pts[k], b, length * r.uniform(0.42, 0.72), rad * 0.52, depth - 1, r, mat)
+
+
+def scrub(kind):
+    """A stretch of thin scrub and stones, 50 m across, for the flats beyond the yard."""
+    geo = mk.Geo()
+    seed = 1650 + "AB".index(kind) * 100
+    r = rng(seed)
+    for k in range(46):
+        a, d = r.random() * TAU, 25 * math.sqrt(r.random())
+        at = np.array([d * math.cos(a), d * math.sin(a), -0.05])
+        one = mk.Geo()
+        if k % 4 == 3:
+            s = r.uniform(0.2, 0.75) * r.random() ** 0.6
+            mk.boulder(one, (s * 1.4, s, s * 0.7), seed + k, 9, "MI_Rock", 0.45, 10)
+        else:
+            q = r.uniform(0.9, 2.2)
+            for i in range(5):
+                b = r.random() * TAU
+                twig(one, (0, 0, 0), (math.cos(b), math.sin(b), 0.55), 0.38 * q, 0.012 * q, 1, r)
+        geo.merge(one, None, at)
+    return geo
 
 
 def brush(kind):

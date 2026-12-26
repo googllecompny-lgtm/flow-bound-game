@@ -219,6 +219,14 @@ def far_height(x, y):
     return rise * (3.0 + dunes) + hills
 
 
+def ground_height(x, y):
+    """The height of the ground anywhere, near or far (metres), for setting things down."""
+    x, y = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(y, float))
+    d = np.hypot(x, y)
+    near = lake_height(x, y)
+    return np.where(d < 126, near, far_height(x, y) + near * (1 - st(140, 420, d)))
+
+
 def flats_far():
     geo = mk.Geo()
     radii = np.geomspace(118, 6200, 150)
@@ -332,7 +340,7 @@ def block():
         o = [i for i in range(3) if i != axis]
         d = np.hypot(pts[:, o[0]] - at[o[0]], pts[:, o[1]] - at[o[1]])
         q = pts[(d < 0.16) & (pts[:, axis] * sign > (0 if axis != 2 else 0.4))]
-        return np.quantile(q[:, axis] * sign, 0.80) * sign
+        return np.quantile(q[:, axis] * sign, 0.66) * sign
     for k, y in enumerate((-0.36, 0.30)):
         c = np.array([where + 0.09, y, 0.0])
         c[2] = surface(2, 1, c) + 0.004
@@ -425,7 +433,7 @@ def dust_drift(kind):
     wob = fbm(p + 5, 1.6, seed, 3).reshape(X.shape)
     d = np.sqrt((X * (1 + 0.2 * wob)) ** 2 + (Y * (1 + 0.35 * wob)) ** 2)
     if kind == "P":
-        z = st(1.0, 0.1, d + 0.22 * wob) * (0.75 + 0.25 * np.sin(Y * wide * 24 + wob * 5 + X * 3) * st(0.0, 0.5, 1 - d)) * high
+        z = st(1.0, 0.1, d + 0.22 * wob) * (1 + 0.05 * np.sin(Y * wide * 24 + wob * 5 + X * 3)) * high
         z = z - 0.004
     else:
         crest = st(1.0, 0.0, np.abs(X * (1 + 0.15 * wob)) ** 1.6) * np.where(Y < 0.55, st(-1.0, 0.55, Y + 0.18 * wob), 1.0)

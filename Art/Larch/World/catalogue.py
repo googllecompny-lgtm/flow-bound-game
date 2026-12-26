@@ -31,7 +31,7 @@ def materials():
     m = tx.METRES
     macro = {"Macro": "T_ClayMacro_M"}
     return [
-        surface("MI_Clay", "T_Clay", 1 / m["Clay"], "Ground", extra={**macro, "Height": "T_Clay_H"}, scalars={"MacroTiling": round(1 / m["ClayMacro"], 6), "MacroStrength": 1.0, "HeightCm": 3.6}),
+        surface("MI_Clay", "T_Clay", 1 / m["Clay"], "Ground", normal=1.25, extra={**macro, "Height": "T_Clay_H"}, scalars={"MacroTiling": round(1 / m["ClayMacro"], 6), "MacroStrength": 1.0, "HeightCm": 3.6}),
         surface("MI_ClayFar", "T_ClayFar", 1 / m["ClayFar"], "Ground", extra=macro, scalars={"MacroTiling": 0.0031, "MacroStrength": 1.2}),
         surface("MI_Dust", "T_Dust", 1 / m["Dust"]),
         surface("MI_DustFar", "T_Dust", 1 / 11.0, "Ground", extra=macro, scalars={"MacroTiling": 0.0071, "MacroStrength": 1.0}),
@@ -39,7 +39,7 @@ def materials():
         surface("MI_Wood", "T_Wood", 1 / m["Wood"]),
         surface("MI_Canvas", "T_Canvas", 1 / m["Canvas"], "Cloth"),
         surface("MI_CanvasPatch", "T_Canvas", 1 / m["Canvas"], "Cloth", colour=[0.70, 0.62, 0.54, 1.0]),
-        surface("MI_ClothOrange", "T_Canvas", 1 / m["Canvas"], "Cloth", colour=tint("#C4562B", CANVAS_MEAN)),
+        surface("MI_ClothOrange", "T_Canvas", 1 / m["Canvas"], "Cloth", colour=tint("#CC6428", CANVAS_MEAN)),
         surface("MI_ClothBlue", "T_Canvas", 1 / m["Canvas"], "Cloth", colour=tint("#2B4A80", CANVAS_MEAN)),
         surface("MI_Rope", "T_Rope", 1.0),
         surface("MI_Iron", "T_Iron", 1 / m["Iron"]),
@@ -85,6 +85,7 @@ def meshes():
     each("SM_Stones", "ABC", yp.stones)
     each("SM_Boulder", "ABC", yp.big_boulder)
     each("SM_Brush", "ABC", yp.brush)
+    each("SM_Scrub", "AB", yp.scrub)
     out["SM_Far_Flats"] = yg.flats_far
     for name, spec in yf.ROCKS.items():
         out[name] = (lambda spec=spec: yf.butte(**spec))

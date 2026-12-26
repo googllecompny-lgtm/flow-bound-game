@@ -132,6 +132,7 @@ def build(fig, under, log=print):
 
     panels, grain = fig.panels(m, m.data["sleeve"])
     m.uv = flatten(m, panels, grain, "coat")
+    m.data.update(px=m.v[:, 0].copy(), py=m.v[:, 1].copy())
     # What holds the coat: the neck, the cuffs under the guards, and the belt that pulls it in.
     z = m.v[:, 2]
     neck = np.array([0.0, -0.030])
@@ -154,4 +155,10 @@ def build(fig, under, log=print):
     m = drape("coat", m, [(under.v, under.f)], pin, target, frames=44, settle=16, grow=0.055, mass=0.5, tension=25, compression=25, shear=10,
               bending=0.7, thickness=0.007, distance=0.003, quality=4, self_distance=0.004, log=log)
     m.data["side"] = front_side(m)
+    d = m.data
+    trunk = d["sleeve"] < 0.55
+    m.mark_seam(0, d["py"] + 0.028, m.v[:, 2] + np.abs(m.v[:, 0]) * trunk * 0.0, trunk & (np.abs(d["px"]) > 0.09))
+    m.mark_seam(1, d["px"], m.v[:, 2], trunk & (d["py"] > 0.0))
+    around = np.arctan2(m.v[:, 1] + 0.025, m.v[:, 2] - 1.44)
+    m.mark_seam(2, d["sleeve"] - 0.45, around * 0.09)
     return m

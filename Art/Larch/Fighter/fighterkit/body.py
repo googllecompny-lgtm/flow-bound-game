@@ -37,8 +37,9 @@ DETAILS = [
     ("nose/nose-scale-horiz-decr", 0.15),
     ("nose/nose-hump-incr", 0.12),
     ("chin/chin-bones-incr", 0.20),
-    ("eyebrows/eyebrows-trans-down", 0.25),
-    ("eyes/{s}-eye-height2-decr", 0.25),
+    ("eyebrows/eyebrows-trans-down", 0.10),
+    ("eyes/{s}-eye-height2-incr", 0.35),
+    ("eyes/{s}-eye-scale-incr", 0.06),
 ]
 
 

@@ -56,12 +56,12 @@ def figure(at, yaw=0.0, name="Figure", stride=0.16):
         mk.tube(g, p, r, n, "F", sharp=180)
     for s in (-1, 1):
         x = s * stride
-        limb([(0.0, s * 0.095, 0.93), (x * 0.55 + 0.05, s * 0.12, 0.50), (x - 0.02, s * 0.13, 0.09)], [0.085, 0.072, 0.052, 0.044, 0.042])
+        limb([(0.0, s * 0.085, 1.02), (0.0, s * 0.095, 0.93), (x * 0.55 + 0.05, s * 0.12, 0.50), (x - 0.02, s * 0.13, 0.09)], [0.10, 0.098, 0.078, 0.055, 0.050, 0.046])
         limb([(x - 0.08, s * 0.135, 0.045), (x + 0.02, s * 0.14, 0.05), (x + 0.17, s * 0.15, 0.032)], [0.04, 0.047, 0.035])
-        limb([(0.0, s * 0.185, 1.45), (-0.05 + 0.03 * s, s * 0.285, 1.17), (0.11 + 0.05 * s, s * 0.27, 0.96)], [0.055, 0.045, 0.036, 0.030])
+        limb([(0.0, s * 0.10, 1.47), (0.0, s * 0.19, 1.44), (-0.05 + 0.03 * s, s * 0.285, 1.17), (0.11 + 0.05 * s, s * 0.27, 0.96)], [0.06, 0.062, 0.050, 0.042, 0.034, 0.030])
         limb([(0.11 + 0.05 * s, s * 0.27, 0.97), (0.16 + 0.05 * s, s * 0.265, 0.90)], [0.034, 0.045, 0.030])
-    limb([(0.0, 0, 0.88), (0.0, 0, 1.05), (0.01, 0, 1.30), (0.0, 0, 1.50)], [0.13, 0.125, 0.150, 0.165, 0.105], 20)
-    limb([(0.0, 0, 1.48), (0.015, 0, 1.60)], [0.06, 0.055])
+    limb([(0.0, 0, 0.84), (0.0, 0, 1.05), (0.01, 0, 1.30), (0.0, 0, 1.54)], [0.135, 0.135, 0.140, 0.160, 0.165, 0.12, 0.07], 20)
+    limb([(0.0, 0, 1.44), (0.015, 0, 1.66)], [0.065, 0.055])
     limb([(0.02, 0, 1.575), (0.03, 0, 1.70), (0.025, 0, 1.82)], [0.055, 0.085, 0.092, 0.075], 18)
     mesh, _ = mk.to_mesh(g, name)
     m = bpy.data.materials.new(name)
@@ -93,7 +93,7 @@ def yard(out, exposure_sky=0.1, haze=1300.0, groups=("Play", "Near", "Far"), ele
         y = json.load(f)
     el = elevation or y["Sun"]["Elevation"]
     az = -y["Sun"]["Yaw"]
-    pv.sky(sc, el, az, exposure_sky, dust=1.6)
+    pv.sky(sc, el, az, exposure_sky, dust=2.6)
     warm, cool = sky_colours(sc, az, out)
     kit = pv.Kit(out, haze=haze, haze_colour=(warm, cool, sun_vector(el, az)))
     for p in y["Placements"]:
@@ -104,10 +104,10 @@ def yard(out, exposure_sky=0.1, haze=1300.0, groups=("Play", "Near", "Far"), ele
 
 def hero(out, samples=0, size=(1920, 1080), name="world_hero.jpg", kb=KB):
     sc, kit, y = yard(out)
-    at = (-3.2, 1.3, 0.0)
-    figure(at, -18)
-    held(kit, at, -18, ["SM_Piece_Burr"] * 3, "orange", spin=25)
-    pv.camera(sc, (-11.6, 6.1, 0.62), (4.0, -1.9, 1.62), 30, focus=9.4, stop=8)
+    at = (-2.6, 6.9, 0.0)
+    figure(at, 200)
+    held(kit, at, 200, ["SM_Piece_Burr"] * 3, "orange", spin=15)
+    pv.camera(sc, (3.5, 14.35, 0.58), (-13.0, 1.6, 1.75), 30, focus=9.6, stop=8)
     pv.shoot(sc, os.path.join(pv.SHOTS, name), size, samples or 72, kb, exposure=0.0)
 
 

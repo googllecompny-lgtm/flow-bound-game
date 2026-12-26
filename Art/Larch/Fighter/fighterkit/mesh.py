@@ -134,7 +134,56 @@ class Mesh:
             self.v += (total / degree[:, None] - self.v) * strength[:, None]
         return self
 
-    def relax_border(self, rounds=6, loops=None, pick=None, corner=0.35):
+    def mark_edges(self, spacing=0.003, far=0.05):
+        """data['edge']: distance to the nearest open edge, data['run']: how far along that edge. For stitches and wear."""
+        from mathutils.kdtree import KDTree
+        points, runs = [], []
+        for loop in self.boundary_loops():
+            p = np.concatenate([self.v[loop], self.v[loop[:1]]])
+            step = np.linalg.norm(np.diff(p, axis=0), axis=1)
+            total = np.concatenate([[0], np.cumsum(step)])
+            at = np.arange(0, total[-1], spacing)
+            points.append(np.stack([np.interp(at, total, p[:, k]) for k in range(3)], 1))
+            runs.append(at)
+        edge, run = np.full(len(self.v), far), np.zeros(len(self.v))
+        if points:
+            points, runs = np.concatenate(points), np.concatenate(runs)
+            tree = KDTree(len(points))
+            for i, p in enumerate(points.tolist()):
+                tree.insert(p, i)
+            tree.balance()
+            for i, p in enumerate(self.v.tolist()):
+                _co, index, distance = tree.find(p)
+                edge[i], run[i] = min(distance, far), runs[index]
+        self.data["edge"], self.data["run"] = edge, run
+        return self
+
+    def mark_seam(self, number, value, path, where=None, far=0.05):
+        """data['seam<number>']: signed distance to the line where `value` changes sign (a sewn join), and data['path..']:
+        how far along it. `where`: vertices near which the join exists."""
+        from mathutils.kdtree import KDTree
+        value = np.asarray(value, dtype=float)
+        edges, _ = self.edges()
+        a, b = edges[:, 0], edges[:, 1]
+        cross = (value[a] < 0) != (value[b] < 0)
+        if where is not None:
+            cross &= where[a] & where[b]
+        a, b = a[cross], b[cross]
+        t = np.abs(value[a]) / np.maximum(np.abs(value[a]) + np.abs(value[b]), 1e-12)
+        points = self.v[a] + (self.v[b] - self.v[a]) * t[:, None]
+        distance = np.full(len(self.v), far)
+        if len(points):
+            tree = KDTree(len(points))
+            for i, p in enumerate(points.tolist()):
+                tree.insert(p, i)
+            tree.balance()
+            for i, p in enumerate(self.v.tolist()):
+                distance[i] = min(tree.find(p)[2], far)
+        self.data["seam%d" % number] = np.where(value < 0, -distance, distance)
+        self.data["path%d" % number] = np.asarray(path, dtype=float)
+        return self
+
+    def mark_edges(self, rounds=6, loops=None, pick=None, corner=0.35):
         """Evens out jagged open edges: border vertices slide towards the middle of their neighbours along the edge.
         Vertices at sharp corners of the edge (cosine below `corner`, over a longer stretch) can be kept with pick."""
         for loop in self.boundary_loops() if loops is None else loops:
@@ -290,7 +339,7 @@ class Mesh:
                 if weights is not None:
                     weights.append(self.w[loop])
                 for k in data:
-                    data[k].append(self.data[k][loop])
+                    data[k].append(self.data[k][loop] if k != "edge" else np.full(count, max(0.0, reach - thickness)))
                 faces.append(np.stack([np.roll(previous, -1), previous, current, np.roll(current, -1)], axis=1))
                 mats.append(mat)
                 if uvs is not None:
@@ -312,11 +361,15 @@ def as_faces(faces):
     return out
 
 
+FILL = {"edge": 9.0, "run": 0.0, "seam0": 9.0, "seam1": 9.0, "seam2": 9.0, "path0": 0.0, "path1": 0.0, "path2": 0.0}         # what a part without this data gets
+
+
 def join(meshes):
     meshes = [m for m in meshes if m is not None and len(m.f)]
     verts, faces, uvs, mats, weights = [], [], [], [], []
     base = 0
     names = set.intersection(*[set(m.data) for m in meshes]) if meshes else set()
+    names |= {k for m in meshes for k in m.data if k in FILL}
     data = {k: [] for k in names}
     for m in meshes:
         verts.append(m.v)
@@ -326,7 +379,7 @@ def join(meshes):
         if m.w is not None:
             weights.append(m.w)
         for k in names:
-            data[k].append(m.data[k])
+            data[k].append(m.data[k] if k in m.data else np.full(len(m.v), FILL[k]))
         base += len(m.v)
     return Mesh(np.concatenate(verts), np.concatenate(faces), np.concatenate(uvs), np.concatenate(mats),
                 np.concatenate(weights) if len(weights) == len(meshes) else None,
