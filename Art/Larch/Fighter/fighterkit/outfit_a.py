@@ -186,7 +186,18 @@ def on_cloth(coat_mesh, surface, centre, width, height, columns, rows, lift, mat
     p = c[0] + across * (uu * width)[..., None] + down * (vv * height)[..., None]
     flat = p.reshape(-1, 3)
     hits, ok, _ = surface.ray(flat + normal * 0.10, np.repeat(-normal[None], len(flat), 0), 0.25)
-    flat = np.where(ok[:, None], hits, flat)
+    # a stiff patch bridges the folds under it
+    height_ = np.where(ok, ((hits - flat) * normal).sum(1), 0.0).reshape(rows, columns)
+    height_ = np.clip(height_, np.median(height_) - 0.02, np.median(height_) + 0.03)
+    top_ = height_.copy()
+    for _ in range(24):
+        q = np.pad(top_, 1, mode="edge")
+        blur = (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / 4
+        top_ = np.maximum(height_, blur)
+    for _ in range(3):
+        q = np.pad(top_, 1, mode="edge")
+        top_ = (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / 8 + top_ / 2
+    flat = flat + normal * top_.reshape(-1, 1)
     bulge = lift * (1 + 0.0 * uu) + sag * (np.cos(uu * np.pi) * np.cos(vv * np.pi * 0.9)) ** 0.7
     pts = flat.reshape(rows, columns, 3) + normal * bulge[..., None]
     m = grid(pts, mat=mat)
@@ -228,7 +239,7 @@ def sash(fig, surfaces):
     for n, (freq, drift, amount, phase) in enumerate(((3.1, 1.7, 0.0042, 0.3), (5.3, -1.1, 0.0030, 2.0), (8.7, 2.3, 0.0016, 4.0))):
         wave = np.sin(freq * k * 1.9 + drift * np.sin(a + phase) + 0.9 * np.sin(2 * a + 1.3 * phase) + phase)
         folds = folds + amount * (1 - np.abs(wave)) ** 0.8
-    pinch = np.exp(-((((a - 0.62 + np.pi) % (2 * np.pi)) - np.pi) / 0.35) ** 2)
+    pinch = np.exp(-((((a - 1.02 + np.pi) % (2 * np.pi)) - np.pi) / 0.35) ** 2)
     zed = heights[:, None] * (1 - 0.30 * pinch) + 0.010 * np.sin(a + 0.6) + 0.004 * np.sin(3 * a)
     body = grid(on_girdle(frame, np.broadcast_to(a, folds.shape), zed, r + folds + 0.003), closed_u=True, mat=cloth)
     if (body.face_normals() * (body.centres() - centre)).sum(1).mean() < 0:
@@ -237,7 +248,7 @@ def sash(fig, surfaces):
     body.w = no_thighs(fig, fig.body_weights(body.v))
     SASH_BAND[0] = len(body.f)
     # the knot, over the left hip towards the front
-    knot_angle = 0.62
+    knot_angle = 1.02
     j = int(round(knot_angle / (2 * np.pi) * count)) % count
     spot = on_girdle(frame, angles[j], 0.0, r[7, j] + 0.020)
     outward = spot - centre
@@ -282,11 +293,19 @@ def sash(fig, surfaces):
         ripple = 0.010 * np.sin(u * 2 * np.pi * 1.35 + seed + 1.2 * t) * shaped(t, 0.0, 0.25) + 0.012 * (1 - shaped(t, 0, 0.3)) * np.cos(u * np.pi * 3)
         pts = path[:, None] + across * (u * spread)[..., None] + o * (ripple + 0.006 * np.sin(5 * t + seed))[..., None]
         pts[-1, :, 2] += 0.012 * np.sin(u[0] * 5 + seed)
+        flat = pts.reshape(-1, 3)
+        hits, ok, _ = surfaces[0].ray(flat + o * 0.16, np.repeat(-o[None], len(flat), 0), 0.30)
+        need = np.where(ok, ((hits - flat) * o).sum(1) + 0.010, -1).reshape(pts.shape[:2]).max(axis=1)
+        need = np.clip(need, 0, 0.09)
+        for _ in range(6):
+            need[1:-1] = np.maximum(need[1:-1], (need[:-2] + need[2:]) / 2)
+        for _ in range(3):
+            need[1:-1] = (need[:-2] + 2 * need[1:-1] + need[2:]) / 4
+        pts = pts + o * need[:, None, None]
         m = grid(pts[::-1], mat=cloth)
         if (m.face_normals() @ o).mean() < 0:
             m.f, m.uv = m.f[:, ::-1], m.uv[:, ::-1]
         m = m.subdivide(1)
-        m.v, _ = surfaces[0].push_out(m.v, 0.008)
         m = m.rim(0.0032, 0.010)
         m.w = chain_weights(fig, m.v, {chain: bones}, line[0, 2] + 0.0, 0.03, hold=np.repeat(knot_w[None], len(m.v), 0))
         tails.append(m)
@@ -619,6 +638,35 @@ def scarf(fig, below):
     out[:, rig.index["neck_01"]] = t * (1 - up)
     out[:, rig.index["head"]] = t * up
     m.w = out
+    # two loose turns round the neck, over the collar opening
+    rolls = []
+    for number, (level, dip, size, grow_, turn0) in enumerate(((1.512, 0.040, 0.029, 0.013, 0.4), (1.545, 0.020, 0.025, 0.008, 2.6))):
+        n = 80
+        b = np.arange(n) / n * 2 * np.pi
+        c = np.array([0.0, -0.036, 0.0]) + UP * (level - dip * np.cos(b) + 0.006 * np.sin(2 * b + turn0))[:, None]
+        d = np.stack([np.sin(b), -np.cos(b), 0 * b], 1)
+        hits, ok, _ = Surface(m).ray(c + d * 0.25, -d, 0.25)
+        r = np.where(ok, ((hits - c) * d).sum(1), 0.08)
+        r = blur_ring(np.clip(hull_radii(b, np.clip(r, 0.06, 0.135)), 0.07, 0.125), 5)
+        path_ = c + d * (r + grow_ * 0.5)[:, None]
+        sides = 26
+        w_ = np.arange(sides) / sides * 2 * np.pi
+        lobes = 0.80 + 0.20 * np.abs(np.sin(w_ * 2.5 + 0.4 + number)) + 0.10 * np.sin(w_ * 3 + number)
+        ring_pts = []
+        for i in range(n):
+            twist = 2 * b[i] + turn0
+            lob = np.interp((w_ + twist) % (2 * np.pi), np.append(w_, 2 * np.pi), np.append(lobes, lobes[0]))
+            bulk = size * (1 + 0.16 * np.sin(b[i] * 3 + turn0) + 0.10 * np.sin(b[i] * 7 + number))
+            ring_pts.append(path_[i] + (d[i] * (np.cos(w_) * lob * 0.80)[:, None] + UP * (np.sin(w_) * lob * 1.10)[:, None]) * bulk)
+        roll = grid(np.stack(ring_pts), closed_u=True, closed_v=True, mat=cloth)
+        mid_ = np.repeat(path_, sides, 0)
+        if (roll.normals() * (roll.v - mid_)).sum(1).mean() < 0:
+            roll.f, roll.uv = roll.f[:, ::-1], roll.uv[:, ::-1]
+        t = shaped(roll.v[:, 2], 1.50, 1.60)
+        roll.w = np.zeros((len(roll.v), len(rig.names)))
+        roll.w[:, rig.index["spine_03"]] = 1 - 0.7 * t
+        roll.w[:, rig.index["neck_01"]] = 0.7 * t
+        rolls.append(roll)
     # the loose end down the back
     bones = ["scarf_01", "scarf_02", "scarf_03"]
     line = np.array([rig.head(b) for b in bones] + [rig.tails[rig.index[bones[-1]]]])
@@ -638,7 +686,7 @@ def scarf(fig, below):
     tail = tail.rim(0.003, 0.010)
     tail.w = chain_weights(fig, tail.v, {"scarf": bones}, line[0, 2], 0.03,
                            hold=np.repeat(single(rig, spine_03=0.8, neck_01=0.2)[None], len(tail.v), 0))
-    return join([m, tail])
+    return join([m] + rolls + [tail])
 
 
 def arm_tie(fig, coat_mesh):

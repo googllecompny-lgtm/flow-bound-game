@@ -195,7 +195,7 @@ def materials(out, samples=0):
         yy = -(i // cols) * 2.05
         g = mk.Geo()
         k = 8.0 if n == "MI_ClayFar" else 1.0
-        rope_like = 14.0 if n == "MI_Rope" else 1.0
+        rope_like = 6.0 if n == "MI_Rope" else 1.0
         if n == "MI_CoalDead":
             k = 0.35
         v, f, s, fl = mk.solid_box((1.5, 1.7, 0.06), 0.012, 0.1)
@@ -212,19 +212,19 @@ def materials(out, samples=0):
         o = bpy.data.objects.new("Sample" + n, mesh)
         sc.collection.objects.link(o)
         label(n[3:], (x, yy - 0.76, 0.034), 0.13)
-    pv.camera(sc, (0.0, -10.6, 6.6), (0.0, -1.95, 0.05), 45)
-    pv.shoot(sc, os.path.join(pv.SHOTS, "world_materials.jpg"), (1920, 1280), samples or 64, KB, exposure=0.0)
+    pv.camera(sc, (0.0, -11.6, 6.9), (0.0, -2.0, 0.0), 40)
+    pv.shoot(sc, os.path.join(pv.SHOTS, "world_materials.jpg"), (1920, 1280), samples or 64, KB, exposure=-0.55)
 
 
 def props(out, samples=0):
     sc = pv.fresh()
     kit = pv.Kit(out, haze=0)
-    pv.sky(sc, 22, 232, 0.1, dust=1.4)
+    pv.sky(sc, 16, 222, 0.1, dust=1.4)
     ground(kit, 120)
     rows = [
         (4.6, ["SM_Shelter", "SM_Hoist", "SM_WindbreakA", "SM_WindbreakB", "SM_WindbreakC", "SM_MarkerA", "SM_MarkerB"]),
-        (0.4, ["SM_Sledge", "SM_StoneStack", "SM_Yard_Block", "SM_Hurdle", "SM_CrateA", "SM_CrateB", "SM_Barrel", "SM_StakeA", "SM_StakeB"]),
-        (-2.2, ["SM_Yard_KerbA", "SM_Yard_KerbC", "SM_Yard_KerbD", "SM_BasketA", "SM_BasketB", "SM_RopeCoilA", "SM_BoulderB", "SM_StonesB", "SM_BrushA", "SM_BrushC", "SM_Yard_StripA"]),
+        (0.4, ["SM_Sledge", "SM_StoneStack", "SM_Yard_Block", "SM_CrateA", "SM_CrateB", "SM_Barrel", "SM_StakeA", "SM_StakeB"]),
+        (-2.2, ["SM_Yard_KerbA", "SM_Yard_KerbC", "SM_Yard_KerbD", "SM_BasketA", "SM_BasketB", "SM_RopeCoilA", "SM_BoulderB", "SM_StonesB", "SM_BrushA", "SM_BrushC", "SM_Hurdle", "SM_Yard_StripA"]),
     ]
     for yy, names in rows:
         wide = [kit.sm[n]["size_cm"][0] / 100 for n in names]
@@ -232,7 +232,7 @@ def props(out, samples=0):
         total = sum(wide) + gap * (len(names) - 1) + (1.1 if yy == 0.4 else 0)
         x = -total / 2
         for i, (n, w) in enumerate(zip(names, wide)):
-            if yy == 0.4 and i == 4:
+            if yy == 0.4 and i == 3:
                 figure((x + 0.35, yy - 0.2, 0), -100)
                 x += 1.1
             me = kit.mesh(n)
@@ -244,8 +244,9 @@ def props(out, samples=0):
                 m[:3, :3] = mk.rot([0, 0, 1], 8)
             kit.put(n, m)
             x += w + gap
-    pv.camera(sc, (0, -17.5, 6.2), (0, 0.9, 0.75), 38)
-    pv.shoot(sc, os.path.join(pv.SHOTS, "world_props.jpg"), (1920, 900), samples or 72, KB)
+    pv.warm(sc, 7000)
+    pv.camera(sc, (0, -16.2, 5.2), (0, 0.9, 1.15), 26.5)
+    pv.shoot(sc, os.path.join(pv.SHOTS, "world_props.jpg"), (1920, 900), samples or 72, KB, exposure=-0.35)
 
 
 SHOTS = {"hero": hero, "play": play, "pieces": pieces, "materials": materials, "props": props, "hero4k": hero4k}

@@ -314,8 +314,9 @@ def crate(kind):
             rope(geo, [c + [0, -0.11, 0.02], c + [sx * 0.03, -0.10, 0.0], c + [sx * 0.05, -0.05, -0.055], c + [sx * 0.05, 0.05, -0.058], c + [sx * 0.03, 0.10, 0.0], c + [0, 0.11, 0.02]], 0.010, sides=12)
         geo.hull_box((-L / 2, -W / 2, 0), (L / 2, W / 2, H + 0.03))
     else:
-        for i, (x, y, s) in enumerate(((-0.17, 0.05, 0.36), (0.17, -0.05, 0.37), (0.02, 0.10, 0.30), (-0.05, -0.10, 0.31), (0.20, 0.10, 0.25), (-0.22, -0.10, 0.24))):
-            settle(geo, lump(s, 760 + i), (x, y, 0.035), 0.012)
+        for i, (x, y, z, s) in enumerate(((-0.19, 0.08, 0.035, 0.34), (0.18, -0.09, 0.035, 0.35), (0.16, 0.13, 0.035, 0.28), (-0.16, -0.14, 0.04, 0.27),
+                                          (-0.02, 0.02, 0.17, 0.34), (0.21, 0.02, 0.215, 0.26), (-0.22, -0.03, 0.225, 0.25))):
+            drop(geo, lump(s, 760 + i), (x, y, z), 0)
         geo.hull_box((-L / 2, -W / 2, 0), (L / 2, W / 2, H + 0.05))
     return geo
 
@@ -360,8 +361,8 @@ def basket(kind):
         p = np.stack([s * (r1 + 0.012) * np.cos(a), (r1 + 0.012) * np.sin(a), H - 0.03 + 0.11 * np.cos(a / 0.42 * math.pi / 2)], -1)
         rope(geo, p, 0.010, sides=12)
     if kind == "A":
-        for i, (x, y, h) in enumerate(((0.09, 0.05, 0.16), (-0.10, 0.06, 0.17), (0.01, -0.12, 0.15), (0.02, 0.02, 0.30))):
-            settle(geo, husk(0.27, 830 + i), (x, y, 0.05), 0.02)
+        for i, (x, y, h) in enumerate(((0.09, 0.05, 0.13), (-0.10, 0.06, 0.14), (0.01, -0.12, 0.13), (0.03, 0.02, 0.255))):
+            drop(geo, husk(0.27, 830 + i), (x, y, h), 0)
     else:
         drop(geo, husk(0.27, 836), (0.05, 0.02, 0.03), 0)
     n = 10
@@ -678,7 +679,7 @@ def strip(geo, top, wide, long_, seed, mats, wind, cells=0.035, segments=None, s
     pins = {}
     for j in range(cols):
         pins[(0, j)] = np.asarray(top) + down * wide * 0.55 * float(x[0, j])
-    p = mk.hang_cloth(rows, cols, p, pins, wind=wind, seed=seed, steps=210, stiff=1.4)
+    p = mk.hang_cloth(rows, cols, p, pins, wind=wind, seed=seed, steps=210, stiff=1.4, drag=0.6)
     p = mk.refine(p, 2)
     r = rng(seed, 78)
     # Frayed lower end.

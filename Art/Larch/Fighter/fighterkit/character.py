@@ -49,7 +49,7 @@ class Character:
         for slot in ("Cloth", "Gear", "Side"):
             self.slots[slot] = whole.keep_faces(slot_of == slot)
         skin, faces = layout
-        keep = face.visible_skin(fig, list(clothes.values()), zones(which))
+        keep = face.visible_skin(fig, list(clothes.values()), zones(which), 5 if which == "A" else 10)
         chosen = np.where(fig.skin.f >= 0, keep[np.maximum(fig.skin.f, 0)], True).all(axis=1)[faces]
         self.skin_faces = chosen
         self.slots["Skin"] = skin.keep_faces(chosen)
@@ -63,7 +63,9 @@ class Character:
         soft = np.concatenate([np.zeros(len(h.v)) if "soft" not in h.data else h.data["soft"] for h in hairs])
         self.slots["Hair"] = join(hairs)
         self.slots["Hair"].data["soft"] = soft
-        log("  %s: shapes %.0f s" % (which, time.time() - started))
+        self.parts = [dict(p) for p in PARTS]
+        self.pack(log)
+        log("  %s: shapes in %.0f s" % (which, time.time() - started))
 
     def drop_hidden(self, m):
         """Removes faces that nothing can ever see: deep under other layers, away from every opening."""
@@ -108,24 +110,27 @@ class Character:
             m.data["fold"] = shade.convexity(m, 14)
         self.slots["Hair"].data["ao"] = np.ones(len(self.slots["Hair"].v))
 
+    def pack(self, log=print):
+        """Lays out the three atlases of the outfit."""
+        self.factors = {i: IMPORTANCE.get(p["name"], 1.0) for i, p in enumerate(PARTS)}
+        self.scale = {}
+        for slot in ("Cloth", "Gear", "Side"):
+            self.scale[slot], fill = unwrap.pack(self.slots[slot], self.factors)
+            log("  %s %s: %.0f %% of the texture used, %.0f pixels per metre at 4096" % (self.which, slot, fill * 100,
+                                                                                     self.scale[slot] * 4096))
+
     def paint(self, sizes, log=print):
-        """Packs and paints the three atlases of the outfit. Returns {texture name: size}."""
+        """Paints the three atlases. Returns {texture name: size}."""
         made = {}
         for slot in ("Cloth", "Gear", "Side"):
             started = time.time()
-            m = self.slots[slot]
-            m.mark = None
-            factors = {i: IMPORTANCE.get(p["name"], 1.0) for i, p in enumerate(PARTS)}
-            scale, fill = unwrap.pack(m, factors)
-            size = sizes[slot]
-            painter = paint.Painter(m, size, scale, factors)
-            painter.paint()
+            painter = paint.Painter(self.slots[slot], sizes[slot], self.scale[slot], self.factors)
+            painter.paint(self.parts)
             base = "T_Fighter%s_%s" % (self.which, slot)
             for suffix, picture in zip(("_D", "_N", "_ORM"), painter.pictures()):
                 paint.save(picture, os.path.join(paths.EXPORT, "Textures", base + suffix + ".png"))
-                made[base + suffix] = size
-            log("  %s %s: %d px, %.0f %% filled, %.0f px per metre, %.0f s" % (self.which, slot, size, fill * 100, scale * size,
-                                                                              time.time() - started))
+                made[base + suffix] = sizes[slot]
+            log("  %s: %d px, %.0f s" % (base, sizes[slot], time.time() - started))
         return made
 
     def mesh(self):

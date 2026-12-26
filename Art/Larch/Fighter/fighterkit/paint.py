@@ -109,7 +109,7 @@ class Painter:
         key = ("cells", cell, seed)
         if key not in self._fields:
             tile = 1024
-            first, border, value = cells(tile, cell, seed)
+            first, border, value = cells(tile, max(3.2, cell * self.size / 4096), seed)
             r, c = self.row.astype(int) % tile, self.col.astype(int) % tile
             self._fields[key] = (first[r, c], border[r, c], value[r, c])
         return self._fields[key]

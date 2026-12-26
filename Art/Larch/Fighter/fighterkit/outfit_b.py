@@ -238,7 +238,7 @@ def shoulder_guard(fig, under):
         if (m.face_normals() * (m.centres() - c0)).sum(1).mean() < 0:
             m.f, m.uv = m.f[:, ::-1], m.uv[:, ::-1]
         border = np.concatenate([pts[0], pts[1:, -1], pts[-1, ::-1][1:], pts[1:-1, 0][::-1]])
-        plate = m.subdivide(1).rim(0.0085, 0.0)
+        plate = m.rim(0.0085, 0.0)
         roll = tube(spline(border, 90, closed=True), 0.0056, 7, closed=True, up=UP, mat=edge)
         for item in (plate, roll):
             k = shaped(((item.v - centre) @ axis - h0) / (h1 - h0), 0.1, 0.9)[:, None]
@@ -347,7 +347,7 @@ def waistcloth(fig, surfaces):
     m = grid(on_girdle(frame, np.broadcast_to(a, folds.shape), zed, r + folds + 0.002), closed_u=True, mat=cloth)
     if (m.face_normals() * (m.centres() - centre)).sum(1).mean() < 0:
         m.f, m.uv = m.f[:, ::-1], m.uv[:, ::-1]
-    m = m.subdivide(1).rim(0.0035, 0.012)
+    m = m.rim(0.0035, 0.012)
     m.w = no_thighs(fig, fig.body_weights(m.v))
     return m
 
@@ -428,7 +428,7 @@ def knee_guard(fig, over):
     if (m.face_normals() * (m.centres() - c0)).sum(1).mean() < 0:
         m.f, m.uv = m.f[:, ::-1], m.uv[:, ::-1]
     border = np.concatenate([pts[0], pts[1:, -1], pts[-1, ::-1][1:], pts[1:-1, 0][::-1]])
-    out = [m.subdivide(1).rim(0.0075, 0.0), tube(spline(border, 64, closed=True), 0.0050, 7, closed=True, up=UP, mat=plate_part)]
+    out = [m.rim(0.0075, 0.0), tube(spline(border, 64, closed=True), 0.0050, 7, closed=True, up=UP, mat=plate_part)]
     cap = m.keep_faces((np.arange(len(m.f)) // (cols - 1) > 3) & (np.arange(len(m.f)) // (cols - 1) < 11) &
                        (np.abs(np.arange(len(m.f)) % (cols - 1) - (cols - 2) / 2) < 7))
     cap = cap.copy()
@@ -436,7 +436,7 @@ def knee_guard(fig, over):
     cap.smooth(3, 0.5)
     cap.offset(0.0070)
     cap.mat[:] = plate_part
-    out.append(cap.subdivide(1).rim(0.0040, 0.0))
+    out.append(cap.rim(0.0040, 0.0))
     for h in (-0.052, 0.058):
         i = int(np.argmin(np.abs(hs - h)))
         back = np.concatenate([np.linspace(spread * 0.80, np.pi, 11), np.linspace(-np.pi, -spread * 0.80, 11)[1:]])

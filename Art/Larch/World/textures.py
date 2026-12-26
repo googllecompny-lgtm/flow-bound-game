@@ -339,10 +339,12 @@ def rock(w, n):
     d = tk.cells(n, small, u * F(2) + wx * F(2.2) + vc[..., 0], v + wy + vc[..., 1])
     vd = small["value"][d["id"]]
     ea, eb = c["edge"] * F(m * 0.45), d["edge"] * F(m * 0.6)
-    joint = smooth(0.030, 0.0, ea) * hard
+    # Not every bed is jointed, and no joint is open all the way: otherwise it would look like masonry.
+    gate = clamp(r[:, 2][bed] * F(1.7) - F(0.55)) * smooth(-0.5, 0.9, tk.spectral(n, 327, 1.7, 3, 90))
+    joint = smooth(0.034, 0.0, ea + tk.spectral(n, 328, 1.4, 30, 400) * F(0.006)) * hard * gate
     split = smooth(0.011, 0.0, eb) * smooth(0.0, 1.2, tk.spectral(n, 326, 1.7, 3, 60))
-    blocks = (vc[..., 3] - F(0.5)) * F(0.055) * hard + (vd[..., 3] - F(0.5)) * F(0.017)
-    facet = ea.clip(0, 0.10) * F(0.20)
+    blocks = (vc[..., 3] - F(0.5)) * F(0.045) * hard * gate + (vd[..., 3] - F(0.5)) * F(0.017)
+    facet = ea.clip(0, 0.10) * F(0.20) * gate
 
     # Thin beds within the beds.
     leaf = tk.along(tk.line(319, 0.9, 20, 700), y + tk.spectral(n, 320, 1.7, 8, 300) * F(0.0012))
@@ -350,7 +352,7 @@ def rock(w, n):
     rough_h = tk.spectral(n, 322, 1.15, 90)
     soft = F(1) - hard
     crumble, keep, _ = tk.speckles(n, 210, 323, 0.0052, 2.0, 0.2)
-    h = out + blocks + facet * hard - joint * F(0.050) - split * F(0.016) + leaf * F(0.0055) * (F(0.5) + soft * F(0.8)) + body * F(0.010) + rough_h * F(0.0018)
+    h = out + blocks + facet * hard - joint * F(0.050) - split * F(0.016) + leaf * F(0.0055) * (F(0.5) + soft * F(0.8)) + body * F(0.017) + rough_h * F(0.0021)
     h += crumble * (keep > F(0.45)) * soft * F(0.011)
 
     t = F(0.18) + tone * F(0.62) + leaf * F(0.055) + body * F(0.06) + (vc[..., 4] - F(0.5)) * F(0.10) + rough_h * F(0.03)
@@ -552,7 +554,7 @@ def iron(w, n):
     dents = tk.blur(dents, 0.0010 / px)
     body = tk.spectral(n, 715, 1.7, 6)
     grain = tk.spectral(n, 716, 1.0, 120)
-    eaten = smooth(0.1, 2.9, tk.spectral(n, 717, 1.2, 5) + body * F(0.25))
+    eaten = smooth(-0.4, 2.6, tk.spectral(n, 717, 1.9, 2, 90) + grain * F(0.22) + tk.spectral(n, 725, 1.3, 30, 600) * F(0.35)) * F(0.85)
     pit, keep, _ = tk.speckles(n, 150, 718, 0.0036, 1.6, 0.2, bend=(wx * F(0.1), wy * F(0.1)))
     pit = pit * (keep < F(0.06) + F(0.75) * eaten)
     bubble = tk.spectral(n, 719, 1.2, 60, 700)
@@ -564,10 +566,10 @@ def iron(w, n):
     bare = clamp(proud * smooth(-0.4, 1.4, tk.spectral(n, 723, 1.8, 2, 80)) * F(0.9) + scratch * F(0.5)) * (F(1) - eaten)
     col = tk.ramp(clamp(F(0.5) + body * F(0.12) + grain * F(0.07)), [(0, "#35322f"), (0.5, "#474441"), (1, "#5c5854")])
     col = tk.lay(col, "#837f79", tk.blur(bare, 0.0012 / px) * F(0.5))
-    rusty = tk.ramp(clamp(F(0.5) + bubble * F(0.16) + tk.spectral(n, 724, 1.5, 10) * F(0.13)), [(0, "#30231c"), (0.4, "#453229"), (0.7, "#5a4132"), (1, "#74553f")])
+    rusty = tk.ramp(clamp(F(0.5) + bubble * F(0.16) + tk.spectral(n, 724, 1.5, 10) * F(0.13)), [(0, "#2e241f"), (0.4, "#403029"), (0.7, "#533e32"), (1, "#6c5140")])
     halo = smooth(-0.35, 0.5, tk.blur(eaten, 0.004 / px) * F(1.4) - F(0.35))
     col = tk.lay(col, "#46362d", halo * F(0.55))
-    col = tk.lay(col, rusty, eaten * F(0.85))
+    col = tk.lay(col, rusty, eaten * F(0.72))
     col = tk.tint(col, F(1) - pit * F(0.45))
     dusty = smooth(0.0, 0.0006, tk.cavity(h, 0.004 / px)) * F(0.45)
     col = tk.lay(col, "#a08c72", dusty * F(0.5))

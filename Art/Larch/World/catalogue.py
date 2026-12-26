@@ -34,6 +34,7 @@ def materials():
         surface("MI_Clay", "T_Clay", 1 / m["Clay"], "Ground", normal=1.25, extra={**macro, "Height": "T_Clay_H"}, scalars={"MacroTiling": round(1 / m["ClayMacro"], 6), "MacroStrength": 1.0, "HeightCm": 3.6}),
         surface("MI_ClayFar", "T_ClayFar", 1 / m["ClayFar"], "Ground", extra=macro, scalars={"MacroTiling": 0.0031, "MacroStrength": 1.2}),
         surface("MI_Dust", "T_Dust", 1 / m["Dust"]),
+        surface("MI_DustSkin", "T_Dust", 1 / 2.3, normal=0.30, colour=[0.90, 0.88, 0.86, 1.0]),
         surface("MI_DustFar", "T_Dust", 1 / 11.0, "Ground", extra=macro, scalars={"MacroTiling": 0.0071, "MacroStrength": 1.0}),
         surface("MI_Stone", "T_Stone", 1 / m["Stone"]),
         surface("MI_Wood", "T_Wood", 1 / m["Wood"]),

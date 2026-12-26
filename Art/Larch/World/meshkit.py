@@ -307,9 +307,9 @@ def beam(geo, p0, p1, wide, high, seed, mat="MI_Wood", up=(0, 0, 1), step=0.045,
     ez = 1 - np.clip((length / 2 - np.abs(v[:, 2])) / 0.03, 0, 1)
     corner = np.maximum(np.maximum(ex * ey, ex * ez), ey * ez)
     chip = smooth(0.15, 0.75, fbm(q, (9, 9, 5), seed, 3)) * 0.013 + 0.0022 + 0.002 * noise(q, 24, seed + 3)
-    shrink = 1 - corner * chip * wear / np.maximum(np.minimum(wide, high) / 2, 0.02)
-    v[:, 0] *= shrink
-    v[:, 1] *= shrink
+    bite = corner * np.maximum(chip, 0) * wear * min(1.0, min(wide, high) / 0.05)      # thin boards lose less
+    v[:, 0] -= np.sign(v[:, 0]) * np.minimum(bite, 0.16 * wide)
+    v[:, 1] -= np.sign(v[:, 1]) * np.minimum(bite, 0.16 * high)
     v[:, 2] -= np.sign(v[:, 2]) * ez * (0.004 + 0.009 * np.abs(fbm(q, (30, 30, 1), seed + 5, 2))) * wear
     v[:, :2] += noise3(q, (5, 5, 2.0), seed + 7, 2)[:, :2] * 0.0022
     # Bow and twist of the whole piece.
@@ -514,7 +514,7 @@ def chain(geo, p0, p1, link=0.075, bar=0.0085, mat="MI_Iron", seed=0, sag=0.0):
 
 # ------------------------------------------------------------------ cloth
 
-def hang_cloth(rows, cols, start, pins, steps=260, gravity=-9.8, wind=(0, 0, 0), seed=0, collide=None, stiff=1.0, slack=1.0):
+def hang_cloth(rows, cols, start, pins, steps=260, gravity=-9.8, wind=(0, 0, 0), seed=0, collide=None, stiff=1.0, slack=1.0, drag=0.0):
     """Lets a sheet of cloth settle. start: rows x cols x 3 points as sewn; pins: {(row, column): position}.
     Position-based, all springs of one kind solved together. Returns the points at rest."""
     p = np.array(start, float)
@@ -551,7 +551,7 @@ def hang_cloth(rows, cols, start, pins, steps=260, gravity=-9.8, wind=(0, 0, 0),
         du = np.gradient(p, axis=1)
         dv = np.gradient(p, axis=0)
         nrm = norm(np.cross(du, dv))
-        push = (nrm @ gust)[..., None] * nrm
+        push = (nrm @ gust)[..., None] * nrm * (1 - drag) + gust * drag
         p = p + vel + (np.array([0, 0, gravity]) + push + tilt) * dt * dt
         k = min(1.0, s / 40)
         for _ in range(14):
