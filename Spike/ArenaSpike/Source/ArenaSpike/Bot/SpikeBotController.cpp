@@ -40,6 +40,7 @@ void ASpikeBotController::SetLevel(ESpikeBotLevel NewLevel)
 {
 	Level = NewLevel;
 	Skill = FSpikeBotSkill::Load(NewLevel);
+	NextDashTime = Now() + Vary(Skill.DashInterval); // the first one was planned before the level was known
 	UE_LOG(LogArenaSpike, Log, TEXT("%s: ready. Reaction %.2f s, aim error up to %.1f degrees, turns %.0f degrees/s, likes %.0f m +- %.1f."),
 		*Describe(), Skill.ReactionTime, Skill.AimErrorDegrees, Skill.TurnRateDegrees, Skill.PreferredDistance / 100.f, Skill.DistanceSlack / 100.f);
 }
@@ -228,6 +229,8 @@ void ASpikeBotController::ForgetFight()
 	Move = ESpikeBotMove::Approach;
 	ProgressSince = Now();
 	ProgressFrom = Self.IsValid() ? Self->GetActorLocation() : FVector::ZeroVector;
+	LastNoShotTime = Now();
+	NearWithoutShotSince = Now();
 	NextDashTime = Now() + Vary(Skill.DashInterval);
 }
 
@@ -338,6 +341,9 @@ void ASpikeBotController::Aim(float DeltaSeconds)
 	{
 		TargetVelocity.Z = 0.0;
 	}
+	// A dash or a push from a hit is over long before the shot arrives. Leading a target by its dash
+	// speed (four times its walk) would aim metres past the place where the dash ends.
+	TargetVelocity = TargetVelocity.GetClampedToMaxSize(Target->GetCharacterMovement()->GetMaxSpeed());
 	const FVector Muzzle = Self->GetMuzzleLocation(Row->GetMuzzleOffset());
 	const float Gravity = -GetWorld()->GetGravityZ() * Row->ProjectileGravityScale;
 	float FlightSeconds = 0.f;
@@ -390,8 +396,17 @@ void ASpikeBotController::Walk()
 		ToTarget = Self->GetActorForwardVector(); // exactly above or below the target
 	}
 
-	// Without a clear shot the distance does not matter: go and find one.
-	const ESpikeBotMove NewMove = (bSeesTarget && bShotIsClear)
+	const bool bHasShot = bSeesTarget && bShotIsClear;
+	if (!bHasShot)
+	{
+		LastNoShotTime = Now();
+	}
+
+	// Without a clear shot the distance does not matter: go and find one. And when the shot opens
+	// while it comes round a corner, walk on for a moment. On the very edge of cover the shot opens
+	// and closes from one tick to the next, and the bot would turn on the spot each time.
+	const bool bOutOfCover = bHasShot && (Move != ESpikeBotMove::Approach || Now() - LastNoShotTime >= ClearOfCoverSeconds);
+	const ESpikeBotMove NewMove = bOutOfCover
 		? SpikeBotRules::ChooseMove(Distance, Skill.PreferredDistance, Skill.DistanceSlack, Move)
 		: ESpikeBotMove::Approach;
 	if (NewMove != Move)
@@ -409,13 +424,29 @@ void ASpikeBotController::Walk()
 	}
 
 	FVector Wanted = ToTarget;
-	if (Move == ESpikeBotMove::Strafe)
+	if (Move != ESpikeBotMove::Approach)
 	{
-		Wanted = TurnFlat(ToTarget, 90.f * StrafeSide);
+		// Backing off is back and to the side, a harder target than straight back.
+		const float Angle = Move == ESpikeBotMove::Strafe ? 90.f : 135.f;
+		if (!KeepsShot(TurnFlat(ToTarget, Angle * StrafeSide)) && KeepsShot(TurnFlat(ToTarget, -Angle * StrafeSide)))
+		{
+			StrafeSide = -StrafeSide; // that way is behind cover, the other way is not
+			NextStrafeChange = Now() + Vary(1.6f);
+		}
+		Wanted = TurnFlat(ToTarget, Angle * StrafeSide);
 	}
-	else if (Move == ESpikeBotMove::BackOff)
+
+	// Near the target, but no shot at it. Coming closer goes round what is in the way, and that can
+	// go on for ever: round a block whose top the target stands on, or round a block with another
+	// bot on the far side of it doing the same. The progress check below does not see it, because
+	// the bot is walking at full speed.
+	if (bHasShot || Now() < EscapeUntil || Distance > Skill.PreferredDistance + Skill.DistanceSlack)
 	{
-		Wanted = TurnFlat(ToTarget, 135.f * StrafeSide); // back and to the side, a harder target than straight back
+		NearWithoutShotSince = Now();
+	}
+	else if (Now() - NearWithoutShotSince >= (IsTargetAbove() ? PatienceBelowSeconds : PatienceSeconds))
+	{
+		ChangePlan(ToTarget);
 	}
 	if (Now() < EscapeUntil)
 	{
@@ -534,7 +565,15 @@ ASpikeBotController::EPath ASpikeBotController::Feel(const FVector& Direction, f
 	const float StepHeight = Self->GetCharacterMovement()->MaxStepHeight + 5.f;
 	if (IsOpenAbove(StepHeight, OutDistance))
 	{
-		return EPath::Free;
+		// Nothing in the way, but is there anything to walk on? The arena has walls all round it.
+		// The bare level (?Arena=0) ends in thin air.
+		const float Ahead = FMath::Min(Length, FeelerLength);
+		if (HasFloorBelow(Self->GetActorLocation() + Direction * Ahead))
+		{
+			return EPath::Free;
+		}
+		OutDistance = 0.f;
+		return EPath::Blocked;
 	}
 
 	float DistanceAbove = 0.f;
@@ -568,6 +607,43 @@ void ASpikeBotController::TrySomethingElse()
 	JumpNow();
 
 	UE_LOG(LogArenaSpike, Log, TEXT("%s: no progress at %s, trying another way."), *Describe(), *Self->GetActorLocation().ToCompactString());
+}
+
+void ASpikeBotController::ChangePlan(const FVector& ToTarget)
+{
+	++Tally.NewPlans;
+
+	// Three things a person would try: step back to see over the edge, step aside, or turn round and
+	// go the other way about. Stepping back is the only one that helps against a target high above.
+	// Chance decides, so that two bots do not go on mirroring each other.
+	const float Dice = IsTargetAbove() ? 0.f : FMath::FRand();
+	if (Dice < 0.7f)
+	{
+		EscapeDirection = Dice < 0.4f ? -ToTarget : TurnFlat(ToTarget, FMath::RandBool() ? 90.f : -90.f);
+		EscapeUntil = Now() + Vary(1.f);
+	}
+	DetourSide = FMath::RandBool() ? 1.f : -1.f;
+	NearWithoutShotSince = Now();
+}
+
+bool ASpikeBotController::IsTargetAbove() const
+{
+	return Target->GetActorLocation().Z - Self->GetActorLocation().Z > JumpableHeight;
+}
+
+bool ASpikeBotController::KeepsShot(const FVector& Direction) const
+{
+	const FSpikeMoveRow* Light = USpikeMoveLibrary::FindMove(this, LightShotRow);
+	const FVector Muzzle = Self->GetMuzzleLocation(Light ? Light->GetMuzzleOffset() : FVector::ZeroVector);
+	return IsClear(Muzzle + Direction * LookAheadDistance, Target->GetActorLocation() + FVector(0.0, 0.0, AimHeight), Light ? Light->ProjectileRadius : 10.f);
+}
+
+bool ASpikeBotController::HasFloorBelow(const FVector& Point) const
+{
+	// Ten metres is far more than any drop inside an arena.
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(SpikeBotFloor), false, Self.Get());
+	FHitResult Hit;
+	return GetWorld()->LineTraceSingleByChannel(Hit, Point, Point - FVector(0.0, 0.0, 1000.0), ECC_Pawn, Params);
 }
 
 void ASpikeBotController::JumpNow()
@@ -622,7 +698,7 @@ void ASpikeBotController::DashSometimes()
 	{
 		const FVector Direction = TurnFlat(ToTarget, 90.f * Side);
 		float Unused = 0.f;
-		if (Feel(Direction, Row->DashDistance, Unused) == EPath::Free)
+		if (Feel(Direction, Row->DashDistance, Unused) == EPath::Free && HasFloorBelow(Self->GetActorLocation() + Direction * Row->DashDistance))
 		{
 			StrafeSide = Side;
 			DashDirection = Direction;
@@ -745,8 +821,8 @@ void ASpikeBotController::LogSummary()
 		? FString::Printf(TEXT("%s, %s %.1f m away and %s"), Doing, *GetNameSafe(Target.Get()), FVector::Dist(Self->GetActorLocation(), Target->GetActorLocation()) / 100.0, bSeesTarget ? TEXT("in sight") : TEXT("hidden"))
 		: FString(TEXT("no target"));
 
-	UE_LOG(LogArenaSpike, Log, TEXT("%s: at %s, %s. Health %.0f, energy %.0f. So far: walked %.0f m, %d light and %d heavy shots, target hurt %d times, %d dashes, %d jumps, stunned %d times, knocked out %d times, stuck %d times."),
+	UE_LOG(LogArenaSpike, Log, TEXT("%s: at %s, %s. Health %.0f, energy %.0f. So far: walked %.0f m, %d light and %d heavy shots, target hurt %d times, %d dashes, %d jumps, stunned %d times, knocked out %d times, stuck %d times, %d changes of plan."),
 		*Describe(), *Self->GetActorLocation().ToCompactString(), *About,
 		Abilities->GetNumericAttribute(USpikeAttributeSet::GetHealthAttribute()), GetEnergy(),
-		Tally.Walked / 100.0, Tally.LightShots, Tally.HeavyShots, Tally.TargetHurt, Tally.Dashes, Tally.Jumps, Tally.Stuns, Tally.KnockedOut, Tally.Stuck);
+		Tally.Walked / 100.0, Tally.LightShots, Tally.HeavyShots, Tally.TargetHurt, Tally.Dashes, Tally.Jumps, Tally.Stuns, Tally.KnockedOut, Tally.Stuck, Tally.NewPlans);
 }

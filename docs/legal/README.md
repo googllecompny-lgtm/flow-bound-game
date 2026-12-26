@@ -150,6 +150,22 @@ The text of CC0 itself is at <https://creativecommons.org/publicdomain/zero/1.0/
 - **For a person on the team:** the four Kenney candidates are listed in `tools/assets/candidates/kenney.json` and in the shortlist document. Download each in a web browser, read the licence line on the pack's page and the `License.txt` inside the archive, and pin the file with `pin_candidates.py --file ... --evidence "..."`. The tool then records the size, the fingerprint and your quotation in the manifest and the ledger. The exact commands are in `docs/art/cc0-asset-shortlist.md`.
 - If the licence text turns out to be anything other than CC0, do not pin the pack; record it here instead.
 
+## MakeHuman (base mesh, targets, skeleton, weights)
+
+Read on 26 December 2026 in the project's own repository, `github.com/makehumancommunity/makehuman`, commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482`, file `LICENSE.md`.
+
+- The data is CC0. The assets are "any data contributing to the graphical output of MakeHuman", among them "The base mesh and proxies", "Targets and modifiers" and "Textures", and:
+
+  > "These assets have been released under CC0 1.0 Universal. In summary this means that to the fullest extent possible, it is the intention of the MakeHuman project that anyone can do whatever they want with it."
+
+- What is made from it is ours:
+
+  > "the MakeHuman project makes no claim whatsoever over output such as: Exports to files (FBX, OBJ, DAE, MHX2...) [...] Graphical data generated via scripting or plugins"
+
+- **The program itself is AGPL.** This project uses the data files only. It must not copy, import or run MakeHuman's Python code.
+- Assets from MakeHuman's community site can have other licences. Only what is in that repository is covered here.
+- How it is fetched: a Git clone of that commit into `Art/ThirdParty/_cache/makehuman/`, which Git ignores.
+
 ## Rules that follow for everyone
 
 1. Only CC0 material, and only from the sources listed here. A new source needs its terms read and quoted in this file first, and a rule in `tools/assets/source_policy.json`.

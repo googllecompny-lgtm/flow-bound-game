@@ -42,6 +42,6 @@ Each difference is a place where the check could be wrong.
 ## Set-up notes
 
 - The engine source is under the Unreal Engine EULA. It is checked out into a scratch area outside the project and must never be copied into this repository. `lib/engine-sparse.txt` lists the folders that are checked out.
-- Scratch location: the environment variable `UE_CHECK_SCRATCH`. The default in `lib/env.sh` is a path on the machine where this was written; set the variable on any other machine.
+- Scratch location: the environment variable `UE_CHECK_SCRATCH`. The default is `ue-check` in your home folder.
 - `setup.sh` was written by an agent that was stopped before it finished its own documentation. It ran here from start to end, but it has not been re-run from an empty machine since, so expect to fix small things the first time.
 - Needs network access to GitHub, Ubuntu's package servers and NuGet.

@@ -7,13 +7,13 @@
 #include "Bot/SpikeBotRules.h"
 #include "Character/SpikeCharacter.h"
 #include "Components/CapsuleComponent.h"
+#include "Engine/TargetPoint.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/SpikeHUD.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/PlayerState.h"
-#include "Kismet/GameplayStatics.h"
 #include "Player/SpikeDummyController.h"
 #include "Player/SpikePlayerState.h"
 
@@ -41,10 +41,11 @@ void ASpikeGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	// then. InitGame is the first thing a game mode is told, and actors may be spawned from it.
 
 	bool bWantArena = bUseArena;
-	if (UGameplayStatics::HasOption(Options, TEXT("Arena")))
+	const FString ArenaText = SpikeBotRules::GetOption(Options, TEXT("Arena"));
+	if (!ArenaText.IsEmpty())
 	{
 		// ?Arena=0 turns it off for this run, anything else turns it on.
-		bWantArena = (UGameplayStatics::ParseOption(Options, TEXT("Arena")) != TEXT("0"));
+		bWantArena = (ArenaText != TEXT("0"));
 	}
 
 	if (!bWantArena)
@@ -336,8 +337,10 @@ void ASpikeGameMode::SpawnOpponent()
 
 	// Remember the opponent's place the way the engine does for players. Two things use it: a
 	// player who joins later is not put on top of it, and after a knockout it goes home.
-	if (ArenaStart && Character->GetController())
+	// Without the arena there is no start actor here, so one is made. Otherwise the engine would
+	// send a knocked-out opponent to the level's only Player Start, which is the player's own.
+	if (AController* OpponentController = Character->GetController())
 	{
-		Character->GetController()->StartSpot = ArenaStart;
+		OpponentController->StartSpot = ArenaStart ? static_cast<AActor*>(ArenaStart) : World->SpawnActor<ATargetPoint>(Location, Rotation);
 	}
 }

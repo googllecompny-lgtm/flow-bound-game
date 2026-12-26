@@ -3,7 +3,7 @@
 # Everything the harness downloads, installs or builds goes under UE_CHECK_SCRATCH.
 # Nothing from the engine is ever written into the project.
 
-: "${UE_CHECK_SCRATCH:=/tmp/claude-0/s/998268310437/scratchpad/ue-build}"
+: "${UE_CHECK_SCRATCH:=$HOME/ue-check}"
 : "${UE_CHECK_ENGINE_URL:=https://github.com/UnrealEngine/UnrealEngine}"
 : "${UE_CHECK_ENGINE_TAG:=5.9.0-release}"
 # A real LLVM 20 install prefix (bin/clang++, bin/llvm-ar, include/c++/v1).

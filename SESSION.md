@@ -1,10 +1,10 @@
 # Session handoff
 
-Written on 24 December 2026 and updated on 25 December 2026, so that work can continue in a new chat if the original conversation is gone. Read this file first, then [docs/build-plan/01-plan.md](docs/build-plan/01-plan.md).
+Written on 24 December 2026, last updated on 26 December 2026, so that work can continue in a new chat if the original conversation is gone. Read this file first, then [docs/build-plan/01-plan.md](docs/build-plan/01-plan.md).
 
 ## Where we are right now
 
-**Nothing is running: the owner stopped the third working period on 25 December 2026 at about 15:00 UTC.** What is done and what remains is at the top of [docs/handoff/README.md](docs/handoff/README.md). Then read [docs/handoff/HOW-TO-WORK.md](docs/handoff/HOW-TO-WORK.md), the working method step by step, and [docs/handoff/PROMPTS.md](docs/handoff/PROMPTS.md), the prompts to paste.
+**The real game has been started.** On 26 December 2026 the owner asked for the actual PC game with 4K graphics. It is in [Game/Larch](Game/Larch/README.md): complete first code, original art made by scripts, one command for a Windows PC. It has not been built or started in Unreal yet; that is the next step, on the owner's own PC with Unreal: [START-HERE.md](START-HERE.md). The identity (option A, "three pieces") and the code name **Larch** are working choices the assistant made so that work could begin; **the owner has not confirmed them**.
 
 **Read [docs/handoff/README.md](docs/handoff/README.md) next.** It is the live status: what each piece is, what was checked, what is half-finished, how to set the tools up in a new account, and the ordered list of what to do next. It is updated at every step, and the working tree is pushed automatically about every ten minutes, because the owner's account can run out of usage without warning.
 
@@ -12,7 +12,7 @@ Standing instruction from the owner (25 December 2026): keep working, and make s
 
 ## State in one paragraph
 
-This repository holds the planning documents, the programmer's learning-spike project in [Spike/](Spike/README.md), and unfinished art tools, design drafts and engineering tools started by agents on 25 December 2026. The spike is throwaway Unreal Engine C++. It was built and its automation tests passed on a Windows PC on 25 December 2026; **no person has played it yet**. There is no real game project, no art and no Blender file yet. The team has Blender and Unreal Engine and wants to build a third-person elemental PvP arena fighter. The direction recorded here is an original game in that genre, not a copy of any existing title. The next steps are the team's first build and test of the spike, and the team's own decisions (listed below).
+This repository holds the planning documents, the programmer's learning-spike project in [Spike/](Spike/README.md), stand-in art with the tools that make it ([docs/art/README.md](docs/art/README.md)), three drafts for the game's identity, and engineering tools. The spike is throwaway Unreal Engine C++. It was built and its automation tests passed on a Windows PC on 25 December 2026; **no person has played it yet**. The real game project, Larch, was started on 26 December 2026. The team has Blender and Unreal Engine and wants to build a third-person elemental PvP arena fighter. The direction recorded here is an original game in that genre, not a copy of any existing title. The next step is the first build of Larch on Windows; then the team's own decisions (listed below).
 
 ## What happened in the first session (24 December 2026)
 
@@ -47,6 +47,24 @@ This repository holds the planning documents, the programmer's learning-spike pr
 4. **The practice bot was written.** It builds, its tests pass (9 of 9 with the older ones), and it won one short match on Hard against a host who stood still. Easy, Normal, a target that fights back and a separate client were not tried.
 5. **An import script for Unreal was written but not run.** The technical art guide and the owner's index of the art were not started.
 6. **The owner stopped the work** and asked for everything to be pushed with notes. The planned independent reviews did not take place.
+
+## What happened in the fourth working period (26 December 2026, a cloud session)
+
+1. **The owner asked to resume the work.** The session had no Unreal Engine and could not reach the Windows PC, so it did what was left that needs neither.
+2. **The logic review** of the arena code and the practice bot, planned since 25 December, was done. Seven findings, all in the bot and what it touches; all fixed.
+3. **A bench for the bot** was written ([tools/bot-bench](tools/bot-bench/README.md)). It runs the bot's real source files without the engine and showed the worst finding: the bot could circle a block for ever.
+4. **The bot is described** in the spike's README, and the two missing art documents were written: the technical art guide and the owner's index.
+5. **Not done, because it needs Unreal:** building and testing the corrected code, the bot's other levels in the engine, the first run of the import script, a test with a separate client.
+
+## What happened in the fifth working period (26 December 2026, the same cloud session)
+
+1. **The owner asked to start building the actual PC game,** "same graphics like theme or much better UHD graphics". Taken as: a real game now, with high-end graphics for 4K. The look of the researched game was not copied, as in the earlier sessions.
+2. **Working choices,** because the owner had not chosen: identity option A "three pieces", code name Larch, and in place of the draft's flat colours realistic materials with cinematic light. The brief is [docs/game/GAME.md](docs/game/GAME.md).
+3. **The game's code was written:** eight moves, two elements, rounds, a bot, menus, HUD, settings up to 4K, sky and light, animation, two players over a network. About 11,000 lines of C++, no Blueprints.
+4. **The art was made by two agents** with Blender and Python scripts: the yard and its surroundings with 4K materials, and two fighters with their animations.
+5. **How it was checked without Unreal:** the compile check against the 5.9.0 source; an independent review of the behaviour against the same source, whose findings were fixed; seven of the game's own tests; and a bench in which bots play full matches with the game's real rules, which led to several changes ([tools/larch/duel-bench](tools/larch/duel-bench/README.md)).
+6. **Stopped by the owner at 10:01 UTC** to go on at a PC with Unreal. The two art agents were ended shortly before they were done; what is left is in their `PROGRESS.md` files and in [docs/handoff/WINDOWS-FIRST-RUN.md](docs/handoff/WINDOWS-FIRST-RUN.md).
+7. **Not done, because it needs Unreal on Windows:** building, importing, starting, and judging the picture.
 
 ## Rules that carry over
 
@@ -83,6 +101,7 @@ The first answer in the chat, before the review, was too optimistic or incomplet
 
 ## Decisions the team still has to make
 
+- [ ] **Confirm or change the working choices of 26 December: code name Larch and identity option A.** Changing the name later costs a search and replace in `Game/Larch`; changing the identity costs most of the abilities and pieces.
 - [ ] Neutral code name, then rename the repository and use it for the Unreal project. Candidates that passed quick web searches: Larch, Hornbeam, Fieldfare, Cobnut, Siskin. None has had the store and trade-mark searches.
 - [ ] Setting, element set and the differentiation sheet. Three options with a recommendation are in [docs/design/identity-options.md](docs/design/identity-options.md) (drafted by agents on 25 December 2026); the owner has not chosen yet.
 - [ ] Free to play or paid
@@ -118,6 +137,10 @@ To start, open a new session on this repository and write something like: "Read 
 | File | What it holds |
 | --- | --- |
 | `SESSION.md` | This handoff |
+| `Game/Larch/` | **The game.** Its README says how to start it |
+| `docs/game/` | The brief of the game and the contract between art and code |
+| `Art/Larch/` | The scripts that make the game's art |
+| `tools/larch/` | One command each to make the art, build, import, test and play; the bench where bots play without Unreal |
 | `CLAUDE.md` | Short standing notes that a new Claude session loads automatically |
 | `docs/build-plan/01-plan.md` | Ground rules, decisions, the 14 systems, how one attack is built, team and budget, milestones, risks, sources |
 | `docs/build-plan/02-engineering-notes.md` | Set-up and common traps for the programmer |
@@ -137,6 +160,9 @@ To start, open a new session on this repository and write something like: "Read 
 | `Art/VFX/`, `docs/art/vfx-kit.md` | The effects starter kit: textures, effect meshes, material recipe |
 | `Art/Characters/`, `docs/art/rig-export-pipeline.md` | Placeholder mannequin, export tool, validator, round-trip check, the Unreal checklist |
 | `docs/art/previews/` | Preview images of everything generated |
+| `docs/art/README.md`, `docs/art/technical-art-guide.md` | The owner's index of the art with pictures; the rules all art follows |
+| `tools/bot-bench/` | Matches with the practice bot without Unreal |
+| `tools/unreal/` | Real build, test and play on Windows; the import of the art |
 | `docs/design/identity-options.md` | The three identity options for the owner to choose from, with the draft differentiation sheet beside it |
 
 ## Links
@@ -144,4 +170,4 @@ To start, open a new session on this repository and write something like: "Read 
 - Live plan document: <https://claude.ai/artifact/JVwuL9Wo44fR8sHTtkm8w4>. It is private to the owner's Claude account until shared. The markdown files here are the durable copy, exported on 24 December 2026; later edits to the live document are not reflected.
 - Original session, which may no longer exist: <https://claude.ai/code/session_01CydwA4q1y3CpBqdyKrFU63>
 - These files were first pushed to the branch `claude/fervent-hopper-j7cia9`.
-- The second session's work is on the branch `claude/vibrant-gauss-s40gwf`.
+- The second and third working periods are on the branch `claude/vibrant-gauss-s40gwf`, merged. The fourth is on `claude/beautiful-pascal-2jm5li`.
